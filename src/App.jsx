@@ -5,6 +5,10 @@ import CatalogManager, { BookEditor } from './CatalogManager.jsx';
 import SyncPanel from './SyncPanel.jsx';
 import UploadBooks from './UploadBooks.jsx';
 import CategoryManager from './CategoryManager.jsx';
+import ReadingSession from './ReadingSession.jsx';
+import ChallengePanel from './ChallengePanel.jsx';
+import ChallengeQA from './ChallengeQA.jsx';
+import Leaderboard from './Leaderboard.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
@@ -64,8 +68,6 @@ const PAGE_SIZE = 48;
 // Must match api/portal.mjs
 const MIN_READ_SECONDS = 30 * 60;
 const MIN_ANSWER_CHARS = 80;
-const HEARTBEAT_MS = 60 * 1000;
-const IDLE_PROMPT_MS = 10 * 60 * 1000;
 
 // The same 10 questions for every book
 const QUESTIONS = [
@@ -146,7 +148,9 @@ export default function App() {
   // ---------- server data ----------
   const [views, setViews] = useState({});
   const [progress, setProgress] = useState({});   // MY progress only
-  const [board, setBoard] = useState([]);
+  const [challenge, setChallenge] = useState(null);         // today's Reading Challenge state
+  const [season, setSeason] = useState(null);
+  const [qaOpen, setQaOpen] = useState(false);
   const [theme, setTheme] = useState(() => (localStorage.getItem('camtech_theme') === 'light' ? 'light' : 'dark'));
   const [covers, setCovers] = useState({});            // server-generated covers
   const requestedCovers = useRef(new Set());
@@ -211,11 +215,10 @@ export default function App() {
 
   // ---------- reader + timer ----------
   const [activeBook, setActiveBook] = useState(null);
-  const [idlePrompt, setIdlePrompt] = useState(false);
   const [startPage, setStartPage] = useState(1);
   const [livePage, setLivePage] = useState({ page: 1, total: 0 });
   const [pdfFailed, setPdfFailed] = useState(false);
-  const confirmRef = useRef(Date.now());
+  const prevQa = useRef(null);
   const [toast, setToast] = useState('');
 
   // ---------- quiz ----------
@@ -224,11 +227,21 @@ export default function App() {
   const [quizError, setQuizError] = useState('');
   const [quizBusy, setQuizBusy] = useState(false);
 
+  const onReadResult = (bookId, d) => {
+    if (typeof d.seconds === 'number') setProgress((pr) => ({ ...pr, [bookId]: { ...(pr[bookId] || {}), seconds: d.seconds } }));
+    if (d.challenge) setChallenge((c) => (c ? { ...c, ...d.challenge, stats: c.stats } : d.challenge));
+  };
+  const changeMode = async (mode) => { try { const d = await api('setMode', { mode }); setChallenge(d.challenge); } catch (e) { flash(e.message); } };
+  useEffect(() => {          // open the quick check by itself the moment a goal is reached while reading
+    const q = challenge?.qaReady || null;
+    if (q && !prevQa.current && activeBook) setQaOpen(true);
+    prevQa.current = q;
+  }, [challenge?.qaReady]);
   const flash = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2600); };
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setViews(d.views); setProgress(d.progress); setBoard(d.leaderboard); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setSeason(d.season); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
   }, []);
 
   useEffect(() => {
@@ -306,25 +319,10 @@ export default function App() {
 
   const loadAdmin = useCallback(async () => { setAdminData(await api('admin')); }, []);
   useEffect(() => { if (isAdmin && activeTab === 'admin') loadAdmin().catch(() => {}); }, [isAdmin, activeTab, loadAdmin]);
-  useEffect(() => {
-    if (activeTab === 'leaderboard') api('leaderboard').then((d) => setBoard(d.leaderboard)).catch(() => {});
-  }, [activeTab]);
 
   // ---------- reading timer: counts only while reader is open, tab visible and student confirmed ----------
   const activeId = activeBook?.id;
   const activeFinished = !!(activeId && progress[activeId]?.isFinished);
-  useEffect(() => {
-    if (!activeId || activeFinished || idlePrompt || quizBook) return;
-    const id = setInterval(async () => {
-      if (document.hidden) return;                                   // tab in background: no time
-      if (Date.now() - confirmRef.current > IDLE_PROMPT_MS) { setIdlePrompt(true); return; }
-      try {
-        const d = await api('heartbeat', { bookId: activeId });
-        if (typeof d.seconds === 'number') setProgress((p) => ({ ...p, [activeId]: { ...(p[activeId] || {}), seconds: d.seconds } }));
-      } catch {}
-    }, HEARTBEAT_MS);
-    return () => clearInterval(id);
-  }, [activeId, activeFinished, idlePrompt, quizBook]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
@@ -446,7 +444,7 @@ export default function App() {
   // ---------- reading / finishing ----------
   const openBook = async (book) => {
     const prev = progress[book.id];
-    setActiveBook(book); setIdlePrompt(false); confirmRef.current = Date.now();
+    setActiveBook(book);
     setPdfFailed(false); setStartPage(prev?.page || 1); setLivePage({ page: prev?.page || 1, total: prev?.totalPages || 0 });
     if (prev?.page > 1) flash(`Continuing from page ${prev.page}`);
     try {
@@ -483,9 +481,9 @@ export default function App() {
     try {
       const d = await api('finish', { bookId: quizBook.id, title: quizBook.title, answers: quizAnswers });
       setProgress((p) => ({ ...p, [quizBook.id]: d.progress }));
-      setBoard(d.leaderboard);
+      
       setQuizBook(null); setActiveBook(null);
-      flash('Book completed! Points added to the leaderboard.');
+      flash('Book completed!');
     } catch (err) { setQuizError(err.message); }
     finally { setQuizBusy(false); }
   };
@@ -535,7 +533,6 @@ export default function App() {
   }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort]);
   const featuredCount = books.filter((b) => b.featured).length;
   const requiredCount = books.filter(isRequiredForMe).length;
-  const myRank = board.find((r) => r.isMe);
   useEffect(() => {
     if (!user) return;
     const ids = filteredBooks.slice(0, visibleCount).filter((b) => !b.thumbnail).map((b) => b.id);
@@ -627,10 +624,8 @@ export default function App() {
       ))}
     </div>
   );
-  const rankIcon = (r) => r === 1 ? <Crown className="w-5 h-5 text-amber-400" /> : r <= 3 ? <Medal className={`w-5 h-5 ${r === 2 ? 'text-slate-300' : 'text-orange-400'}`} /> : <span className="font-mono text-slate-400">{r}</span>;
   const myEntries = Object.entries(progress);
   const medalColors = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
-  const timeBadge = (sec) => <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full"><Timer className="w-3 h-3" />{fmtTime(sec)} total</span>;
 
   // reading status line used on cards / shelf
   const ReadStatus = ({ p }) => {
@@ -694,7 +689,7 @@ export default function App() {
               Resolving number-only titles: {titleSyncStatus.done}/{titleSyncStatus.total} ({titleSyncStatus.fixed} fixed)
             </div>
           )}</h1>
-                <p className="text-slate-300 text-sm sm:text-base">Read, answer the 10 questions, and climb the leaderboard.</p>
+                <p className="text-slate-300 text-sm sm:text-base">Read a little every day, pass the quick check, and climb the leaderboards.</p>
                 <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                   <div className="relative w-full">
                     <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -708,6 +703,8 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
               <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
@@ -833,58 +830,8 @@ export default function App() {
         {/* ================= LEADERBOARD ================= */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
-            <div className="border-b border-slate-800 pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400" /> Leaderboard Ranking</h2>
-                <p className="text-slate-400 text-sm">Appear here after reading one book for 30 minutes. Points: reading time (1 pt/min, max 100 per book) + finished book (1,000) + 10 answers (1,000). Finish and quiz points stay 0 until the book is completed.</p>
-              </div>
-              </div>
-            {!isAdmin && (
-              <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-                {myRank ? (
-                  <>
-                    <div><div className="text-xs text-slate-400">Your rank</div><div className="text-3xl font-extrabold text-amber-400 font-mono">#{myRank.rank}</div></div>
-                    <div className="flex gap-6 text-center font-mono">
-                      <div><div className="text-xl font-bold text-slate-100">{myRank.points.toLocaleString()}</div><div className="text-[11px] text-slate-400">points</div></div>
-                      <div><div className="text-xl font-bold text-emerald-400">{myRank.finished}</div><div className="text-[11px] text-slate-400">finished</div></div>
-                      <div><div className="text-xl font-bold text-slate-100">{myRank.inProgress}</div><div className="text-[11px] text-slate-400">in progress</div></div>
-                      <div><div className="text-xl font-bold text-slate-100">{fmtTime(myRank.seconds)}</div><div className="text-[11px] text-slate-400">read time</div></div>
-                    </div>
-                  </>
-                ) : <p className="text-sm text-slate-300">You are not ranked yet. Read one book for 30 minutes to appear on the leaderboard.</p>}
-              </div>
-            )}
-            {board.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {board.slice(0, 3).map((r) => (
-                  <div key={r.rank} className={`rounded-2xl border p-5 text-center space-y-1 ${r.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
-                    <div className="flex justify-center"><Medal className={`w-7 h-7 ${medalColors[Math.min(r.rank, 3) - 1]}`} /></div>
-                    <div className="font-bold text-slate-100 truncate">{r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
-                    <div className="text-2xl font-extrabold font-mono text-amber-400">{r.points.toLocaleString()}</div>
-                    <div className="text-[11px] text-slate-400">{r.finished} finished • {fmtTime(r.seconds)} read</div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
-                  <tr><th className="p-3 w-14">Rank</th><th className="p-3">Student</th><th className="p-3">Books Progress</th><th className="p-3">Books Finished</th><th className="p-3">Quiz Pts</th><th className="p-3 text-right">Total Points</th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800">
-                  {board.map((r) => (
-                    <tr key={r.rank} className={r.isMe ? 'bg-amber-500/10' : 'hover:bg-slate-800/50'}>
-                      <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
-                      <td className="p-3"><div className="font-bold text-slate-100">{r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}</div><div className="mt-1">{timeBadge(r.seconds)}</div></td>
-                                            <td className="p-3 font-mono">{r.inProgress}</td><td className="p-3 font-mono text-emerald-400">{r.finished}</td>
-                      <td className="p-3 font-mono">{r.quizPts.toLocaleString()}</td>
-                      <td className="p-3 text-right font-mono font-bold text-amber-400 text-sm">{r.points.toLocaleString()}</td>
-                    </tr>
-                  ))}
-                  {board.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-500">No rankings yet. Students appear here after reading a book for 30 minutes.</td></tr>}
-                </tbody>
-              </table>
-            </div>
+            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} defaultOpen />}
+            <Leaderboard api={api} isAdmin={isAdmin} season={season} flash={flash} />
           </div>
         )}
 
@@ -1005,6 +952,16 @@ export default function App() {
                 <div key={l} className="bg-slate-950 p-3 rounded-xl border border-slate-800"><div className="text-slate-400 text-[10px] uppercase font-bold">{l}</div><div className="text-slate-100 font-semibold mt-0.5 break-words">{v}</div></div>
               ))}
             </div>
+            {inspect.challenge && (
+              <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 flex flex-wrap gap-x-5 gap-y-1">
+                <b className="text-slate-100">Reading Challenge</b>
+                <span>{inspect.challenge.days} valid days{inspect.challenge.level ? ` · ${inspect.challenge.level}` : ''}</span>
+                <span>Reader {inspect.challenge.reader} pts ({inspect.challenge.readerDays} days)</span>
+                <span>Researcher {inspect.challenge.researcher} pts ({inspect.challenge.researcherDays} days)</span>
+                <span>Best streak {inspect.challenge.best}</span>
+                {inspect.challenge.allRounderWeeks > 0 && <span>All-Rounder ×{inspect.challenge.allRounderWeeks}</span>}
+              </div>
+            )}
             <div className="flex items-center gap-2 flex-wrap bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-blue-400" /> Cohort</span>
               <input value={cohortEdit} onChange={(e) => setCohortEdit(e.target.value)} list="cohort-list" placeholder="e.g. CS-Y1" className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 text-xs w-36 focus:outline-none focus:ring-2 focus:ring-amber-500" />
@@ -1110,6 +1067,8 @@ export default function App() {
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
+          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF'} senses={!pdfFailed}
+            challenge={challenge} onResult={(d) => onReadResult(activeBook.id, d)} onOpenQa={() => setQaOpen(true)} />
           {activeBook.format !== 'PDF' ? (
             <div className="flex-1 flex items-center justify-center"><div className="text-center space-y-4"><p className="text-slate-300 text-sm">This file type cannot be previewed in the browser.</p>
               <a href={`https://drive.google.com/uc?export=download&id=${activeBook.driveFileId}`} className="inline-flex px-5 py-3 rounded-xl bg-amber-500 text-[#020617] font-bold text-sm">Download file</a></div></div>
@@ -1123,17 +1082,12 @@ export default function App() {
               startPage={startPage} onLive={(page, total) => setLivePage({ page, total })}
               onSave={(page, total) => savePage(activeBook.id, page, total)} onError={() => setPdfFailed(true)} />
           )}
-          {idlePrompt && (
-            <div className="absolute inset-0 bg-slate-950/85 flex items-center justify-center p-4">
-              <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm text-center space-y-4">
-                <Timer className="w-8 h-8 text-amber-400 mx-auto" />
-                <p className="text-slate-100 font-bold">Still reading?</p>
-                <p className="text-slate-400 text-xs">The timer is paused. Tap continue to keep counting your reading time.</p>
-                <button onClick={() => { confirmRef.current = Date.now(); setIdlePrompt(false); }} className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-sm">Yes, continue reading</button>
-              </div>
-            </div>
-          )}
         </div>
+      )}
+
+      {qaOpen && challenge && (challenge.qaReady || (challenge.qaOptions || []).length > 0) && (
+        <ChallengeQA challenge={challenge} books={books} api={api} onClose={() => setQaOpen(false)}
+          onDone={(ch, earned) => { setChallenge(ch); flash(`+${earned} points! Daily goal complete.`); }} />
       )}
 
       {/* QUIZ: 10 general questions */}

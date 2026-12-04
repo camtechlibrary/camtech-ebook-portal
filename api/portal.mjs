@@ -6,15 +6,30 @@ import crypto from 'node:crypto';
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
 const ADMINS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh'];
-const READING_PTS_PER_MIN = 1;       // reading: 1 point per active minute...
-const READING_PTS_MAX = 100;         // ...up to 100 per book
-const DONE_PTS = 1000;               // finishing a book (needs min time + 10 answers)
-const QUIZ_PTS = 1000;               // 10 valid answers (100 each)
 const MIN_READ_SECONDS = 30 * 60;    // minimum active reading time before "Finish" unlocks
 const DAY_CAP_SECONDS = 3 * 3600;    // max countable time per book per day
 const MIN_ANSWER_CHARS = 80;         // per answer (works for Khmer too: no word-splitting)
 const QUESTION_COUNT = 10;
-const BEAT_MIN = 40, BEAT_MAX = 90;  // accepted seconds between 60s heartbeats
+
+// ---------- Reading Challenge: two tracks (Reader / Researcher) ----------
+const CH = {
+  READER_TARGET_SEC: 15 * 60,        // Reader: 15 active minutes on ONE book
+  RESEARCH_MIN_BOOK_SEC: 2 * 60,     // Researcher: a book counts only after 2 active minutes (tab-hopping = 0)
+  RESEARCH_BOOKS: 3,                 // Researcher: 3 or more different books...
+  RESEARCH_TARGET_SEC: 12 * 60,      // ...totalling 12 active minutes (counting only qualifying books)
+  BASE_PTS: 10,                      // earned after the target + the quick Q&A check
+  OVERTIME_MAX_PTS: 10,              // overtime on top of the base
+  DAILY_CAP: 20,                     // 10 base + 10 overtime, per day
+  OT_PTS_PER_BLOCK: 2,               // +2 per block
+  READER_OT_BLOCK_SEC: 10 * 60,      // Reader overtime block = 10 more active minutes
+  RESEARCH_OT_BOOKS_PER_BLOCK: 2,    // Researcher overtime block = 2 more unique books (2 active min each)
+  STREAK_EVERY: 3, STREAK_BONUS: 5,  // +5 for every 3 valid days in a streak
+  MAX_REST_PER_WEEK: 2, MAX_GAP_DAYS: 2,   // streak forgiveness: up to 2 rest days per week, never more than 2 days in a row
+  ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 5,   // 2 Reader days + 2 Researcher days in one week
+  LEVELS: [['Bronze', 10], ['Silver', 30], ['Gold', 60], ['Platinum', 100]],   // total valid reading days
+  FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
+  READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
+};
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -47,47 +62,187 @@ function readToken(req) {
 }
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
 const isAdminEmail = (e) => ADMINS.includes(e);
-const publicUser = (u) => ({ name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : 'student', registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '' });
+const publicUser = (u) => ({ name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : 'student', registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '', mode: u.mode || 'auto' });
 
-// ---------- Scoring ----------
-// per book: reading (<=100) + done (1000) + quiz (1000). Re-reading never adds more.
-const bookPoints = (p) => {
-  const seconds = p.seconds || 0;
-  const reading = Math.min(READING_PTS_MAX, Math.floor(seconds / 60) * READING_PTS_PER_MIN);
-  const done = p.isFinished ? DONE_PTS : 0;
-  const quiz = p.isFinished && p.quiz && !p.quiz.revoked ? p.quiz.points || 0 : 0;
-  return { reading, done, quiz };
+// ---------- Scoring: Reading Challenge ----------
+const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+const mondayOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+const defaultSeason = (date = localDay()) => { const [y, m] = date.split('-'); return Number(m) <= 6 ? { name: `Term 1 ${y}`, start: `${y}-01-01` } : { name: `Term 2 ${y}`, start: `${y}-07-01` }; };
+// The season (term) board resets every semester (Jan-Jun, Jul-Dec); an admin can also start a new season earlier.
+async function getSeason() {
+  const def = defaultSeason();
+  try {
+    const raw = await redis('HGET', 'settings', 'season');
+    const st = raw ? JSON.parse(raw) : null;
+    if (st && /^\d{4}-\d\d-\d\d$/.test(st.start) && st.start >= def.start) return st;
+  } catch { /* use default */ }
+  return def;
+}
+
+const emptyDay = (date) => ({ date, books: {}, track: null, baseDone: false, ready: null, qa: null });
+async function getDay(email, date) { const r = await redis('HGET', `day:${email}`, date); return r ? JSON.parse(r) : emptyDay(date); }
+const saveDay = (email, d) => redis('HSET', `day:${email}`, d.date, JSON.stringify(d));
+
+// What a day's reading adds up to (deterministic from the day record, so it can be recomputed any time)
+function evalDay(d) {
+  const entries = Object.entries(d.books || {});
+  const secs = entries.map(([, v]) => v);
+  const totalSec = secs.reduce((a, v) => a + v, 0);
+  const bestSec = secs.length ? Math.max(...secs) : 0;
+  const bestBookId = entries.slice().sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+  const qual = entries.filter(([, v]) => v >= CH.RESEARCH_MIN_BOOK_SEC);
+  const qualSec = qual.reduce((a, [, v]) => a + v, 0);
+  const readerReady = bestSec >= CH.READER_TARGET_SEC;
+  const researcherReady = qual.length >= CH.RESEARCH_BOOKS && qualSec >= CH.RESEARCH_TARGET_SEC;
+  const maxBlocks = CH.OVERTIME_MAX_PTS / CH.OT_PTS_PER_BLOCK;
+  const readerOtSecTotal = Math.max(0, totalSec - CH.READER_TARGET_SEC);
+  const researcherExtraBooks = Math.max(0, qual.length - CH.RESEARCH_BOOKS);
+  let overtimePts = 0;
+  if (d.baseDone) {
+    const blocks = d.track === 'reader'
+      ? Math.floor(readerOtSecTotal / CH.READER_OT_BLOCK_SEC)
+      : Math.floor(researcherExtraBooks / CH.RESEARCH_OT_BOOKS_PER_BLOCK);
+    overtimePts = CH.OT_PTS_PER_BLOCK * Math.min(maxBlocks, blocks);
+  }
+  const basePts = d.baseDone ? CH.BASE_PTS : 0;
+  return {
+    totalSec, bestSec, bestBookId, qual, qualSec, readerReady, researcherReady, basePts, overtimePts,
+    pts: Math.min(CH.DAILY_CAP, basePts + overtimePts),
+    readerOtSec: readerOtSecTotal % CH.READER_OT_BLOCK_SEC,
+    researcherExtra: researcherExtraBooks % CH.RESEARCH_OT_BOOKS_PER_BLOCK,
+  };
+}
+// Which track's quick check is open right now (null = none). Reader/Researcher mode can pin one track.
+function qaTrackFor(d, ev, mode) {
+  if (d.baseDone) return null;
+  const opts = [];
+  if (ev.readerReady && mode !== 'researcher') opts.push('reader');
+  if (ev.researcherReady && mode !== 'reader') opts.push('researcher');
+  if (!opts.length) return null;
+  return opts.includes(d.ready) ? d.ready : opts[0];
+}
+const levelOf = (days) => {
+  let cur = null, next = null;
+  for (const [name, at] of CH.LEVELS) { if (days >= at) cur = { name, at }; else if (!next) next = { name, at }; }
+  return { name: cur ? cur.name : '', days, nextName: next ? next.name : '', nextAt: next ? next.at : 0 };
 };
+
+// Points, streaks and bonuses from a list of valid days [{date, track, pts}] sorted by date
+function summarize(valid) {
+  let reader = 0, researcher = 0, readerDays = 0, researcherDays = 0, chain = 0, best = 0, prev = null, missed = {};
+  const weeks = {};
+  for (const d of valid) {
+    if (d.track === 'reader') { reader += d.pts; readerDays++; } else { researcher += d.pts; researcherDays++; }
+    const wk = (weeks[mondayOf(d.date)] = weeks[mondayOf(d.date)] || { r: 0, s: 0 });
+    wk[d.track === 'reader' ? 'r' : 's']++;
+    if (prev) {                                           // streak with forgiveness
+      const gap = dayDiff(prev, d.date) - 1;
+      let ok = gap <= CH.MAX_GAP_DAYS;
+      for (let k = 1; ok && k <= gap; k++) { const w = mondayOf(addDays(prev, k)); missed[w] = (missed[w] || 0) + 1; if (missed[w] > CH.MAX_REST_PER_WEEK) ok = false; }
+      if (!ok) { chain = 0; missed = {}; }
+    }
+    chain++; best = Math.max(best, chain);
+    if (chain % CH.STREAK_EVERY === 0) { if (d.track === 'reader') reader += CH.STREAK_BONUS; else researcher += CH.STREAK_BONUS; }   // bonus goes to the track of the 3rd day
+    prev = d.date;
+  }
+  const allWeeks = Object.values(weeks).filter((w) => w.r >= CH.ALL_ROUNDER_DAYS && w.s >= CH.ALL_ROUNDER_DAYS).length;
+  return { reader, researcher, allr: allWeeks * CH.ALL_ROUNDER_BONUS, weeks: allWeeks, days: valid.length, readerDays, researcherDays, streak: chain, best, lastDate: prev };
+}
+const liveStreak = (sum, today) => (sum.lastDate && dayDiff(sum.lastDate, today) - 1 <= CH.MAX_GAP_DAYS ? sum.streak : 0);
+const validDaysFrom = (daysRaw) => Object.values(daysRaw)
+  .map((r) => { try { return JSON.parse(r); } catch { return null; } })
+  .filter((d) => d && d.baseDone && d.track)
+  .map((d) => ({ date: d.date, track: d.track, pts: evalDay(d).pts }))
+  .sort((a, b) => a.date.localeCompare(b.date));
+function buildCh(valid, season, year) {
+  const within = (since) => summarize(valid.filter((d) => d.date >= since));
+  return { seasonKey: season.start, yearKey: year, season: within(season.start), year: within(`${year}-01-01`), all: summarize(valid) };
+}
+
 function calcScore(user, progress) {
-  const s = { name: user.name, email: user.email, inProgress: 0, finished: 0, readingPts: 0, donePts: 0, quizPts: 0, seconds: 0, points: 0, qualified: false };
+  const s = { name: user.name, email: user.email, inProgress: 0, finished: 0, seconds: 0, points: 0 };
   for (const raw of Object.values(progress)) {
     const p = JSON.parse(raw);
-    const b = bookPoints(p);
-    s.readingPts += b.reading; s.donePts += b.done; s.quizPts += b.quiz; s.seconds += Math.floor(p.seconds || 0);
-    if ((p.seconds || 0) >= MIN_READ_SECONDS) s.qualified = true;                 // 30 min on one book unlocks the leaderboard
+    s.seconds += Math.floor(p.seconds || 0);
     if (p.isFinished) s.finished++; else if ((p.seconds || 0) >= MIN_READ_SECONDS) s.inProgress++;
   }
-  s.points = s.readingPts + s.donePts + s.quizPts;
   return s;
 }
 async function refreshScore(user) {
   if (isAdminEmail(user.email)) return;
-  await redis('HSET', 'scores', user.email, JSON.stringify(calcScore(user, await hgetall(`progress:${user.email}`))));
+  const [prog, daysRaw, season] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getSeason()]);
+  const base = calcScore(user, prog);
+  const ch = buildCh(validDaysFrom(daysRaw), season, localDay().slice(0, 4));
+  base.ch = ch;
+  base.points = ch.all.reader + ch.all.researcher + ch.all.allr + base.finished * CH.FINISH_BONUS;
+  await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
 // Names of other students are masked (S••• C•••); admins and the student themself see the full name.
 const maskName = (n) => n.trim().split(/\s+/).map((w) => w[0] + '•'.repeat(Math.min(3, w.length - 1))).join(' ');
-async function leaderboard(me, asAdmin) {
-  const all = Object.values(await hgetall('scores')).map((x) => JSON.parse(x)).filter((x) => x.qualified && x.points > 0);
-  all.sort((a, b) => b.points - a.points || b.finished - a.finished || b.seconds - a.seconds || a.name.localeCompare(b.name));
+// board: reader | researcher | overall      scope: season | year
+async function leaderboard(me, asAdmin, board = 'reader', scope = 'season') {
+  const [raw, season] = await Promise.all([hgetall('scores'), getSeason()]);
+  const today = localDay(), year = today.slice(0, 4);
+  const rows = [];
+  for (const r of Object.values(raw)) {
+    let rec; try { rec = JSON.parse(r); } catch { continue; }
+    const ch = rec.ch; if (!ch) continue;
+    const s = scope === 'year' ? (ch.yearKey === year ? ch.year : null) : (ch.seasonKey === season.start ? ch.season : null);   // a new term / year starts from zero
+    if (!s) continue;
+    const pts = board === 'researcher' ? s.researcher : board === 'overall' ? s.reader + s.researcher + s.allr : s.reader;
+    if (pts <= 0) continue;
+    rows.push({
+      email: rec.email, name: rec.name, points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks,
+      days: board === 'reader' ? s.readerDays : board === 'researcher' ? s.researcherDays : s.days,
+      streak: liveStreak(ch.all, today), level: levelOf(ch.all.days).name, totalDays: ch.all.days,
+    });
+  }
+  rows.sort((a, b) => b.points - a.points || b.days - a.days || a.name.localeCompare(b.name));
   let last = null, rank = 0;
-  return all.map((s, i) => {
-    if (s.points !== last) { rank = i + 1; last = s.points; }   // equal points share a rank
-    const mine = s.email === me;
-    return {
-      rank, name: asAdmin || mine ? s.name : maskName(s.name), inProgress: s.inProgress, finished: s.finished,
-      quizPts: s.quizPts, points: s.points, seconds: s.seconds, isMe: mine,
-    };
+  return rows.map((x, i) => {
+    if (x.points !== last) { rank = i + 1; last = x.points; }          // equal points share a rank
+    const mine = x.email === me;
+    const { email, ...rest } = x;
+    return { rank, ...rest, name: asAdmin || mine ? x.name : maskName(x.name), isMe: mine };
   });
+}
+
+// Today's challenge state for the student (progress bars, quick-check readiness, streak, level...)
+function dayState(user, d) {
+  const ev = evalDay(d), mode = user.mode || 'auto';
+  const opts = [];
+  if (!d.baseDone) { if (ev.readerReady && mode !== 'researcher') opts.push('reader'); if (ev.researcherReady && mode !== 'reader') opts.push('researcher'); }
+  return {
+    date: d.date, mode, track: d.track, baseDone: !!d.baseDone, qaReady: qaTrackFor(d, ev, mode), qaOptions: opts,
+    basePts: ev.basePts, overtimePts: ev.overtimePts, pts: ev.pts, cap: CH.DAILY_CAP, baseMax: CH.BASE_PTS, overtimeMax: CH.OVERTIME_MAX_PTS,
+    reader: { bestSec: ev.bestSec, bestBookId: ev.bestBookId, targetSec: CH.READER_TARGET_SEC },
+    researcher: { qualified: ev.qual.length, qualSec: ev.qualSec, needBooks: CH.RESEARCH_BOOKS, targetSec: CH.RESEARCH_TARGET_SEC, minBookSec: CH.RESEARCH_MIN_BOOK_SEC },
+    overtime: { readerSec: ev.readerOtSec, readerBlockSec: CH.READER_OT_BLOCK_SEC, researcherExtra: ev.researcherExtra, researcherPerBlock: CH.RESEARCH_OT_BOOKS_PER_BLOCK, pts: CH.OT_PTS_PER_BLOCK },
+    books: d.books || {},
+  };
+}
+function statsFrom(daysRaw, season) {
+  const today = localDay(), year = today.slice(0, 4);
+  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, season, year);
+  const lv = levelOf(ch.all.days), mon = mondayOf(today);
+  const wk = { readerDays: 0, researcherDays: 0 };
+  valid.filter((d) => d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
+  const cur = liveStreak(ch.all, today);
+  const tot = (x) => x.reader + x.researcher + x.allr;
+  return {
+    level: lv, totalDays: ch.all.days, readerDays: ch.all.readerDays, researcherDays: ch.all.researcherDays,
+    streak: { current: cur, best: ch.all.best, nextBonusIn: cur ? CH.STREAK_EVERY - (cur % CH.STREAK_EVERY) : CH.STREAK_EVERY, bonus: CH.STREAK_BONUS, every: CH.STREAK_EVERY },
+    week: { ...wk, need: CH.ALL_ROUNDER_DAYS, done: wk.readerDays >= CH.ALL_ROUNDER_DAYS && wk.researcherDays >= CH.ALL_ROUNDER_DAYS, bonus: CH.ALL_ROUNDER_BONUS },
+    allRounderWeeks: ch.all.weeks,
+    season: { name: season.name, start: season.start, reader: ch.season.reader, researcher: ch.season.researcher, allr: ch.season.allr, total: tot(ch.season), days: ch.season.days },
+    year: { reader: ch.year.reader, researcher: ch.year.researcher, allr: ch.year.allr, total: tot(ch.year), days: ch.year.days },
+    levels: CH.LEVELS.map(([name, at]) => ({ name, at })),
+  };
+}
+async function fullChallenge(user, email = user.email) {
+  const [d, daysRaw, season] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getSeason()]);
+  return { ...dayState(user, d), stats: statsFrom(daysRaw, season) };
 }
 const log = (email, action, bookTitle) =>
   redis('LPUSH', 'logs', JSON.stringify({ email, action, bookTitle, ts: Date.now() })).then(() => redis('LTRIM', 'logs', 0, 199));
@@ -166,13 +321,13 @@ export default async function handler(req, res) {
     const bookIdOf = () => String(body.bookId || '').slice(0, 100);
 
     if (action === 'init') {
-      const [views, prog, lb, metaRaw, catRaw] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), leaderboard(me, admin), hgetall('meta'), redis('HGET', 'settings', 'categories')]);
+      const [views, prog, lb, metaRaw, catRaw, challenge, season] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getSeason()]);
       const progress = {}, viewsNum = {}, meta = {};
       for (const [k, v] of Object.entries(metaRaw)) { try { meta[k] = JSON.parse(v); } catch {} }
       for (const [k, v] of Object.entries(prog)) progress[k] = JSON.parse(v);
       for (const [k, v] of Object.entries(views)) viewsNum[k] = Number(v);
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
-      return res.json({ user: publicUser(user), views: viewsNum, progress, leaderboard: lb, meta, categories });
+      return res.json({ user: publicUser(user), views: viewsNum, progress, leaderboard: lb, meta, categories, challenge, season });
     }
 
     if (action === 'open') {
@@ -190,31 +345,94 @@ export default async function handler(req, res) {
       return res.json({ views, progress: p });
     }
 
-    // Client sends one heartbeat per 60s while the reader is visible and the student confirmed "still reading".
+    // The reader sends the ACTIVE seconds it counted (tab visible + interaction in the last 90 s). The server never credits
+    // more than the real time since the previous beat, and the per-book daily limit still applies.
     if (action === 'heartbeat') {
       const bookId = bookIdOf();
       const p = await getProg(me, bookId);
       if (!p) return fail(400, 'Open the book first.');
-      if (p.isFinished) return res.json({ seconds: p.seconds || 0 });
       const now = Date.now();
       const gap = (now - (p.lastBeat || 0)) / 1000;
-      if (gap < BEAT_MIN) return res.json({ seconds: p.seconds || 0 });  // too fast: ignored
-      const day = new Date().toISOString().slice(0, 10);
-      if (p.dayKey !== day) { p.dayKey = day; p.daySeconds = 0; }
-      const before = Math.floor((p.seconds || 0) / 300);
-      let added = 0;
-      if (p.lastBeat && gap <= BEAT_MAX && p.daySeconds < DAY_CAP_SECONDS) {
-        p.seconds = (p.seconds || 0) + gap; p.daySeconds += gap; added = Math.round(gap);
-      }
+      const reported = Math.max(0, Math.min(70, Math.floor(Number(body.active) || 0)));
+      const utcDay = new Date().toISOString().slice(0, 10);
+      if (p.dayKey !== utcDay) { p.dayKey = utcDay; p.daySeconds = 0; }
+      let credited = p.lastBeat ? Math.min(reported, Math.floor(gap) + 2) : 0;
+      credited = Math.max(0, Math.min(credited, DAY_CAP_SECONDS - (p.daySeconds || 0)));
+      p.seconds = (p.seconds || 0) + credited; p.daySeconds = (p.daySeconds || 0) + credited;
       p.lastBeat = now; p.lastRead = new Date().toISOString();
       const dayNow = localDay();
       const newDay = p.activeDay !== dayNow; p.activeDay = dayNow;
       await redis('HSET', `progress:${me}`, bookId, JSON.stringify(p));
       if (newDay) await touchActive(me);
-      if (added) { await stInc('seconds', bookId, added); await redis('HINCRBY', 'daily', dayNow, added); }
-      const crossed30 = (p.seconds || 0) >= MIN_READ_SECONDS && (p.seconds || 0) - gap < MIN_READ_SECONDS;
-      if (crossed30 || Math.floor((p.seconds || 0) / 300) !== before) await refreshScore(user);   // leaderboard updates every ~5 min and at 30 min
-      return res.json({ seconds: Math.floor(p.seconds || 0) });
+      if (credited) { await stInc('seconds', bookId, credited); await redis('HINCRBY', 'daily', dayNow, credited); }
+      // Reading Challenge
+      const d = await getDay(me, dayNow);
+      const before = evalDay(d).pts, readyBefore = d.ready;
+      if (credited) d.books[bookId] = (d.books[bookId] || 0) + credited;
+      const ev = evalDay(d);
+      if (!d.baseDone && !d.ready) { const t = qaTrackFor(d, ev, 'auto'); if (t) d.ready = t; }
+      if (credited || d.ready !== readyBefore) await saveDay(me, d);
+      if (ev.pts !== before) await refreshScore(user);            // overtime points changed
+      return res.json({ seconds: Math.floor(p.seconds || 0), challenge: dayState(user, d) });
+    }
+
+    // ----- Reading Challenge actions -----
+    if (action === 'challenge') return res.json({ challenge: await fullChallenge(user), season: await getSeason() });
+    if (action === 'setMode') {
+      const m = String(body.mode || '');
+      if (!['auto', 'reader', 'researcher'].includes(m)) return fail(400, 'Unknown mode.');
+      user.mode = m; await redis('HSET', 'users', me, JSON.stringify(user));
+      return res.json({ challenge: await fullChallenge(user), user: publicUser(user) });
+    }
+    // The quick check that unlocks the 10 base points
+    if (action === 'challengeQa') {
+      const today = localDay();
+      const d = await getDay(me, today);
+      if (d.baseDone) return fail(409, "Today's goal is already complete.");
+      const ev = evalDay(d), mode = user.mode || 'auto';
+      const open = []; if (ev.readerReady && mode !== 'researcher') open.push('reader'); if (ev.researcherReady && mode !== 'reader') open.push('researcher');
+      if (!open.length) return fail(400, "Keep reading: the quick check opens when you reach today's target.");
+      const track = open.includes(body.track) ? body.track : qaTrackFor(d, ev, mode);
+      const a = body.answers && typeof body.answers === 'object' ? body.answers : {};
+      let text, qa;
+      if (track === 'reader') {
+        text = str(a.idea, 1000);
+        if (text.length < CH.READER_IDEA_MIN || grams(text).size < 12) return fail(400, `Write at least ${CH.READER_IDEA_MIN} characters about one key idea from the book.`);
+        qa = { track, idea: text, bookId: ev.bestBookId };
+      } else {
+        const qualified = new Set(ev.qual.map(([id]) => id));
+        const sources = [...new Set((Array.isArray(a.sources) ? a.sources : []).map((x) => str(x, 100)))];
+        if (sources.length !== 2 || !sources.every((x) => qualified.has(x))) return fail(400, "Choose 2 different books you used today (books you read for at least 2 active minutes).");
+        text = str(a.found, 1000);
+        if (text.length < CH.RESEARCH_FOUND_MIN || grams(text).size < 15) return fail(400, `Write at least ${CH.RESEARCH_FOUND_MIN} characters about what you found.`);
+        qa = { track, sources, found: text };
+      }
+      const prevDays = Object.values(await hgetall(`day:${me}`)).map((r) => { try { return JSON.parse(r); } catch { return null; } }).filter((x) => x && x.qa).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 60);
+      const mine = grams(text);
+      for (const o of prevDays) { const t = o.qa.idea || o.qa.found || ''; if (t && jaccard(mine, grams(t)) > 0.7) return fail(400, 'This is almost the same as an earlier answer. Write something new about what you read today.'); }
+      d.baseDone = true; d.track = track; d.qa = { ...qa, at: new Date().toISOString() };
+      await saveDay(me, d);
+      await refreshScore(user);
+      await log(me, `Reading Challenge: ${track} goal complete (+${CH.BASE_PTS})`, 'Daily goal');
+      return res.json({ challenge: await fullChallenge(user), earned: CH.BASE_PTS });
+    }
+    if (action === 'setSeason') {
+      if (!admin) return fail(403, 'Admins only.');
+      const name = str(body.name, 60), start = str(body.start, 10), def = defaultSeason();
+      if (!name || !/^\d{4}-\d\d-\d\d$/.test(start)) return fail(400, 'Enter a season name and a start date.');
+      if (start < def.start) return fail(400, `A season must start on or after ${def.start} (the current term starts then and the board resets by itself each term).`);
+      if (start > localDay()) return fail(400, 'The start date cannot be in the future.');
+      await redis('HSET', 'settings', 'season', JSON.stringify({ name, start }));
+      await log(me, 'Started a new season', `${name} (${start})`);
+      return res.json({ season: await getSeason() });
+    }
+    // Recalculate every student's challenge totals (run after changing the season start date)
+    if (action === 'rebuildChallenge') {
+      if (!admin) return fail(403, 'Admins only.');
+      const offset = Math.max(0, parseInt(body.offset, 10) || 0), CHK = 25;
+      const emails = ((await redis('HKEYS', 'users')) || []).filter((e) => !isAdminEmail(e)).sort();
+      await Promise.all(emails.slice(offset, offset + CHK).map(async (e) => { const raw = await redis('HGET', 'users', e); if (raw) await refreshScore(JSON.parse(raw)); }));
+      return res.json({ done: offset + CHK >= emails.length, next: offset + CHK, total: emails.length });
     }
 
     // Remember the real page the student reached (sent by the in-site PDF reader), so Resume opens there.
@@ -257,15 +475,20 @@ export default async function handler(req, res) {
         for (const o of old.slice(-300))
           if (jaccard(mine[i], o) > 0.7) return fail(400, `Answer ${i + 1} is almost the same as an answer you wrote for another book. Use your own words for this book.`);
       p.isFinished = true; p.finishedAt = new Date().toISOString(); p.lastRead = p.finishedAt;
-      p.quiz = { answers, submittedAt: p.finishedAt, points: QUIZ_PTS, revoked: false };
+      p.quiz = { answers, submittedAt: p.finishedAt, points: 0, revoked: false };
       await redis('HSET', `progress:${me}`, bookId, JSON.stringify(p));
       await stInc('finished', bookId, 1); await stInc('fsec', bookId, Math.round(p.seconds || 0)); await stInc('subm', bookId, 1);
       await refreshScore(user);
       await log(me, 'Finished book + submitted answers', String(body.title || bookId).slice(0, 120));
-      return res.json({ progress: p, leaderboard: await leaderboard(me, admin) });
+      return res.json({ progress: p });
     }
 
-    if (action === 'leaderboard') return res.json({ leaderboard: await leaderboard(me, admin) });
+    if (action === 'leaderboard') {
+      const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
+      const scope = body.scope === 'year' ? 'year' : 'season';
+      const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope), getSeason()]);
+      return res.json({ leaderboard: rows, board, scope, season });
+    }
 
     // ----- admin only (enforced here on the server) -----
     if (action === 'admin') {
@@ -285,7 +508,9 @@ export default async function handler(req, res) {
       const progress = {};
       for (const [k, v] of Object.entries(await hgetall(`progress:${email}`))) progress[k] = JSON.parse(v);
       const su = JSON.parse(raw);
-      return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, progress });
+      const sc = await redis('HGET', 'scores', email); let chal = null;
+      try { const rec = sc ? JSON.parse(sc) : null; if (rec?.ch) chal = { days: rec.ch.all.days, readerDays: rec.ch.all.readerDays, researcherDays: rec.ch.all.researcherDays, reader: rec.ch.all.reader, researcher: rec.ch.all.researcher, allRounderWeeks: rec.ch.all.weeks, best: rec.ch.all.best, level: levelOf(rec.ch.all.days).name }; } catch {}
+      return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, progress, challenge: chal });
     }
     // Admin rejects low-quality answers: book becomes "not finished", done + quiz points removed, student can redo it.
     if (action === 'revoke') {
@@ -519,18 +744,17 @@ export default async function handler(req, res) {
       await pipeline(cmds);
       return res.json({ done: offset + CH >= emails.length, next: offset + CH, total: emails.length });
     }
-    // Leaderboard with e-mail + cohort, for CSV/Excel export
+    // Leaderboard with e-mail + cohort, for CSV/Excel export (both boards, season and year)
     if (action === 'exportLeaderboard') {
       if (!admin) return fail(403, 'Admins only.');
-      const [scoresRaw, usersRaw] = await Promise.all([hgetall('scores'), hgetall('users')]);
+      const [scoresRaw, usersRaw, season] = await Promise.all([hgetall('scores'), hgetall('users'), getSeason()]);
       const cohortOf = {}; Object.values(usersRaw).forEach((u) => { const x = JSON.parse(u); cohortOf[x.email] = x.cohort || ''; });
-      const all = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.qualified && x.points > 0);
-      all.sort((a, b) => b.points - a.points || b.finished - a.finished || b.seconds - a.seconds || a.name.localeCompare(b.name));
-      let last = null, rank = 0;
-      return res.json({ leaderboard: all.map((x, i) => {
-        if (x.points !== last) { rank = i + 1; last = x.points; }
-        return { rank, name: x.name, email: x.email, cohort: cohortOf[x.email] || '', inProgress: x.inProgress, finished: x.finished, quizPts: x.quizPts, points: x.points, seconds: x.seconds };
-      }) });
+      const today = localDay(), year = today.slice(0, 4), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0 };
+      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch).map((x) => {
+        const se = x.ch.seasonKey === season.start ? x.ch.season : zero, ye = x.ch.yearKey === year ? x.ch.year : zero;
+        return { name: x.name, email: x.email, cohort: cohortOf[x.email] || '', season: se, year: ye, level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds };
+      }).filter((x) => x.season.reader + x.season.researcher + x.season.allr + x.year.reader + x.year.researcher + x.year.allr > 0);
+      return res.json({ season, year, rows });
     }
 
     // ----- a book uploaded from the portal into Google Drive -----

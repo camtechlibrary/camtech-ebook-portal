@@ -105,9 +105,14 @@ export default function AdminAnalytics({ api, books, flash }) {
   };
   const exportBoard = async () => {
     try {
-      const { leaderboard } = await api('exportLeaderboard');
-      downloadCsv(`leaderboard-${dateStamp()}.csv`, ['Rank', 'Name', 'Email', 'Cohort', 'Books in progress', 'Books finished', 'Quiz points', 'Total points', 'Hours read'],
-        leaderboard.map((r) => [r.rank, r.name, r.email, r.cohort, r.inProgress, r.finished, r.quizPts, r.points, +(r.seconds / 3600).toFixed(2)]));
+      const { rows, season, year } = await api('exportLeaderboard');
+      const tot = (x) => x.reader + x.researcher + x.allr;
+      const ranked = rows.slice().sort((a, b) => tot(b.season) - tot(a.season) || tot(b.year) - tot(a.year) || a.name.localeCompare(b.name));
+      downloadCsv(`leaderboard-${dateStamp()}.csv`,
+        ['Season rank', 'Name', 'Email', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
+          `Year ${year} Reader pts`, 'Year Researcher pts', 'Year All-Rounder pts', 'Year total', 'Total valid days', 'Level', 'Current streak', 'Hours read'],
+        ranked.map((r, i) => [tot(r.season) > 0 ? i + 1 : '', r.name, r.email, r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
+          r.year.reader, r.year.researcher, r.year.allr, tot(r.year), r.totalDays, r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
     } catch (e) { flash?.(e.message); }
   };
   const exportStudents = async () => {

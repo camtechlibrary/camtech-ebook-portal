@@ -48,3 +48,12 @@ Covers: Admin -> Drive Sync -> "Generate missing covers" makes covers for books 
 ## Categories (admin)
 Catalog -> "Edit categories" (or Admin -> Catalog Manager -> "Add / rename / remove categories"): add, rename, reorder and remove the category buttons.
 Renaming or removing keeps every book following its category (removed categories move their books to the one you choose). The list is saved in Redis (settings:categories).
+
+## Reading Challenge (two tracks) — replaces the old points formula
+- **Active time:** counts only while the tab is visible and focused AND the student scrolled, clicked, pressed a key or changed page in the last 90 seconds (pauses at once when hidden/idle). The reader reports its active seconds every minute; the server never accepts more than real elapsed time.
+- **Reader:** 15 active minutes on 1 book -> quick check ("one key idea") -> +10. **Researcher:** 3+ different books, 2+ active minutes each (under 2 min counts 0), 12+ active minutes in total -> quick check (pick 2 sources + what you found) -> +10.
+- **Overtime (after the base):** Reader +2 per 10 more active minutes; Researcher +2 per 2 more unique books (2 min each). Max +10, **20 points per day**.
+- **Streak:** +5 for every 3 valid days (up to 2 rest days per week and never more than 2 days in a row are forgiven). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +5 and a badge. **Levels:** Bronze 10, Silver 30, Gold 60, Platinum 100 valid days.
+- **Boards:** Top Readers, Top Researchers, Overall; each for the current Season (term, resets each semester Jan–Jun / Jul–Dec, or start one from the Leaderboard > Season settings) and All-Year.
+- All numbers live in `CH` at the top of `api/portal.mjs`. Finishing a book + 10 answers no longer gives points (`CH.FINISH_BONUS = 0`); it still records completion for the bookshelf and analytics.
+- Data: `day:<email>` hash (one record per day) in Redis. After changing the season dates use Leaderboard > Season settings (it recalculates everyone).
