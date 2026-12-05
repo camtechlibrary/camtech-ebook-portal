@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
-const ADMINS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh'];
+const ADMINS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];
 const MIN_READ_SECONDS = 30 * 60;    // minimum active reading time before "Finish" unlocks
 const DAY_CAP_SECONDS = 3 * 3600;    // max countable time per book per day
 const MIN_ANSWER_CHARS = 80;         // per answer (works for Khmer too: no word-splitting)
