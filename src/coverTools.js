@@ -1,9 +1,7 @@
 // Admin cover generator: makes a small JPEG cover for books that Google Drive has no thumbnail for.
-import * as pdfjsLib from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
+import { openPdf } from './pdfjs.js';
 import { unzipSync, strFromU8 } from 'fflate';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 const WIDTH = 260;
 const noCover = () => new Error('NO_COVER');   // permanent: file has no usable cover
 
@@ -19,7 +17,7 @@ function toJpeg(drawable, w, h) {
 
 // PDF: draw the first page
 export async function pdfCover(url) {
-  const task = pdfjsLib.getDocument({ url, rangeChunkSize: 1 << 20, disableAutoFetch: true });
+  const task = openPdf({ url, rangeChunkSize: 1 << 20, disableAutoFetch: true });
   let pdf;
   try { pdf = await task.promise; }
   catch (e) {

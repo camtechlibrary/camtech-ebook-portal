@@ -1,16 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Check, AlertCircle, Undo2, Tag } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Check, AlertCircle, Undo2, Tag, GraduationCap } from 'lucide-react';
 
 const inputCls = 'w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
 
-// Add / rename / remove / reorder the category buttons shown in the catalog.
-export default function CategoryManager({ config, books, onSave, onClose }) {
-  const [rows, setRows] = useState(() => config.list.map((n, i) => ({ key: `r${i}`, orig: n, name: n, removed: false, moveKey: '' })));
+const NONE = '__none__';
+
+// Add / rename / remove / reorder a list of buttons (categories, or advisors in "CamTech Advisor").
+// names = the buttons shown now, counts = books per name. With allowNone, a removed name can also be taken off every book.
+function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [], onSave, onClose, allowNone = false, minOne = true, maxLen = 40, text }) {
+  const [rows, setRows] = useState(() => names.map((n, i) => ({ key: `r${i}`, orig: n, name: n, removed: false, moveKey: '' })));
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const counts = useMemo(() => { const m = {}; books.forEach((b) => { m[b.category] = (m[b.category] || 0) + 1; }); return m; }, [books]);
   const active = rows.filter((r) => !r.removed);
   const patch = (key, p) => setRows((cur) => cur.map((r) => (r.key === key ? { ...r, ...p } : r)));
   const countOf = (r) => (r.orig ? counts[r.orig] || 0 : 0);
@@ -24,35 +26,38 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
   const add = () => {
     const n = newName.trim();
     if (!n) return;
-    if (n.length > 40) { setError('A category name can have at most 40 characters.'); return; }
+    if (n.length > maxLen) { setError(`A name can have at most ${maxLen} characters.`); return; }
     if (active.some((r) => r.name.trim().toLowerCase() === n.toLowerCase())) { setError(`"${n}" already exists.`); return; }
     setRows((cur) => [...cur, { key: `n${Date.now()}`, orig: null, name: n, removed: false, moveKey: '' }]);
     setNewName(''); setError('');
   };
   const remove = (r) => {
-    if (active.length <= 1) { setError('Keep at least one category.'); return; }
-    const target = active.find((x) => x.key !== r.key);
-    patch(r.key, { removed: true, moveKey: target.key }); setError('');
+    if (minOne && active.length <= 1) { setError(`Keep at least one ${text.noun}.`); return; }
+    const target = allowNone ? null : active.find((x) => x.key !== r.key);
+    patch(r.key, { removed: true, moveKey: target ? target.key : NONE }); setError('');
   };
 
   const save = async () => {
     setError('');
-    const names = active.map((r) => r.name.trim());
-    if (names.some((n) => !n)) return setError('A category name cannot be empty.');
-    if (names.some((n) => n.length > 40)) return setError('A category name can have at most 40 characters.');
-    if (new Set(names.map((n) => n.toLowerCase())).size !== names.length) return setError('Two categories have the same name.');
-    if (!names.length) return setError('Keep at least one category.');
-    const alias = { ...config.alias };
+    const list = active.map((r) => r.name.trim());
+    if (list.some((n) => !n)) return setError('A name cannot be empty.');
+    if (list.some((n) => n.length > maxLen)) return setError(`A name can have at most ${maxLen} characters.`);
+    if (new Set(list.map((n) => n.toLowerCase())).size !== list.length) return setError('Two rows have the same name.');
+    if (minOne && !list.length) return setError(`Keep at least one ${text.noun}.`);
+    const alias = { ...oldAlias };
+    const hidden = new Set(oldHidden);
     rows.forEach((r) => { if (r.orig && !r.removed && r.name.trim() !== r.orig) alias[r.orig] = r.name.trim(); });             // renamed
-    rows.forEach((r) => {                                                                                                          // removed: books move
-      if (r.orig && r.removed) { const t = rows.find((x) => x.key === r.moveKey && !x.removed) || active[0]; alias[r.orig] = t.name.trim(); }
+    rows.forEach((r) => {                                                                                                          // removed: books move (or lose it)
+      if (!r.orig || !r.removed) return;
+      const t = rows.find((x) => x.key === r.moveKey && !x.removed);
+      if (t) alias[r.orig] = t.name.trim(); else if (allowNone) { delete alias[r.orig]; hidden.add(r.orig); } else alias[r.orig] = active[0].name.trim();
     });
-    names.forEach((n) => { delete alias[n]; });                                                                                    // a listed name is never an alias
+    list.forEach((n) => { delete alias[n]; hidden.delete(n); });                                                                   // a listed name is never an alias
     const resolve = (n, d = 0) => (alias[n] && d < 8 ? resolve(alias[n], d + 1) : n);
     const out = {};
-    Object.keys(alias).forEach((k) => { const t = resolve(k); if (t !== k && names.includes(t)) out[k] = t; });
+    Object.keys(alias).forEach((k) => { const t = resolve(k); if (t !== k && (list.includes(t) || hidden.has(t))) out[k] = t; });
     setBusy(true);
-    try { await onSave({ list: names, alias: out }); onClose(); } catch (e) { setError(e.message); }
+    try { await onSave(allowNone ? { list, alias: out, hidden: [...hidden] } : { list, alias: out }); onClose(); } catch (e) { setError(e.message); }
     setBusy(false);
   };
 
@@ -60,8 +65,8 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
     <div className="fixed inset-0 z-[65] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-xl w-full space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
         <button onClick={onClose} className="absolute top-5 right-5 text-slate-400 hover:text-slate-100"><X className="w-5 h-5" /></button>
-        <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2"><Tag className="w-5 h-5 text-amber-400" /> Manage categories</h3>
-          <p className="text-[11px] text-slate-400 mt-1">These are the buttons under the search bar. Rename a category, add a new one, change the order, or remove one (its books move to another category).</p></div>
+        <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2">{text.icon} {text.title}</h3>
+          <p className="text-[11px] text-slate-400 mt-1">{text.intro}</p></div>
 
         <div className="space-y-2">
           {rows.map((r, idx) => r.removed ? (
@@ -71,6 +76,7 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
               <div className="flex items-center gap-2 text-xs text-slate-300 flex-wrap">
                 {countOf(r)} book(s) move to
                 <select value={r.moveKey} onChange={(e) => patch(r.key, { moveKey: e.target.value })} className="px-2 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-xs">
+                  {allowNone && <option value={NONE}>{text.noneLabel}</option>}
                   {active.map((x) => <option key={x.key} value={x.key}>{x.name || '(unnamed)'}</option>)}</select>
               </div>
             </div>
@@ -82,23 +88,43 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
               </div>
               <input className={inputCls} value={r.name} onChange={(e) => patch(r.key, { name: e.target.value })} />
               <span className="shrink-0 text-[11px] font-mono text-slate-400 w-20 text-right">{r.orig ? `${countOf(r)} ${countOf(r) === 1 ? 'book' : 'books'}` : 'new'}</span>
-              <button onClick={() => remove(r)} title="Remove this category" className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"><Trash2 className="w-4 h-4" /></button>
+              <button onClick={() => remove(r)} title={`Remove this ${text.noun}`} className="p-2 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"><Trash2 className="w-4 h-4" /></button>
             </div>
           ))}
         </div>
 
         <div className="flex gap-2 pt-1">
-          <input className={inputCls} placeholder="New category name" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          <input className={inputCls} placeholder={`New ${text.noun} name`} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
           <button onClick={add} className="px-4 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"><Plus className="w-4 h-4" /> Add</button>
         </div>
-        <p className="text-[10px] text-slate-500">New books are sorted into a category automatically by their file name. A book can always be moved with its own Edit button.</p>
+        <p className="text-[10px] text-slate-500">{text.foot}</p>
 
         {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {error}</div>}
         <div className="flex gap-2">
-          <button onClick={save} disabled={busy} className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /> {busy ? 'Saving...' : 'Save categories'}</button>
+          <button onClick={save} disabled={busy} className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /> {busy ? 'Saving...' : text.save}</button>
           <button onClick={onClose} className="px-5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
         </div>
       </div>
     </div>
   );
+}
+
+// Category buttons under the search bar
+export default function CategoryManager({ config, books, onSave, onClose }) {
+  const counts = useMemo(() => { const m = {}; books.forEach((b) => { m[b.category] = (m[b.category] || 0) + 1; }); return m; }, [books]);
+  return <NameListManager names={config.list} counts={counts} alias={config.alias} onSave={onSave} onClose={onClose} text={{
+    noun: 'category', icon: <Tag className="w-5 h-5 text-amber-400" />, title: 'Manage categories', save: 'Save categories',
+    intro: 'These are the buttons under the search bar. Rename a category, add a new one, change the order, or remove one (its books move to another category).',
+    foot: 'New books are sorted into a category automatically by their file name. A book can always be moved with its own Edit button.',
+  }} />;
+}
+
+// Advisor (professor) buttons in the "CamTech Advisor" collection. names = the advisors shown now, in order.
+export function AdvisorManager({ config, names, books, onSave, onClose }) {
+  const counts = useMemo(() => { const m = {}; books.forEach((b) => (b.advisors || []).forEach((a) => { m[a] = (m[a] || 0) + 1; })); return m; }, [books]);
+  return <NameListManager names={names} counts={counts} alias={config.alias} hidden={config.hidden} onSave={onSave} onClose={onClose} allowNone minOne={false} maxLen={60} text={{
+    noun: 'advisor', icon: <GraduationCap className="w-5 h-5 text-amber-400" />, title: 'Manage advisors', save: 'Save advisors', noneLabel: 'no advisor (remove from CamTech Advisor)',
+    intro: 'These are the professor buttons in "CamTech Advisor". Rename an advisor (for example fix a spelling), add one, change the order, or remove one: move their books to another advisor, or take the books out of the advisor list.',
+    foot: 'Names come from the sub-folders of the CamTech Advisor folder in Google Drive. Changes here only change what the portal shows; Drive folders are not renamed. To add a single book to an advisor, use the book\'s Edit button.',
+  }} />;
 }

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { loadGsi } from './googleId.jsx';
 import { UploadCloud, FileText, CheckCircle, AlertCircle, X, RefreshCw, Link2, GraduationCap, Star } from 'lucide-react';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive';
@@ -9,15 +10,6 @@ const fmtMB = (b) => `${(b / 1048576).toFixed(1)} MB`;
 const split = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 const cleanTitle = (n) => n.replace(/\.(pdf|epub)$/i, '').replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
 const q = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-
-let gsiPromise = null;
-const loadGsi = () => gsiPromise || (gsiPromise = new Promise((resolve, reject) => {
-  if (window.google?.accounts?.oauth2) return resolve();
-  const sc = document.createElement('script');
-  sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
-  sc.onload = () => resolve(); sc.onerror = () => { gsiPromise = null; reject(new Error('Could not load Google sign-in. Check the internet connection.')); };
-  document.body.appendChild(sc);
-}));
 
 async function driveJson(token, url, init = {}) {
   const r = await fetch(url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });

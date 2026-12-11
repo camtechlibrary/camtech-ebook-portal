@@ -1,9 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
+import { openPdf } from './pdfjs.js';
 import { Plus, Minus, RefreshCw } from 'lucide-react';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
 // In-site PDF reader: knows the real page number, restores the last page, renders only pages near the screen.
 export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError }) {
@@ -39,7 +37,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    const task = pdfjsLib.getDocument({ url, rangeChunkSize: 1 << 20, disableAutoFetch: true });
+    const task = openPdf({ url, rangeChunkSize: 1 << 20, disableAutoFetch: true });
     task.promise.then(async (pdf) => {
       if (cancelled) { pdf.destroy(); return; }
       pdfRef.current = pdf;
