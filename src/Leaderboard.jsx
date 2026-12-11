@@ -2,14 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Trophy, Medal, Flame, RefreshCw, Award, Settings2, AlertCircle } from 'lucide-react';
 import { LevelBadge } from './ChallengePanel.jsx';
 
-const BOARDS = [['reader', 'Top Readers'], ['researcher', 'Top Researchers'], ['overall', 'Overall']];
+const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
 const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
 const todayLocal = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
 // Two boards (Readers / Researchers) + Overall, each for the current Season (term) or the whole year
 export default function Leaderboard({ api, isAdmin, myType = 'student', season: seasonProp, flash }) {
-  const [board, setBoard] = useState('reader');
-  const [group, setGroup] = useState(myType === 'staff' && !isAdmin ? 'staff' : 'student');   // students and staff have separate boards
+  const [board, setBoard] = useState('overall');   // opens on Overall
+  const [group, setGroup] = useState('all');   // opens on All (students and staff together)   // students and staff have separate boards
   const scope = 'year';   // rankings always use the whole year
   const [rows, setRows] = useState(null);
   const [season, setSeason] = useState(seasonProp);
@@ -46,7 +46,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
           <p className="text-slate-400 text-sm">Points come from the Daily Reading Challenge: up to 20 a day, plus streak and All-Rounder bonuses.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['student', 'Students'], ['staff', 'Staff'], ['all', 'All']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
+          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['all', 'All'], ['student', 'Students'], ['staff', 'Staff']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{BOARDS.map(([id, t]) => <button key={id} onClick={() => setBoard(id)} className={tab(board === id)}>{t}</button>)}</div>
         </div>
       </div>
