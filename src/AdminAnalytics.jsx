@@ -109,17 +109,17 @@ export default function AdminAnalytics({ api, books, flash }) {
       const tot = (x) => x.reader + x.researcher + x.allr;
       const ranked = rows.slice().sort((a, b) => tot(b.season) - tot(a.season) || tot(b.year) - tot(a.year) || a.name.localeCompare(b.name));
       downloadCsv(`leaderboard-${dateStamp()}.csv`,
-        ['Season rank', 'Name', 'Email', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
+        ['Season rank', 'Name', 'Email', 'Type', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
           `Year ${year} Reader pts`, 'Year Researcher pts', 'Year All-Rounder pts', 'Year total', 'Total valid days', 'Level', 'Current streak', 'Hours read'],
-        ranked.map((r, i) => [tot(r.season) > 0 ? i + 1 : '', r.name, r.email, r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
+        ranked.map((r, i) => [tot(r.season) > 0 ? i + 1 : '', r.name, r.email, r.type || 'student', r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
           r.year.reader, r.year.researcher, r.year.allr, tot(r.year), r.totalDays, r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
     } catch (e) { flash?.(e.message); }
   };
   const exportStudents = async () => {
     try {
       const d = await api('admin');
-      downloadCsv(`students-${dateStamp()}.csv`, ['Name', 'Email', 'Cohort', 'Registered', 'Last login', 'Logins', 'Hours read', 'Books in progress', 'Books finished', 'Points'],
-        d.students.map((s) => [s.name, s.email, s.cohort || '', s.registeredAt, s.lastLogin ? s.lastLogin.slice(0, 10) : '', s.loginCount, +(s.seconds / 3600).toFixed(2), s.inProgress, s.finished, s.points]));
+      downloadCsv(`users-${dateStamp()}.csv`, ['Name', 'Email', 'Type', 'Email confirmed', 'Cohort / department', 'Registered', 'Last login', 'Logins', 'Hours read', 'Books in progress', 'Books finished', 'Points'],
+        d.students.map((s) => [s.name, s.email, s.type || 'student', s.verified ? 'yes' : 'no', (s.type === 'staff' ? s.department : s.cohort) || '', s.registeredAt, s.lastLogin ? s.lastLogin.slice(0, 10) : '', s.loginCount, +(s.seconds / 3600).toFixed(2), s.inProgress, s.finished, s.points]));
     } catch (e) { flash?.(e.message); }
   };
 
@@ -155,7 +155,7 @@ export default function AdminAnalytics({ api, books, flash }) {
         {card(Users, 'Active 30 days', data.mau)}
         {card(Clock, 'Hours read', fmtH(data.totalSeconds), 'all time')}
         {card(BookCheck, 'Completion rate', pct(totals.completion), `${totals.finished} of ${totals.readers} reads`, 'text-emerald-400')}
-        {card(Users, 'Students', data.students)}
+        {card(Users, 'Accounts', data.students)}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -233,7 +233,7 @@ export default function AdminAnalytics({ api, books, flash }) {
           <button onClick={exportBooks} className={btn}><Download className="w-3.5 h-3.5" /> Book analytics</button>
           <button onClick={exportCats} className={btn}><Download className="w-3.5 h-3.5" /> Category analytics</button>
           <button onClick={exportBoard} className={btn}><Download className="w-3.5 h-3.5" /> Leaderboard rankings</button>
-          <button onClick={exportStudents} className={btn}><Download className="w-3.5 h-3.5" /> All students</button>
+          <button onClick={exportStudents} className={btn}><Download className="w-3.5 h-3.5" /> All students & staff</button>
         </div>
       </div>
     </div>

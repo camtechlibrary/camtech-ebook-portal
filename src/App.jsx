@@ -10,10 +10,13 @@ import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
+import { GoogleButton, readCredential } from './googleId.jsx';
+import Profile, { Avatar, TypeBadge } from './Profile.jsx';
+import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Medal, Crown, FileText, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud
+  Trophy, Medal, Crown, FileText, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
 } from 'lucide-react';
 
 // ==========================================
@@ -22,7 +25,8 @@ import {
 const FOLDER_ID = import.meta.env?.VITE_GDRIVE_FOLDER_ID || '15UQ5uulCe7lyz3xQiyZp_5fqHgD59Fa1';
 const DRIVE_KEY = import.meta.env?.VITE_GDRIVE_API_KEY || '';
 const ALLOWED_DOMAIN = 'camtech.edu.kh';
-const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh'];
+const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];   // must match api/portal.mjs
+const MIN_PASSWORD = 8;
 const DEFAULT_CATS = ['Computer Science', 'AI & Data Science', 'Engineering', 'Business', 'GenEd'];
 const ADMIN_TABS = ['admin', 'analytics', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
@@ -134,6 +138,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [booting, setBooting] = useState(!!localStorage.getItem('camtech_token'));
   const isAdmin = user?.role === 'admin';
+  const [photo, setPhoto] = useState('');                    // my profile photo (small JPEG data URL)
 
   // ---------- auth form ----------
   const [authTab, setAuthTab] = useState('login');
@@ -142,6 +147,10 @@ export default function App() {
   const [formPassword, setFormPassword] = useState('');
   const [formConfirmPw, setFormConfirmPw] = useState('');
   const [formAdminCode, setFormAdminCode] = useState('');
+  const [formType, setFormType] = useState('student');        // student | staff
+  const [formDept, setFormDept] = useState('');
+  const [gCred, setGCred] = useState('');                     // Google ID token that proves the email (register)
+  const gInfo = useMemo(() => (gCred ? readCredential(gCred) : { email: '', name: '' }), [gCred]);
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
@@ -158,6 +167,7 @@ export default function App() {
   const covStop = useRef(false);
   const [adminQuery, setAdminQuery] = useState('');
   const [adminShow, setAdminShow] = useState(50);
+  const [adminType, setAdminType] = useState('all');          // all | student | staff
   const [resetInfo, setResetInfo] = useState(null);    // { email, tempPassword }
   const [pwOpen, setPwOpen] = useState(false);
   const [pwCurrent, setPwCurrent] = useState('');
@@ -175,8 +185,9 @@ export default function App() {
   const [editBook, setEditBook] = useState(null);
   const [catConfig, setCatConfig] = useState({ list: DEFAULT_CATS, alias: {} });   // category buttons (editable by admins)
   const [catModal, setCatModal] = useState(false);
+  const [advConfig, setAdvConfig] = useState({ list: [], alias: {}, hidden: [] });   // advisor buttons (editable by admins)
+  const [advModal, setAdvModal] = useState(false);
   const [quick, setQuick] = useState('all');                  // all | featured | required
-  const [cohortInput, setCohortInput] = useState('');
   const [formCohort, setFormCohort] = useState('');
   const [cohortEdit, setCohortEdit] = useState('');
   const adminRef = useRef(false);
@@ -193,23 +204,33 @@ export default function App() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   // Drive books + staff edits = what everyone sees
+  // advisor names: follow renames/merges; a removed advisor resolves to '' (book leaves the advisor list)
+  const resolveAdv = (name) => { let n = name, i = 0; while (advConfig.alias[n] && i++ < 8) n = advConfig.alias[n]; return advConfig.hidden.includes(n) ? '' : n; };
   const resolveCat = (name) => { let n = name, i = 0; while (catConfig.alias[n] && i++ < 8) n = catConfig.alias[n]; return n; };
   const books = useMemo(() => rawBooks.map((b) => {
     const m = meta[b.id];
     const orig = { title: b.title, author: b.author === '' ? '' : b.author, category: resolveCat(b.category) };
     const metaAdvisors = m?.advisors || [];
-    const advisors = [...new Set([...(b.folderProf ? [b.folderProf] : []), ...metaAdvisors])];
-    if (!m) return { ...b, category: orig.category, orig, tags: [], featured: false, required: [], advisors, metaAdvisors, edited: false };
-    return { ...b, orig, title: m.title || b.title, author: m.author || b.author, category: resolveCat(m.category || b.category), tags: m.tags || [], featured: !!m.featured, required: m.required || [], advisors, metaAdvisors, edited: true };
-  }), [rawBooks, meta, catConfig]);
+    const advisors = [...new Set([...(b.folderProf ? [b.folderProf] : []), ...metaAdvisors].map(resolveAdv).filter(Boolean))];
+    const folderAdv = b.folderProf ? resolveAdv(b.folderProf) : '';
+    if (!m) return { ...b, category: orig.category, orig, tags: [], featured: false, required: [], advisors, metaAdvisors, folderAdv, edited: false };
+    return { ...b, orig, folderAdv, title: m.title || b.title, author: m.author || b.author, category: resolveCat(m.category || b.category), tags: m.tags || [], featured: !!m.featured, required: m.required || [], advisors, metaAdvisors, edited: true };
+  }), [rawBooks, meta, catConfig, advConfig]);
   const allCats = useMemo(() => {
     const extra = [...new Set(books.map((b) => b.category))].filter((c) => !catConfig.list.includes(c)).sort();
     return [...catConfig.list, ...extra];
   }, [books, catConfig]);
-  const professors = useMemo(() => [...new Set(books.flatMap((b) => b.advisors || []))].sort((a, b) => a.localeCompare(b)), [books]);
+  // advisor buttons: the saved order first, then any new names from Drive (A-Z)
+  const professors = useMemo(() => {
+    const found = new Set(books.flatMap((b) => b.advisors || []));
+    const listed = advConfig.list.filter((n) => !advConfig.hidden.includes(n));
+    return [...listed, ...[...found].filter((n) => !listed.includes(n)).sort((a, b) => a.localeCompare(b))];
+  }, [books, advConfig]);
   const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone !== 'advisor').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length }), [books]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
+  useEffect(() => { if (professor !== 'All' && !professors.includes(professor)) setProfessor('All'); }, [professors, professor]);
+  const saveAdvisors = async (config) => { const d = await api('setAdvisors', config); setAdvConfig({ list: d.config.list, alias: d.config.alias || {}, hidden: d.config.hidden || [] }); flash('Advisors saved.'); };
   const saveCategories = async (config) => { const d = await api('setCategories', config); setCatConfig(d.config); flash('Categories saved.'); };
   const saveMeta = (id, m) => setMeta((prev) => { const n = { ...prev }; if (m) n[id] = m; else delete n[id]; return n; });
 
@@ -241,7 +262,8 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setSeason(d.season); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setSeason(d.season); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
   useEffect(() => {
@@ -418,27 +440,52 @@ export default function App() {
   };
 
   // ---------- auth ----------
+  const signedIn = async (d, msg) => {
+    localStorage.setItem('camtech_token', d.token);
+    await loadInit();
+    flash(msg);
+    setFormPassword(''); setFormConfirmPw(''); setFormAdminCode(''); setGCred('');
+  };
   const submitAuth = async (e) => {
     e.preventDefault(); setAuthError('');
-    const email = formEmail.toLowerCase().trim();
-    if (!email.endsWith('@' + ALLOWED_DOMAIN)) { setAuthError(`Only @${ALLOWED_DOMAIN} emails are allowed.`); return; }
     if (authTab === 'register') {
-      if (formPassword.length < 6) { setAuthError('Password must be at least 6 characters.'); return; }
+      if (!gCred) { setAuthError('First confirm your school email with Google.'); return; }
+      if (formPassword.length < MIN_PASSWORD) { setAuthError(`Password must be at least ${MIN_PASSWORD} characters.`); return; }
       if (formPassword !== formConfirmPw) { setAuthError('Passwords do not match.'); return; }
+    } else {
+      const email = formEmail.toLowerCase().trim();
+      if (!email.endsWith('@' + ALLOWED_DOMAIN)) { setAuthError(`Only @${ALLOWED_DOMAIN} emails are allowed.`); return; }
     }
     setAuthBusy(true);
     try {
-      const d = await api(authTab, { email, password: formPassword, name: formName, adminCode: formAdminCode, cohort: formCohort });
-      localStorage.setItem('camtech_token', d.token);
-      await loadInit();
-      flash(authTab === 'login' ? 'Welcome back!' : 'Account created. Welcome!');
-      setFormPassword(''); setFormConfirmPw(''); setFormAdminCode('');
+      if (authTab === 'login') await signedIn(await api('login', { email: formEmail.toLowerCase().trim(), password: formPassword }), 'Welcome back!');
+      else await signedIn(await api('register', { credential: gCred, name: formName, password: formPassword, type: formType, cohort: formCohort, department: formDept, adminCode: formAdminCode }), 'Account created. Welcome!');
+    } catch (err) {
+      setAuthError(err.message);
+      if (authTab === 'register' && err.status === 401) setGCred('');      // Google token expired or refused: ask again
+    }
+    finally { setAuthBusy(false); }
+  };
+  const googleSignIn = async (credential) => {
+    setAuthError(''); setAuthBusy(true);
+    try {
+      const d = await api('googleLogin', { credential });
+      if (d.needRegister) {                       // no account yet: carry on to registration with this Google check
+        setAuthTab('register'); setGCred(credential); setFormName((n) => n || d.name || '');
+        setAuthError('');
+      } else await signedIn(d, 'Welcome back!');
     } catch (err) { setAuthError(err.message); }
     finally { setAuthBusy(false); }
   };
+  const googleRegister = (credential) => {
+    const info = readCredential(credential);
+    if (!info.email.endsWith('@' + ALLOWED_DOMAIN)) { setAuthError(`That Google account is ${info.email || 'not a school account'}. Use your @${ALLOWED_DOMAIN} account.`); return; }
+    setAuthError(''); setGCred(credential); setFormName((n) => n || info.name);
+  };
   const logout = () => {
     localStorage.removeItem('camtech_token');
-    setUser(null); setProgress({}); setAdminData(null); setInspect(null); setActiveBook(null); setActiveTab('catalog');
+    try { window.google?.accounts?.id?.disableAutoSelect(); } catch {}
+    setUser(null); setPhoto(''); setAuthTab('login'); setGCred(''); setAuthError(''); setProgress({}); setAdminData(null); setInspect(null); setActiveBook(null); setActiveTab('catalog');
   };
 
   // ---------- reading / finishing ----------
@@ -488,7 +535,7 @@ export default function App() {
     finally { setQuizBusy(false); }
   };
 
-  const openStudent = async (email) => { try { const d = await api('student', { email }); setInspect(d); setCohortEdit(d.student.cohort || ''); } catch (e) { flash(e.message); } };
+  const openStudent = async (email) => { try { const d = await api('student', { email }); setInspect(d); setCohortEdit((d.student.type === 'staff' ? d.student.department : d.student.cohort) || ''); } catch (e) { flash(e.message); } };
   const revoke = async (email, book) => {
     if (!window.confirm('Reject these answers? The book becomes unfinished and its done + quiz points are removed.')) return;
     try {
@@ -497,14 +544,10 @@ export default function App() {
     } catch (e) { flash(e.message); }
   };
 
-  const saveMyCohort = async () => {
-    try { const d = await api('setCohort', { cohort: cohortInput }); setUser(d.user); setCohortInput(d.user.cohort || ''); flash('Cohort saved.'); }
-    catch (e) { flash(e.message); }
-  };
   const saveStudentCohort = async () => {
     try {
       const d = await api('setStudentCohort', { email: inspect.student.email, cohort: cohortEdit });
-      setInspect((p) => ({ ...p, student: { ...p.student, cohort: d.cohort } })); setCohortEdit(d.cohort); loadAdmin(); flash('Cohort saved.');
+      setInspect((p) => ({ ...p, student: { ...p.student, ...(p.student.type === 'staff' ? { department: d.cohort } : { cohort: d.cohort }) } })); setCohortEdit(d.cohort); loadAdmin(); flash('Saved.');
     } catch (e) { flash(e.message); }
   };
   const rateQuiz = async (email, book, v) => {
@@ -541,8 +584,22 @@ export default function App() {
   }, [filteredBooks, visibleCount, progress, books, user?.email, loadCovers]);
   const adminStudents = useMemo(() => {
     const q = adminQuery.trim().toLowerCase();
-    return (adminData?.students || []).filter((x) => !q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q));
-  }, [adminData, adminQuery]);
+    return (adminData?.students || []).filter((x) => (adminType === 'all' || (x.type || 'student') === adminType)
+      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q)));
+  }, [adminData, adminQuery, adminType]);
+  const adminCounts = useMemo(() => {
+    const list = adminData?.students || [];
+    return { student: list.filter((x) => (x.type || 'student') === 'student').length, staff: list.filter((x) => x.type === 'staff').length, unverified: list.filter((x) => !x.verified).length };
+  }, [adminData]);
+  const setUserType = async (type) => {
+    try { await api('setUserType', { email: inspect.student.email, type }); await openStudent(inspect.student.email); loadAdmin(); flash(`Account type set to ${type}.`); }
+    catch (e) { flash(e.message); }
+  };
+  const removeUserPhoto = async () => {
+    if (!window.confirm('Remove this person\'s profile photo?')) return;
+    try { await api('removeUserPhoto', { email: inspect.student.email }); await openStudent(inspect.student.email); loadAdmin(); flash('Photo removed.'); }
+    catch (e) { flash(e.message); }
+  };
   const doResetPassword = async (email) => {
     if (!window.confirm(`Create a new temporary password for ${email}? Their old password will stop working.`)) return;
     try { const d = await api('resetPassword', { email }); setResetInfo({ email, tempPassword: d.tempPassword }); }
@@ -551,12 +608,13 @@ export default function App() {
   const mustChange = !!user?.mustChange;
   const submitPw = async (e) => {
     e.preventDefault(); setPwError('');
-    if (pwNew.length < 6) { setPwError('New password must be at least 6 characters.'); return; }
+    if (pwNew.length < MIN_PASSWORD) { setPwError(`New password must be at least ${MIN_PASSWORD} characters.`); return; }
     if (pwNew !== pwNew2) { setPwError('Passwords do not match.'); return; }
     try {
       const d = await api('changePassword', { currentPassword: pwCurrent, newPassword: pwNew });
+      if (d.token) localStorage.setItem('camtech_token', d.token);      // other devices are signed out, this one stays in
       setUser(d.user); setPwOpen(false); setPwCurrent(''); setPwNew(''); setPwNew2('');
-      flash('Password changed.');
+      flash('Password changed. Other devices were signed out.');
     } catch (err) { setPwError(err.message); }
   };
 
@@ -565,7 +623,7 @@ export default function App() {
   // ==========================================
   if (booting) return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm"><RefreshCw className="w-4 h-4 animate-spin mr-2 text-amber-400" /> Loading...</div>;
   if (!user) {
-    const needsCode = ADMIN_EMAILS.includes(formEmail.toLowerCase().trim()) && authTab === 'register';
+    const needsCode = authTab === 'register' && ADMIN_EMAILS.includes(gInfo.email);
     const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 relative">
@@ -574,7 +632,7 @@ export default function App() {
           <div className="text-center space-y-2">
             <div className="logo-tile mx-auto w-64 max-w-full px-4 py-3"><img src="/logo-lockup.png" alt="CamTech University" className="w-full h-auto" /></div>
             <h1 className="text-2xl font-extrabold font-serif pt-2">e-Book Portal</h1>
-            <p className="text-xs text-slate-400">Sign in with your @{ALLOWED_DOMAIN} school email</p>
+            <p className="text-xs text-slate-400">For CamTech students and staff · @{ALLOWED_DOMAIN}</p>
           </div>
           <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
             {['login', 'register'].map((t) => (
@@ -584,18 +642,53 @@ export default function App() {
               </button>
             ))}
           </div>
-          <form onSubmit={submitAuth} className="space-y-4">
-            {authTab === 'register' && <input className={inputCls} required placeholder="Full name" value={formName} onChange={(e) => setFormName(e.target.value)} />}
-            <input className={inputCls} type="email" required placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
-            <input className={inputCls} type="password" required placeholder="Password" value={formPassword} onChange={(e) => setFormPassword(e.target.value)} />
-            {authTab === 'register' && <input className={inputCls} type="password" required placeholder="Confirm password" value={formConfirmPw} onChange={(e) => setFormConfirmPw(e.target.value)} />}
-            {authTab === 'register' && <input className={inputCls} placeholder="Class / cohort (optional, e.g. CS-Y1)" value={formCohort} onChange={(e) => setFormCohort(e.target.value)} />}
-            {needsCode && <input className={inputCls} type="password" required placeholder="Admin setup code" value={formAdminCode} onChange={(e) => setFormAdminCode(e.target.value)} />}
-            {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
-            <button disabled={authBusy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm transition">
-              {authBusy ? 'Please wait...' : authTab === 'login' ? 'Sign In' : 'Create Account'}
-            </button>
-          </form>
+          {authTab === 'login' ? (
+            <div className="space-y-4">
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : 'filled_black'} />
+              <div className="flex items-center gap-3 text-[11px] text-slate-500"><div className="flex-1 h-px bg-slate-800" />or with your portal password<div className="flex-1 h-px bg-slate-800" /></div>
+              <form onSubmit={submitAuth} className="space-y-4">
+                <input className={inputCls} type="email" required autoComplete="username" placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
+                <input className={inputCls} type="password" required autoComplete="current-password" placeholder="Password" value={formPassword} onChange={(e) => setFormPassword(e.target.value)} />
+                {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
+                <button disabled={authBusy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm transition">{authBusy ? 'Please wait...' : 'Sign In'}</button>
+                <p className="text-[11px] text-slate-500 text-center">Forgot your password? Use "Sign in with Google" above.</p>
+              </form>
+            </div>
+          ) : !gCred ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 space-y-1">
+                <div className="font-bold text-slate-100 flex items-center gap-1.5"><Shield className="w-4 h-4 text-amber-400" /> Step 1: confirm your school email</div>
+                <p className="text-slate-400">Sign in with your @{ALLOWED_DOMAIN} Google account. This proves the email is yours, so nobody else can register with it.</p>
+              </div>
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : 'filled_black'} />
+              {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
+            </div>
+          ) : (
+            <form onSubmit={submitAuth} className="space-y-4">
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="text-slate-300 min-w-0">Email confirmed: <b className="text-slate-100 break-all">{gInfo.email}</b></span>
+                <button type="button" onClick={() => setGCred('')} className="ml-auto text-slate-400 hover:text-amber-400 underline shrink-0">Change</button>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-slate-300 mb-1.5">I am a</div>
+                <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+                  {[['student', 'Student', GraduationCap], ['staff', 'Staff member', Briefcase]].map(([id, label, Icon]) => (
+                    <button type="button" key={id} onClick={() => setFormType(id)} className={`flex-1 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${formType === id ? 'bg-amber-500 text-[#020617]' : 'text-slate-400 hover:text-slate-100'}`}><Icon className="w-4 h-4" /> {label}</button>
+                  ))}
+                </div>
+              </div>
+              <input className={inputCls} required placeholder="Full name" value={formName} onChange={(e) => setFormName(e.target.value)} />
+              {formType === 'student'
+                ? <input className={inputCls} placeholder="Class / cohort (optional, e.g. CS-Y1)" value={formCohort} onChange={(e) => setFormCohort(e.target.value)} />
+                : <input className={inputCls} placeholder="Department or office (optional, e.g. Library)" value={formDept} onChange={(e) => setFormDept(e.target.value)} />}
+              <input className={inputCls} type="password" required autoComplete="new-password" placeholder={`Choose a password (${MIN_PASSWORD}+ characters)`} value={formPassword} onChange={(e) => setFormPassword(e.target.value)} />
+              <input className={inputCls} type="password" required autoComplete="new-password" placeholder="Confirm password" value={formConfirmPw} onChange={(e) => setFormConfirmPw(e.target.value)} />
+              {needsCode && <input className={inputCls} type="password" required placeholder="Admin setup code" value={formAdminCode} onChange={(e) => setFormAdminCode(e.target.value)} />}
+              {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
+              <button disabled={authBusy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm transition">{authBusy ? 'Please wait...' : 'Create Account'}</button>
+            </form>
+          )}
         </div>
       </div>
     );
@@ -652,30 +745,40 @@ export default function App() {
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1 shrink-0"><img src="/logo-seal.png" alt="CamTech University" className="w-full h-full object-contain" /></div>
             <div>
               <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">e-Book Portal</span></div>
-              <p className="text-xs text-slate-400 hidden sm:block">Cambodia University of Technology and Science</p>
+              <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
           <nav className="hidden md:flex items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
             {navBtn('catalog', `Catalog (${books.length})`, Grid)}
             {navBtn('bookshelf', 'My Bookshelf', BookMarked)}
             {navBtn('leaderboard', 'Leaderboard', Trophy)}
+            {navBtn('profile', 'Profile', UserCircle)}
             {isAdmin && adminNavBtn('Admin')}
           </nav>
-          <div className="flex items-center gap-3 bg-slate-800/60 pl-3 pr-1.5 py-1.5 rounded-xl border border-slate-700/60">
-            <div className="text-right hidden sm:block"><div className="text-xs font-semibold text-slate-200">{user.name}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
-            <span className={`px-2 py-1 rounded-md text-[10px] font-bold uppercase ${isAdmin ? 'bg-amber-500 text-[#020617]' : 'bg-blue-600 text-white'}`}>{user.role}</span>
+          <div className="flex items-center gap-2 bg-slate-800/60 pl-1.5 pr-1.5 py-1.5 rounded-xl border border-slate-700/60 shrink-0">
+            <button onClick={() => setActiveTab('profile')} title="My profile" className="flex items-center gap-2.5 text-left">
+              <Avatar name={user.name} photo={photo} size={34} />
+              <div className="hidden 2xl:block"><div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">{user.name}{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
+            </button>
             <button onClick={toggleTheme} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>{theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}</button>
-            <button onClick={() => { setPwOpen(true); setPwError(''); setCohortInput(user.cohort || ''); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Change password"><KeyRound className="w-4 h-4" /></button>
+            <button onClick={() => { setPwOpen(true); setPwError(''); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Change password"><KeyRound className="w-4 h-4" /></button>
             <button onClick={logout} className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-700/50 rounded-lg transition" title="Sign out"><LogOut className="w-4 h-4" /></button>
           </div>
         </div>
         <div className="md:hidden flex gap-1 overflow-x-auto px-3 pb-3">
-          {navBtn('catalog', 'Catalog', Grid)}{navBtn('bookshelf', 'Bookshelf', BookMarked)}{navBtn('leaderboard', 'Leaderboard', Trophy)}
+          {navBtn('catalog', 'Catalog', Grid)}{navBtn('bookshelf', 'Bookshelf', BookMarked)}{navBtn('leaderboard', 'Leaderboard', Trophy)}{navBtn('profile', 'Profile', UserCircle)}
           {isAdmin && adminNavBtn('Admin')}
         </div>
       </header>
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!user.verified && activeTab !== 'profile' && (
+          <div className="mb-6 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-slate-300 flex flex-wrap items-center gap-3">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span className="flex-1 min-w-[200px]">Please confirm that <b>{user.email}</b> is your email. It takes one click with Google and protects your account.</span>
+            <button onClick={() => setActiveTab('profile')} className="px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-bold">Confirm now</button>
+          </div>
+        )}
 
         {/* ================= CATALOG ================= */}
         {activeTab === 'catalog' && (
@@ -717,6 +820,7 @@ export default function App() {
                       className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
                   );
                 })}
+                {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
                 {isAdmin && collection === 'all' && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
               </div>
               <div className="flex items-center gap-4">
@@ -796,6 +900,12 @@ export default function App() {
           </div>
         )}
 
+        {/* ================= MY PROFILE ================= */}
+        {activeTab === 'profile' && (
+          <Profile api={api} user={user} setUser={setUser} photo={photo} setPhoto={setPhoto} books={books} googleClientId={GOOGLE_CLIENT_ID} flash={flash}
+            onChangePassword={() => { setPwOpen(true); setPwError(''); }} onSignedOutEverywhere={logout} />
+        )}
+
         {/* ================= MY BOOKSHELF ================= */}
         {activeTab === 'bookshelf' && (
           <div className="space-y-8">
@@ -831,7 +941,7 @@ export default function App() {
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} defaultOpen />}
-            <Leaderboard api={api} isAdmin={isAdmin} season={season} flash={flash} />
+            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} season={season} flash={flash} />
           </div>
         )}
 
@@ -840,36 +950,40 @@ export default function App() {
           <div className="space-y-8">
             <AdminNav />
             <div className="flex items-center justify-between border-b border-slate-800 pb-5">
-              <div><h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Shield className="w-6 h-6 text-amber-400" /> Admin Control & Student Inspector</h2><p className="text-slate-400 text-sm">Visible to the 2 library admin accounts only.</p></div>
+              <div><h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Shield className="w-6 h-6 text-amber-400" /> Admin Control & User Inspector</h2><p className="text-slate-400 text-sm">Visible to library admins only. {adminData ? `${adminData.adminCount} admin account(s).` : ''}</p></div>
               <button onClick={() => loadAdmin()} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-              {[['Registered Students', adminData?.students.length ?? '…', 'text-slate-100'], ['Admin Accounts', adminData?.adminCount ?? '…', 'text-amber-400'], ['Total Books', books.length, 'text-slate-100'], ['Total Book Views', adminData?.totalViews ?? '…', 'text-blue-300']].map(([l, v, c]) => (
+              {[['Students', adminData ? adminCounts.student : '…', 'text-slate-100'], ['Staff', adminData ? adminCounts.staff : '…', 'text-purple-300'], ['Total Books', books.length, 'text-slate-100'], ['Total Book Views', adminData?.totalViews ?? '…', 'text-blue-300']].map(([l, v, c]) => (
                 <div key={l} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1 shadow-lg"><span className="text-xs font-semibold uppercase text-slate-400">{l}</span><div className={`text-3xl font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><Users className="w-5 h-5 text-amber-400" /> Registered Students</h3>
+                <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><Users className="w-5 h-5 text-amber-400" /> Students & Staff</h3>
+                <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">{[['all', 'All'], ['student', 'Students'], ['staff', 'Staff']].map(([id, t]) => <button key={id} onClick={() => { setAdminType(id); setAdminShow(50); }} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${adminType === id ? 'bg-amber-500 text-[#020617]' : 'text-slate-400 hover:text-slate-100'}`}>{t}</button>)}</div>
                 <div className="relative w-full sm:w-80">
                   <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input value={adminQuery} onChange={(e) => { setAdminQuery(e.target.value); setAdminShow(50); }} placeholder="Search student name or email..." className="w-full pl-9 pr-8 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                  <input value={adminQuery} onChange={(e) => { setAdminQuery(e.target.value); setAdminShow(50); }} placeholder="Search name, email, cohort or department..." className="w-full pl-9 pr-8 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
                   {adminQuery && <button onClick={() => setAdminQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"><X className="w-3.5 h-3.5" /></button>}
                 </div>
               </div>
-              <p className="text-[11px] text-slate-500">Showing {Math.min(adminShow, adminStudents.length)} of {adminStudents.length} student(s){adminQuery ? ' matching your search' : ''}</p>
+              <p className="text-[11px] text-slate-500">Showing {Math.min(adminShow, adminStudents.length)} of {adminStudents.length} account(s){adminQuery ? ' matching your search' : ''}{adminCounts.unverified ? ` · ${adminCounts.unverified} have not confirmed their email yet` : ''}</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Cohort</th><th className="p-3">Last login</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
+                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className="p-3">Name</th><th className="p-3">Type</th><th className="p-3">Email</th><th className="p-3">Cohort / dept.</th><th className="p-3">Last login</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
                   <tbody className="divide-y divide-slate-800">
                     {adminStudents.slice(0, adminShow).map((s) => (
                       <tr key={s.email} className="hover:bg-slate-800/60">
-                        <td className="p-3 font-bold text-slate-100">{s.name}</td><td className="p-3 font-mono text-amber-400">{s.email}</td><td className="p-3 text-slate-300">{s.cohort || '—'}</td>
+                        <td className="p-3 font-bold text-slate-100"><span className="inline-flex items-center gap-2"><Avatar name={s.name} size={24} />{s.name}{s.hasPhoto && <Camera className="w-3 h-3 text-slate-500" title="Has a profile photo" />}</span></td>
+                        <td className="p-3"><TypeBadge role={s.type || 'student'} /></td>
+                        <td className="p-3 font-mono text-amber-400"><span className="inline-flex items-center gap-1">{s.email}{s.verified ? <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" title="Email confirmed" /> : <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</span></td>
+                        <td className="p-3 text-slate-300">{(s.type === 'staff' ? s.department : s.cohort) || '—'}</td>
                         <td className="p-3 text-slate-400">{s.lastLogin ? timeAgo(new Date(s.lastLogin).getTime()) : 'Never'}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
                         <td className="p-3 text-right"><button onClick={() => openStudent(s.email)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> View</button></td>
                       </tr>
                     ))}
-                    {adminData && adminStudents.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-slate-500">{adminQuery ? 'No student matches your search.' : 'No students registered yet.'}</td></tr>}
+                    {adminData && adminStudents.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-500">{adminQuery ? 'Nobody matches your search.' : 'No accounts yet.'}</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -946,7 +1060,24 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button onClick={() => setInspect(null)} className="absolute top-5 right-5 text-slate-400 hover:text-slate-100"><X className="w-5 h-5" /></button>
-            <div><h3 className="text-xl font-bold text-slate-100 font-serif">{inspect.student.name}</h3><p className="text-amber-400 font-mono text-xs">{inspect.student.email}</p></div>
+            <div className="flex items-center gap-4">
+              <Avatar name={inspect.student.name} photo={inspect.photo} size={72} />
+              <div className="min-w-0 space-y-1">
+                <h3 className="text-xl font-bold text-slate-100 font-serif">{inspect.student.name}</h3>
+                <p className="text-amber-400 font-mono text-xs break-all">{inspect.student.email}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <TypeBadge role={inspect.student.type} />
+                  {inspect.student.verified ? <span className="text-[10px] font-bold text-emerald-400 inline-flex items-center gap-1"><BadgeCheck className="w-3 h-3" /> Email confirmed</span> : <span className="text-[10px] font-bold text-rose-400 inline-flex items-center gap-1"><AlertCircle className="w-3 h-3" /> Email not confirmed</span>}
+                  {inspect.photo && <button onClick={removeUserPhoto} className="text-[10px] text-slate-400 hover:text-rose-400 underline">Remove photo</button>}
+                </div>
+                {inspect.student.bio && <p className="text-xs text-slate-300 italic">"{inspect.student.bio}"</p>}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap bg-slate-950 p-3 rounded-xl border border-slate-800">
+              <span className="text-xs font-semibold text-slate-300">Account type</span>
+              {['student', 'staff'].map((t) => <button key={t} onClick={() => inspect.student.type !== t && setUserType(t)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${inspect.student.type === t ? 'bg-amber-500 text-[#020617]' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{t === 'student' ? 'Student' : 'Staff'}</button>)}
+              <span className="text-[11px] text-slate-500">Students and staff have separate leaderboards.</span>
+            </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {[['Registered', inspect.student.registeredAt || '—'], ['Last login', inspect.student.lastLogin ? new Date(inspect.student.lastLogin).toLocaleString() : 'Never'], ['Logins', inspect.student.loginCount || 0], ['Password', 'Hidden (secure)']].map(([l, v]) => (
                 <div key={l} className="bg-slate-950 p-3 rounded-xl border border-slate-800"><div className="text-slate-400 text-[10px] uppercase font-bold">{l}</div><div className="text-slate-100 font-semibold mt-0.5 break-words">{v}</div></div>
@@ -963,14 +1094,14 @@ export default function App() {
               </div>
             )}
             <div className="flex items-center gap-2 flex-wrap bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-blue-400" /> Cohort</span>
-              <input value={cohortEdit} onChange={(e) => setCohortEdit(e.target.value)} list="cohort-list" placeholder="e.g. CS-Y1" className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 text-xs w-36 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-blue-400" /> {inspect.student.type === 'staff' ? 'Department' : 'Cohort'}</span>
+              <input value={cohortEdit} onChange={(e) => setCohortEdit(e.target.value)} list="cohort-list" placeholder={inspect.student.type === 'staff' ? 'e.g. Library' : 'e.g. CS-Y1'} className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 text-xs w-36 focus:outline-none focus:ring-2 focus:ring-amber-500" />
               <datalist id="cohort-list">{knownCohorts.map((c) => <option key={c} value={c} />)}</datalist>
               <button onClick={saveStudentCohort} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs">Save</button>
             </div>
             <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
               <div className="flex items-center justify-between gap-3 flex-wrap">
-                <div><div className="text-sm font-bold text-slate-100">Student forgot the password?</div><div className="text-[11px] text-slate-400">Passwords are stored encrypted and cannot be read. Create a temporary one and give it to the student; they choose a new one at next sign-in.</div></div>
+                <div><div className="text-sm font-bold text-slate-100">Forgot the password?</div><div className="text-[11px] text-slate-400">They can use "Sign in with Google" and set a new one. Or create a temporary password here and give it to them; they choose a new one at next sign-in, and all their old sessions end.</div></div>
                 <button onClick={() => doResetPassword(inspect.student.email)} className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5" /> Create temporary password</button>
               </div>
               {resetInfo?.email === inspect.student.email && (
@@ -1022,6 +1153,7 @@ export default function App() {
         </div>
       )}
 
+      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
       {isAdmin && editBook && <BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} />}
 
@@ -1030,21 +1162,12 @@ export default function App() {
         <div className="fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
           <form onSubmit={submitPw} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full space-y-4 shadow-2xl relative">
             {!mustChange && <button type="button" onClick={() => setPwOpen(false)} className="absolute top-5 right-5 text-slate-400 hover:text-slate-100"><X className="w-5 h-5" /></button>}
-            <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2"><KeyRound className="w-5 h-5 text-amber-400" /> {mustChange ? 'Choose a new password' : 'Account settings'}</h3>
-              {mustChange && <p className="text-xs text-slate-400 mt-1">You signed in with a temporary password. Please choose your own.</p>}</div>
-            {!mustChange && (
-              <div className="space-y-2 pb-3 border-b border-slate-800">
-                <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5"><GraduationCap className="w-4 h-4 text-blue-400" /> Class / cohort <span className="font-normal text-slate-500">(shows your required reading)</span></label>
-                <div className="flex gap-2">
-                  <input value={cohortInput} onChange={(e) => setCohortInput(e.target.value)} list="my-cohorts" placeholder="e.g. CS-Y1" className="flex-1 px-4 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                  <datalist id="my-cohorts">{knownCohorts.map((c) => <option key={c} value={c} />)}</datalist>
-                  <button type="button" onClick={saveMyCohort} className="px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold">Save</button>
-                </div>
-                <div className="text-xs font-semibold text-slate-300 pt-2">Change password</div>
-              </div>
-            )}
-            {!mustChange && <input type="password" required placeholder="Current password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />}
-            <input type="password" required placeholder="New password (6+ characters)" value={pwNew} onChange={(e) => setPwNew(e.target.value)} className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2"><KeyRound className="w-5 h-5 text-amber-400" /> {mustChange ? 'Choose a new password' : 'Change password'}</h3>
+              {mustChange && <p className="text-xs text-slate-400 mt-1">Please choose your own password to continue.</p>}
+              {!mustChange && <p className="text-xs text-slate-400 mt-1">Your other devices will be signed out.</p>}</div>
+            {!mustChange && user.freshGoogle && <p className="text-[11px] text-emerald-400">You just signed in with Google, so you can set a new password without the old one.</p>}
+            {!mustChange && !user.freshGoogle && <input type="password" required placeholder="Current password" value={pwCurrent} onChange={(e) => setPwCurrent(e.target.value)} className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />}
+            <input type="password" required placeholder={`New password (${MIN_PASSWORD}+ characters)`} value={pwNew} onChange={(e) => setPwNew(e.target.value)} className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
             <input type="password" required placeholder="Confirm new password" value={pwNew2} onChange={(e) => setPwNew2(e.target.value)} className="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
             {pwError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {pwError}</div>}
             <button type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-sm">Save new password</button>
@@ -1108,7 +1231,7 @@ export default function App() {
               );
             })}
             {quizError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {quizError}</div>}
-            <button disabled={quizBusy} type="submit" className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-sm">{quizBusy ? 'Submitting...' : 'Submit answers & finish book (+2,000 pts)'}</button>
+            <button disabled={quizBusy} type="submit" className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-bold text-sm">{quizBusy ? 'Submitting...' : 'Submit answers & finish book'}</button>
           </form>
         </div>
       )}

@@ -1,4 +1,3 @@
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 export function isCodeOnlyTitle(title) {
   const t = String(title || '').trim();
   if (!t) return true;
@@ -32,12 +31,10 @@ async function lookupExternalTitle(rawName) {
   return null;
 }
 async function extractPdfCoverPageTitle(url) {
-  const pdfjsLib = await import('pdfjs-dist');
-  const w = typeof workerUrl !== 'undefined' ? workerUrl : (typeof pdfWorker !== 'undefined' ? pdfWorker : null);
-  if (w && pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = w;
+  const { openPdf } = await import('./pdfjs.js');
   let pdf;
-  try { pdf = await pdfjsLib.getDocument({ url, rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true }).promise; }
-  catch { pdf = await pdfjsLib.getDocument(url).promise; }
+  try { pdf = await openPdf({ url, rangeChunkSize: 65536, disableAutoFetch: true, disableStream: true }).promise; }
+  catch { pdf = await openPdf(url).promise; }
   try {
     const meta = await pdf.getMetadata().catch(() => null);
     const mt = String(meta?.info?.Title || '').trim();

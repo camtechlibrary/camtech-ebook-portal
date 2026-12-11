@@ -50,19 +50,53 @@ const hgetall = async (key) => {
 };
 
 // ---------- Auth ----------
+// A token carries the account's token version (tv). Changing or resetting a password raises tv, so every older token stops working.
 const b64 = (s) => Buffer.from(s).toString('base64url');
 const sign = (d) => crypto.createHmac('sha256', SECRET).update(d).digest('base64url');
-const makeToken = (email) => { const p = b64(JSON.stringify({ email, exp: Date.now() + 30 * 86400000 })); return `${p}.${sign(p)}`; };
+const makeToken = (user) => { const p = b64(JSON.stringify({ email: user.email, tv: user.tv || 0, exp: Date.now() + 30 * 86400000 })); return `${p}.${sign(p)}`; };
 function readToken(req) {
   const [p, sig] = (req.headers.authorization || '').replace('Bearer ', '').split('.');
   if (!p || !sig) return null;
   const good = sign(p);
   if (sig.length !== good.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
-  try { const d = JSON.parse(Buffer.from(p, 'base64url').toString()); return d.exp > Date.now() ? d.email : null; } catch { return null; }
+  try { const d = JSON.parse(Buffer.from(p, 'base64url').toString()); return d.exp > Date.now() ? { email: d.email, tv: d.tv || 0 } : null; } catch { return null; }
 }
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
+const pwMatches = (user, pw) => { const a = Buffer.from(hashPw(String(pw || ''), user.salt)), b = Buffer.from(user.hash || ''); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const MIN_PASSWORD = 8;              // for new passwords (older 6-character passwords still sign in)
 const isAdminEmail = (e) => ADMINS.includes(e);
-const publicUser = (u) => ({ name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : 'student', registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '', mode: u.mode || 'auto' });
+const TYPES = ['student', 'staff'];
+const userType = (u) => (isAdminEmail(u.email) ? 'staff' : TYPES.includes(u.type) ? u.type : 'student');
+const publicUser = (u) => ({
+  name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : userType(u), type: userType(u),
+  registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '', department: u.department || '', bio: u.bio || '',
+  mode: u.mode || 'auto', verified: !!u.verified, photoV: u.photoV || 0,
+  freshGoogle: Date.now() - (u.googleAt || 0) < GOOGLE_PW_WINDOW,      // just signed in with Google: may set a new password without the old one
+});
+const GOOGLE_PW_WINDOW = 15 * 60 * 1000;
+
+// ---------- Google sign-in (proves the person owns the school email) ----------
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '';
+async function verifyGoogle(credential) {
+  if (!GOOGLE_CLIENT_ID) { const e = new Error('Google sign-in is not set up on the server (GOOGLE_CLIENT_ID).'); e.code = 503; throw e; }
+  const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(String(credential || '').slice(0, 4000))}`);
+  const t = await r.json().catch(() => ({}));
+  const bad = (msg) => { const e = new Error(msg); e.code = 401; return e; };
+  if (!r.ok || !t.email) throw bad('Google sign-in failed. Please try again.');
+  if (t.aud !== GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(t.iss)) throw bad('Google sign-in failed (wrong app).');
+  if (Number(t.exp) * 1000 < Date.now()) throw bad('Google sign-in expired. Please try again.');
+  if (String(t.email_verified) !== 'true') throw bad('Google has not verified this email address.');
+  const email = String(t.email).toLowerCase();
+  if (!email.endsWith('@' + DOMAIN)) throw bad(`Please use your @${DOMAIN} Google account.`);
+  return { email, name: String(t.name || '').slice(0, 60) };
+}
+
+// ---------- Rate limits (Redis counters that expire) ----------
+const clientIp = (req) => String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'unknown').trim().slice(0, 64);
+async function overLimit(key, max) { const n = Number(await redis('GET', key)) || 0; return n >= max; }
+async function bump(key, windowSec) { const n = await redis('INCR', key); if (n === 1) await redis('EXPIRE', key, windowSec); return n; }
+const LIMITS = { emailFails: 8, ipFails: 40, window: 15 * 60, ipRegister: 15, registerWindow: 60 * 60 };
+const tooMany = (res) => res.status(429).json({ error: 'Too many attempts. Please wait 15 minutes and try again.' });
 
 // ---------- Scoring: Reading Challenge ----------
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -161,7 +195,7 @@ function buildCh(valid, season, year) {
 }
 
 function calcScore(user, progress) {
-  const s = { name: user.name, email: user.email, inProgress: 0, finished: 0, seconds: 0, points: 0 };
+  const s = { name: user.name, email: user.email, type: userType(user), inProgress: 0, finished: 0, seconds: 0, points: 0 };
   for (const raw of Object.values(progress)) {
     const p = JSON.parse(raw);
     s.seconds += Math.floor(p.seconds || 0);
@@ -181,13 +215,15 @@ async function refreshScore(user) {
 // Names of other students are masked (S••• C•••); admins and the student themself see the full name.
 const maskName = (n) => n.trim().split(/\s+/).map((w) => w[0] + '•'.repeat(Math.min(3, w.length - 1))).join(' ');
 // board: reader | researcher | overall      scope: season | year
-async function leaderboard(me, asAdmin, board = 'reader', scope = 'season') {
+// group: student | staff (each has its own boards)
+async function leaderboard(me, asAdmin, board = 'reader', scope = 'season', group = 'student') {
   const [raw, season] = await Promise.all([hgetall('scores'), getSeason()]);
   const today = localDay(), year = today.slice(0, 4);
   const rows = [];
   for (const r of Object.values(raw)) {
     let rec; try { rec = JSON.parse(r); } catch { continue; }
     const ch = rec.ch; if (!ch) continue;
+    if ((rec.type || 'student') !== group) continue;
     const s = scope === 'year' ? (ch.yearKey === year ? ch.year : null) : (ch.seasonKey === season.start ? ch.season : null);   // a new term / year starts from zero
     if (!s) continue;
     const pts = board === 'researcher' ? s.researcher : board === 'overall' ? s.reader + s.researcher + s.allr : s.reader;
@@ -281,53 +317,83 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const { action } = body;
 
+    // ----- create an account: the person first proves the school email is theirs with Google sign-in -----
     if (action === 'register') {
-      const email = String(body.email || '').toLowerCase().trim();
-      const name = String(body.name || '').trim().slice(0, 60) || email.split('@')[0];
+      const ip = clientIp(req);
+      if (await overLimit(`rl:reg:${ip}`, LIMITS.ipRegister)) return tooMany(res);
+      await bump(`rl:reg:${ip}`, LIMITS.registerWindow);
+      const g = await verifyGoogle(body.credential);
+      const email = g.email;
+      const name = String(body.name || '').trim().slice(0, 60) || g.name || email.split('@')[0];
       const pw = String(body.password || '');
-      if (!email.endsWith('@' + DOMAIN) || email.length > 100) return fail(400, `Only @${DOMAIN} emails can register.`);
-      if (pw.length < 6) return fail(400, 'Password must be at least 6 characters.');
+      const type = TYPES.includes(body.type) ? body.type : 'student';
+      if (pw.length < MIN_PASSWORD) return fail(400, `Password must be at least ${MIN_PASSWORD} characters.`);
       if (isAdminEmail(email) && (!process.env.ADMIN_SETUP_CODE || body.adminCode !== process.env.ADMIN_SETUP_CODE))
         return fail(403, 'This is an admin email. Enter the correct admin setup code.');
-      if (await redis('HGET', 'users', email)) return fail(409, 'Account already exists. Please sign in.');
+      if (await redis('HGET', 'users', email)) return fail(409, 'Account already exists. Please sign in (you can use "Sign in with Google").');
       const salt = crypto.randomBytes(16).toString('hex');
-      const user = { name, email, salt, hash: hashPw(pw, salt), registeredAt: new Date().toISOString().slice(0, 10), cohort: cleanCohort(body.cohort) };
+      const user = {
+        name, email, salt, hash: hashPw(pw, salt), registeredAt: new Date().toISOString().slice(0, 10), verified: true, tv: 0, type,
+        cohort: type === 'student' ? cleanCohort(body.cohort) : '', department: type === 'staff' ? str(body.department, 80) : '',
+      };
       await redis('HSET', 'users', email, JSON.stringify(user));
       await refreshScore(user);
-      await log(email, 'Registered account', 'Account Setup');
-      return res.json({ token: makeToken(email), user: publicUser(user) });
+      await log(email, `Registered ${type} account`, 'Account Setup');
+      return res.json({ token: makeToken(user), user: publicUser(user) });
     }
     if (action === 'login') {
-      const email = String(body.email || '').toLowerCase().trim();
+      const email = String(body.email || '').toLowerCase().trim().slice(0, 100);
+      const ip = clientIp(req);
+      if (await overLimit(`rl:ip:${ip}`, LIMITS.ipFails) || await overLimit(`rl:em:${email}`, LIMITS.emailFails)) return tooMany(res);
       const raw = await redis('HGET', 'users', email);
-      if (!raw) return fail(401, 'Account not found. Please register first.');
-      const user = JSON.parse(raw);
-      const a = Buffer.from(hashPw(String(body.password || ''), user.salt)), b = Buffer.from(user.hash);
-      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return fail(401, 'Wrong password.');
+      const user = raw ? JSON.parse(raw) : null;
+      if (!user || !pwMatches(user, body.password)) {
+        await Promise.all([bump(`rl:ip:${ip}`, LIMITS.window), bump(`rl:em:${email}`, LIMITS.window)]);
+        return fail(401, user ? 'Wrong password.' : 'Account not found. Please register first.');
+      }
+      await redis('DEL', `rl:em:${email}`);
       user.lastLogin = new Date().toISOString(); user.loginCount = (user.loginCount || 0) + 1;
       await redis('HSET', 'users', email, JSON.stringify(user));
       await log(email, 'Signed in', 'Portal Session');
-      return res.json({ token: makeToken(email), user: publicUser(user) });
+      return res.json({ token: makeToken(user), user: publicUser(user) });
+    }
+    // Sign in with Google. If the account was made before email checks existed and was never verified, the real owner takes it back:
+    // other sessions are signed out and they choose a new password.
+    if (action === 'googleLogin') {
+      const ip = clientIp(req);
+      if (await overLimit(`rl:ip:${ip}`, LIMITS.ipFails)) return tooMany(res);
+      const g = await verifyGoogle(body.credential);
+      const raw = await redis('HGET', 'users', g.email);
+      if (!raw) return res.json({ needRegister: true, email: g.email, name: g.name });
+      const user = JSON.parse(raw);
+      if (!user.verified) { user.verified = true; user.tv = (user.tv || 0) + 1; user.mustChange = true; await log(g.email, 'Verified email with Google (other sessions signed out)', 'Account Security'); }
+      user.lastLogin = new Date().toISOString(); user.loginCount = (user.loginCount || 0) + 1; user.googleAt = Date.now();
+      await redis('HSET', 'users', g.email, JSON.stringify(user));
+      await log(g.email, 'Signed in with Google', 'Portal Session');
+      return res.json({ token: makeToken(user), user: publicUser(user) });
     }
 
     // ----- session required below -----
-    const me = readToken(req);
-    if (!me) return fail(401, 'Please sign in.');
+    const session = readToken(req);
+    if (!session) return fail(401, 'Please sign in.');
+    const me = session.email;
     const rawMe = await redis('HGET', 'users', me);
     if (!rawMe) return fail(401, 'Account no longer exists.');
     const user = JSON.parse(rawMe);
+    if ((user.tv || 0) !== session.tv) return fail(401, 'Your session has ended. Please sign in again.');
     const admin = isAdminEmail(me);
     const getProg = async (email, bookId) => { const r = await redis('HGET', `progress:${email}`, bookId); return r ? JSON.parse(r) : null; };
     const bookIdOf = () => String(body.bookId || '').slice(0, 100);
 
     if (action === 'init') {
-      const [views, prog, lb, metaRaw, catRaw, challenge, season] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getSeason()]);
+      const [views, prog, lb, metaRaw, catRaw, challenge, season, advRaw, photo] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getSeason(), redis('HGET', 'settings', 'advisors'), user.photoV ? redis('HGET', 'photos', me) : null]);
       const progress = {}, viewsNum = {}, meta = {};
       for (const [k, v] of Object.entries(metaRaw)) { try { meta[k] = JSON.parse(v); } catch {} }
       for (const [k, v] of Object.entries(prog)) progress[k] = JSON.parse(v);
       for (const [k, v] of Object.entries(views)) viewsNum[k] = Number(v);
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
-      return res.json({ user: publicUser(user), views: viewsNum, progress, leaderboard: lb, meta, categories, challenge, season });
+      let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, progress, leaderboard: lb, meta, categories, advisors, challenge, season });
     }
 
     if (action === 'open') {
@@ -486,8 +552,9 @@ export default async function handler(req, res) {
     if (action === 'leaderboard') {
       const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
       const scope = body.scope === 'year' ? 'year' : 'season';
-      const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope), getSeason()]);
-      return res.json({ leaderboard: rows, board, scope, season });
+      const group = body.group === 'staff' ? 'staff' : 'student';
+      const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope, group), getSeason()]);
+      return res.json({ leaderboard: rows, board, scope, group, season });
     }
 
     // ----- admin only (enforced here on the server) -----
@@ -496,7 +563,7 @@ export default async function handler(req, res) {
       const [users, scores, logs, views] = await Promise.all([hgetall('users'), hgetall('scores'), redis('LRANGE', 'logs', 0, 49), hgetall('views')]);
       const students = Object.values(users).map((u) => JSON.parse(u)).filter((u) => !isAdminEmail(u.email)).map((u) => {
         const s = scores[u.email] ? JSON.parse(scores[u.email]) : { inProgress: 0, finished: 0, points: 0, seconds: 0 };
-        return { name: u.name, email: u.email, cohort: u.cohort || '', registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
+        return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
       });
       return res.json({ students, logs: logs.map((l) => JSON.parse(l)), totalViews: Object.values(views).reduce((a, v) => a + Number(v), 0), adminCount: Object.keys(users).filter(isAdminEmail).length });
     }
@@ -510,7 +577,8 @@ export default async function handler(req, res) {
       const su = JSON.parse(raw);
       const sc = await redis('HGET', 'scores', email); let chal = null;
       try { const rec = sc ? JSON.parse(sc) : null; if (rec?.ch) chal = { days: rec.ch.all.days, readerDays: rec.ch.all.readerDays, researcherDays: rec.ch.all.researcherDays, reader: rec.ch.all.reader, researcher: rec.ch.all.researcher, allRounderWeeks: rec.ch.all.weeks, best: rec.ch.all.best, level: levelOf(rec.ch.all.days).name }; } catch {}
-      return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, progress, challenge: chal });
+      const photo = su.photoV ? await redis('HGET', 'photos', email) : '';
+      return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, photo: photo || '', progress, challenge: chal });
     }
     // Admin rejects low-quality answers: book becomes "not finished", done + quiz points removed, student can redo it.
     if (action === 'revoke') {
@@ -545,21 +613,93 @@ export default async function handler(req, res) {
       const u = JSON.parse(rawU);
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
       const temp = Array.from({ length: 10 }, () => chars[crypto.randomInt(chars.length)]).join('');
-      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = hashPw(temp, u.salt); u.mustChange = true;
+      u.salt = crypto.randomBytes(16).toString('hex'); u.hash = hashPw(temp, u.salt); u.mustChange = true; u.tv = (u.tv || 0) + 1;   // signs the person out everywhere
       await redis('HSET', 'users', email, JSON.stringify(u));
       await log(email, `Temporary password issued by ${me}`, 'Account Support');
       return res.json({ tempPassword: temp });
     }
     if (action === 'changePassword') {
       const next = String(body.newPassword || '');
-      if (next.length < 6) return fail(400, 'New password must be at least 6 characters.');
-      if (!user.mustChange) {
-        const a = Buffer.from(hashPw(String(body.currentPassword || ''), user.salt)), b = Buffer.from(user.hash);
-        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return fail(401, 'Current password is wrong.');
+      if (next.length < MIN_PASSWORD) return fail(400, `New password must be at least ${MIN_PASSWORD} characters.`);
+      if (!user.mustChange && !(Date.now() - (user.googleAt || 0) < GOOGLE_PW_WINDOW)) {
+        const key = `rl:pw:${me}`;
+        if (await overLimit(key, LIMITS.emailFails)) return tooMany(res);
+        if (!pwMatches(user, body.currentPassword)) { await bump(key, LIMITS.window); return fail(401, 'Current password is wrong.'); }
       }
-      user.salt = crypto.randomBytes(16).toString('hex'); user.hash = hashPw(next, user.salt); user.mustChange = false;
+      user.salt = crypto.randomBytes(16).toString('hex'); user.hash = hashPw(next, user.salt); user.mustChange = false; user.googleAt = 0;
+      user.tv = (user.tv || 0) + 1;                       // other devices are signed out; this one gets a fresh token
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      await log(me, 'Changed password (other sessions signed out)', 'Account Security');
+      return res.json({ user: publicUser(user), token: makeToken(user) });
+    }
+    if (action === 'signOutEverywhere') {
+      user.tv = (user.tv || 0) + 1;
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      return res.json({ ok: true });
+    }
+    // An account made before email checks existed: confirm it with Google
+    if (action === 'verifyEmail') {
+      const g = await verifyGoogle(body.credential);
+      if (g.email !== me) return fail(400, `That Google account is ${g.email}. Sign in to Google as ${me} instead.`);
+      user.verified = true;
       await redis('HSET', 'users', me, JSON.stringify(user));
       return res.json({ user: publicUser(user) });
+    }
+
+    // ----- profile (every student and staff member) -----
+    if (action === 'profile') {
+      const [photo, prog, daysRaw, season] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getSeason()]);
+      const progress = {}; for (const [k, v] of Object.entries(prog)) { try { progress[k] = JSON.parse(v); } catch {} }
+      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, season) });
+    }
+    if (action === 'updateProfile') {
+      const name = str(body.name, 60);
+      if (name.length < 2) return fail(400, 'Please enter your name.');
+      user.name = name;
+      user.bio = str(body.bio, 300);
+      if (userType(user) === 'student') user.cohort = cleanCohort(body.cohort); else user.department = str(body.department, 80);
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      await refreshScore(user);
+      return res.json({ user: publicUser(user) });
+    }
+    // Profile photo: the browser crops and shrinks it to a small square JPEG before sending it
+    if (action === 'setPhoto') {
+      const img = String(body.image || '');
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 90000) return fail(400, 'Please choose a photo (it is resized automatically).');
+      user.photoV = Date.now();
+      await redis('HSET', 'photos', me, img);
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      return res.json({ user: publicUser(user), photo: img });
+    }
+    if (action === 'removePhoto') {
+      user.photoV = 0;
+      await redis('HDEL', 'photos', me);
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      return res.json({ user: publicUser(user) });
+    }
+    // Admin: change a person's type, remove an unsuitable photo
+    if (action === 'setUserType') {
+      if (!admin) return fail(403, 'Admins only.');
+      const email = String(body.email || '').toLowerCase();
+      const type = TYPES.includes(body.type) ? body.type : null;
+      const rawU = await redis('HGET', 'users', email);
+      if (!rawU || !type) return fail(404, 'Not found.');
+      const u = JSON.parse(rawU); u.type = type;
+      await redis('HSET', 'users', email, JSON.stringify(u));
+      await refreshScore(u);
+      await log(email, `Account type set to ${type} by ${me}`, 'Account Support');
+      return res.json({ type });
+    }
+    if (action === 'removeUserPhoto') {
+      if (!admin) return fail(403, 'Admins only.');
+      const email = String(body.email || '').toLowerCase();
+      const rawU = await redis('HGET', 'users', email);
+      if (!rawU) return fail(404, 'Not found.');
+      const u = JSON.parse(rawU); u.photoV = 0;
+      await redis('HDEL', 'photos', email);
+      await redis('HSET', 'users', email, JSON.stringify(u));
+      await log(email, `Profile photo removed by ${me}`, 'Account Support');
+      return res.json({ ok: true });
     }
 
     // ----- book covers generated by the admin tool (stored as small JPEGs, shared by everyone) -----
@@ -601,9 +741,10 @@ export default async function handler(req, res) {
       const email = String(body.email || '').toLowerCase();
       const rawU = await redis('HGET', 'users', email);
       if (!rawU) return fail(404, 'Student not found.');
-      const u = JSON.parse(rawU); u.cohort = cleanCohort(body.cohort);
+      const u = JSON.parse(rawU);
+      if (userType(u) === 'staff') u.department = str(body.cohort, 80); else u.cohort = cleanCohort(body.cohort);
       await redis('HSET', 'users', email, JSON.stringify(u));
-      return res.json({ cohort: u.cohort });
+      return res.json({ cohort: userType(u) === 'staff' ? u.department : u.cohort });
     }
 
     // ----- catalogue editor: title / author / category / tags / featured / required-for-cohorts (stored here, Drive is untouched) -----
@@ -667,6 +808,25 @@ export default async function handler(req, res) {
       await redis('HSET', 'settings', 'categories', JSON.stringify({ list, alias }));
       await log(me, 'Edited categories', list.join(', ').slice(0, 120));
       return res.json({ config: { list, alias } });
+    }
+
+    // ----- advisor list (the professor buttons in "CamTech Advisor"): add / rename / remove / reorder -----
+    // alias = old name -> new name (renamed or merged), hidden = names removed from the advisor collection.
+    // Drive folders are not renamed; the portal only changes how the names are shown.
+    if (action === 'setAdvisors') {
+      if (!admin) return fail(403, 'Admins only.');
+      const seen = new Set(), list = [];
+      (Array.isArray(body.list) ? body.list : []).forEach((x) => { const n = str(x, 60); if (n && !seen.has(n.toLowerCase())) { seen.add(n.toLowerCase()); list.push(n); } });
+      if (list.length > 200) return fail(400, 'At most 200 advisors.');
+      const alias = {};
+      Object.entries(body.alias && typeof body.alias === 'object' ? body.alias : {}).slice(0, 1000).forEach(([k, v]) => {
+        const from = str(k, 60), to = str(v, 60);
+        if (from && to && from.toLowerCase() !== to.toLowerCase()) alias[from] = to;
+      });
+      const hidden = [...new Set((Array.isArray(body.hidden) ? body.hidden : []).map((x) => str(x, 60)).filter((x) => x && !seen.has(x.toLowerCase())))].slice(0, 500);
+      await redis('HSET', 'settings', 'advisors', JSON.stringify({ list, alias, hidden }));
+      await log(me, 'Edited advisors', list.join(', ').slice(0, 120) || '(none)');
+      return res.json({ config: { list, alias, hidden } });
     }
 
     // ----- quiz rating (0-10) by library staff, used for "average quiz score" -----
@@ -752,7 +912,7 @@ export default async function handler(req, res) {
       const today = localDay(), year = today.slice(0, 4), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0 };
       const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch).map((x) => {
         const se = x.ch.seasonKey === season.start ? x.ch.season : zero, ye = x.ch.yearKey === year ? x.ch.year : zero;
-        return { name: x.name, email: x.email, cohort: cohortOf[x.email] || '', season: se, year: ye, level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds };
+        return { name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '', season: se, year: ye, level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds };
       }).filter((x) => x.season.reader + x.season.researcher + x.season.allr + x.year.reader + x.year.researcher + x.year.allr > 0);
       return res.json({ season, year, rows });
     }
@@ -855,6 +1015,8 @@ export default async function handler(req, res) {
 
     return fail(400, 'Unknown action');
   } catch (e) {
-    return fail(500, e.message || 'Server error');
+    if (e && e.code && e.code < 500) return fail(e.code, e.message);          // our own, safe messages (e.g. Google sign-in)
+    console.error('portal error', e);                                          // details stay in the Vercel logs
+    return fail(e && e.code === 503 ? 503 : 500, e && e.code === 503 ? e.message : 'Server error. Please try again.');
   }
 }

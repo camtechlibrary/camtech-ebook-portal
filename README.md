@@ -1,23 +1,42 @@
-# React + Vite
+# CamTech E-Book Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The CamTech library e-book site for students and staff. React + Vite front end, one Vercel serverless function (`api/portal.mjs`) and Upstash Redis.
 
-Currently, two official plugins are available:
+## Environment variables (Vercel -> Settings -> Environment Variables)
+| Name | What it is |
+|---|---|
+| `AUTH_SECRET` | Long random text used to sign login tokens. |
+| `ADMIN_SETUP_CODE` | Code an admin email must enter once when registering. |
+| `VITE_GDRIVE_API_KEY` | Google API key that reads the Drive library folder. It is public (it is in the site's JavaScript), so restrict it, see below. |
+| `VITE_GDRIVE_FOLDER_ID` | The Drive library folder. |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth *Web* client ID. Used for "Sign in with Google", email confirmation at registration, and Upload Books. |
+| `GOOGLE_CLIENT_ID` | Optional. The server uses it to check Google sign-ins; if missing it uses `VITE_GOOGLE_CLIENT_ID`. |
+| Redis vars | Added by Vercel when you connect Upstash for Redis. |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Accounts, sign-in and security
+- **Students and staff.** At registration a person picks Student or Staff. Students have a class/cohort, staff have a department. Students and staff have separate leaderboards. Staff get no extra rights; admins can change a person's type in Admin -> View.
+- **Email is confirmed with Google.** Registration starts with "Sign up with Google" using the @camtech.edu.kh account, so nobody can register with someone else's email. The Google OAuth client must list the site address under *Authorized JavaScript origins*.
+- **Sign in** with Google or with the portal password. "Sign in with Google" also lets a person set a new password if they forgot it.
+- **Older accounts** (made before email checks) show a "Confirm now" banner. If the real owner of an unconfirmed account signs in with Google, the account is confirmed, every other session is signed out and they choose a new password.
+- **Login limits:** 8 wrong passwords for one email, or 40 from one network, block sign-in for 15 minutes. New passwords need 8+ characters.
+- **Sessions:** changing a password, an admin's temporary password, and "Sign out on all devices" end every older session.
+- **Errors:** the server returns a plain "Server error" message; details go to the Vercel function logs.
+- **PDF safety:** pdf.js 4.10 with `isEvalSupported: false` (all PDF loading goes through `src/pdfjs.js`).
 
-## React Compiler
+### Restrict the Drive API key (Google Cloud console -> APIs & Services -> Credentials -> the key)
+1. Application restrictions: **Websites**, add `https://camtech-ebook-portal.vercel.app/*` (and any custom domain).
+2. API restrictions: **Restrict key** -> only **Google Drive API**.
+Books must stay shared as "Anyone with the link" for the key to read them, so a person with a file link can download it outside the portal.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Profiles
+Every student and staff member has a **Profile** page (nav bar, or click your picture): photo, name, cohort or department, a short "About me", reading summary, change password, sign out everywhere. Photos are cropped to a square and shrunk to a small JPEG (under about 60 KB) in the browser and stored in Redis (`photos` hash). Profiles are seen by the person and by admins; leaderboards still show masked names and no photos. Admins can remove an unsuitable photo.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Advisors (admin)
+Catalog -> "CamTech Advisor" -> **Edit advisors**: rename (e.g. fix a spelling), add, reorder or remove the professor buttons. A removed advisor's books move to another advisor or leave the advisor list. Saved in Redis (`settings.advisors`); Drive folders are not renamed. Single books can still be given an advisor with their Edit button.
 
 ## Shared database + scoring
 1. Vercel -> Storage -> Create Database -> Upstash for Redis -> connect to this project.
-2. Add the variables in `.env.example`, push to GitHub, let Vercel redeploy.
+2. Add the environment variables listed above, push to GitHub, let Vercel redeploy.
 3. Register the two admin emails first (they need ADMIN_SETUP_CODE).
 4. `api/portal.mjs` is the backend; `npm run dev` does not run it, so test on Vercel.
 
