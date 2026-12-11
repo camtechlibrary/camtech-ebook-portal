@@ -15,7 +15,7 @@ function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [
 
   const active = rows.filter((r) => !r.removed);
   const patch = (key, p) => setRows((cur) => cur.map((r) => (r.key === key ? { ...r, ...p } : r)));
-  const countOf = (r) => (r.orig ? counts[r.orig] || 0 : 0);
+  const countOf = (r) => (r.orig ? counts[String(r.orig).trim().toLowerCase()] || 0 : 0);
 
   const move = (key, dir) => setRows((cur) => {
     const list = cur.slice(); const i = list.findIndex((r) => r.key === key);
@@ -111,7 +111,7 @@ function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [
 
 // Category buttons under the search bar
 export default function CategoryManager({ config, books, onSave, onClose }) {
-  const counts = useMemo(() => { const m = {}; books.forEach((b) => { m[b.category] = (m[b.category] || 0) + 1; }); return m; }, [books]);
+  const counts = useMemo(() => { const m = {}; books.forEach((b) => { const k = String(b.category || '').trim().toLowerCase(); m[k] = (m[k] || 0) + 1; }); return m; }, [books]);
   return <NameListManager names={config.list} counts={counts} alias={config.alias} onSave={onSave} onClose={onClose} text={{
     noun: 'category', icon: <Tag className="w-5 h-5 text-amber-400" />, title: 'Manage categories', save: 'Save categories',
     intro: 'These are the buttons under the search bar. Rename a category, add a new one, change the order, or remove one (its books move to another category).',
@@ -121,7 +121,7 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
 
 // Advisor (professor) buttons in the "CamTech Advisor" collection. names = the advisors shown now, in order.
 export function AdvisorManager({ config, names, books, onSave, onClose }) {
-  const counts = useMemo(() => { const m = {}; books.forEach((b) => (b.advisors || []).forEach((a) => { m[a] = (m[a] || 0) + 1; })); return m; }, [books]);
+  const counts = useMemo(() => { const m = {}; books.forEach((b) => (b.advisors || []).forEach((a) => { const k = String(a).trim().toLowerCase(); m[k] = (m[k] || 0) + 1; })); return m; }, [books]);
   return <NameListManager names={names} counts={counts} alias={config.alias} hidden={config.hidden} onSave={onSave} onClose={onClose} allowNone minOne={false} maxLen={60} text={{
     noun: 'advisor', icon: <GraduationCap className="w-5 h-5 text-amber-400" />, title: 'Manage advisors', save: 'Save advisors', noneLabel: 'no advisor (remove from CamTech Advisor)',
     intro: 'These are the professor buttons in "CamTech Advisor". Rename an advisor (for example fix a spelling), add one, change the order, or remove one: move their books to another advisor, or take the books out of the advisor list.',

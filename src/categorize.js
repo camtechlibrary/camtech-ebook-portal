@@ -1,0 +1,19 @@
+// Sorts a book into a category from its file name, then from its Drive folder (e.g. "Open Access - Robotics").
+// First matching rule wins. Names must match the category buttons; a book can always be moved with its Edit button.
+const RULES = [
+  ['Khmer', /[\u1780-\u17ff]|\b(khmer|cambodia\w*|angkor|phnom penh)\b/],
+  ['Robotic Engineering', /\b(robot\w*|mechatronic\w*|humanoid\w*|manipulator\w*|ros2?|drones?|uavs?|quadcopter\w*|self driving|autonomous (vehicle|vehicles|system|systems|robot\w*|driving|navigation|car|cars)|kinematic\w*|exoskeleton\w*|legged|quadruped\w*|motion planning|slam|servo\w*)\b/],
+  ['Cybersecurity', /\b(cyber\w*|(?<!(food|energy|social|water|job|national|health) )security|secure|cryptograph\w*|cryptology|encryption|hack\w*|penetration test\w*|pentest\w*|malware|ransomware|forensic\w*|intrusion|firewall\w*|phishing|vulnerabilit\w*|exploit\w*|owasp|kali|blockchain|zero trust|threat (intelligence|modeling|hunting))\b/],
+  ['Business Intelligence', /\b(business intelligence|business analytics|power bi|tableau|data warehous\w*|olap|dashboard\w*|decision support|spreadsheet\w*|excel)\b/],
+  ['Data Science & AI Engineering', /\b(artificial intelligence|ai|machine learning|deep learning|neural network\w*|nlp|natural language|computer vision|data scien\w*|data mining|data engineering|big data|data analy\w*|statistic\w*|probability|llms?|large language model\w*|generative|chatgpt|reinforcement learning|pattern recognition|predictive|tensorflow|pytorch|keras|scikit|pandas|recommender\w*|image recognition|speech recognition|bayesian|regression)\b/],
+  ['Software Engineering', /\b(software|programming|programmer\w*|coding|code|java|javascript|typescript|python|golang|rust|kotlin|swift|php|ruby|html5?|css3?|react|angular|vue|node ?js|django|flask|spring boot|web (development|design|applications?|apps?|programming)|front ?end|back ?end|full ?stack|mobile (app\w*|development)|android|ios|devops|docker|kubernetes|git|github|agile|scrum|algorithm\w*|data structures?|databases?|sql|mysql|postgres\w*|mongodb|nosql|operating systems?|linux|unix|computer science|computing|cloud|microservice\w*|design patterns?|object oriented|compilers?|unit testing|software testing|apis?|game development|unity|clean code|refactoring|computer networks?|networking|computer architecture|computer organi[sz]ation|computer systems?)\b|(^| )c(\+\+|#)( |$)/],
+  ['Business Intelligence', /\b(business\w*|management|managers?|marketing|finance|financial|accounting|economics?|economy|entrepreneur\w*|start ?ups?|leadership|strateg\w*|project management|supply chain|logistic\w*|invest\w*|banking|sales|negotiat\w*|human resources?|e ?commerce|analytics|trading|stock market)\b/],
+  ['Architecture', /\b(architectur\w*|urban (planning|design)|landscape|interior design|building design|buildings?|construction|housing|revit|sketchup|autocad|green building|sustainable design)\b/],
+  ['Engineering', /\b(engineering|engineers?|electrical|electronic\w*|circuits?|mechanical|civil|structural|control systems?|control theory|signal processing|signals?|electric\w*|telecommunication\w*|5g|wireless|antenna\w*|embedded|microcontroller\w*|arduino|raspberry pi|iot|internet of things|sensors?|power systems?|renewable|energy|solar|thermodynamic\w*|fluid\w*|materials|manufacturing|automation|plc|vlsi|semiconductor\w*|calculus|linear algebra|differential equations?|physics|mathematic\w*|maths?|matlab|simulink)\b/],
+];
+export const FALLBACK_CATEGORY = 'General Education';
+const clean = (s) => String(s || '').toLowerCase().replace(/\.(pdf|epub)$/i, '').replace(/[_.\-–—()[\]{},;:!?'"/\\]+/g, ' ').replace(/\s+/g, ' ').trim();
+const match = (text) => { for (const [cat, re] of RULES) if (re.test(text)) return cat; return null; };
+export function guessCategory(fileName, folderPath = '') {
+  return match(clean(fileName)) || match(clean(folderPath)) || FALLBACK_CATEGORY;
+}

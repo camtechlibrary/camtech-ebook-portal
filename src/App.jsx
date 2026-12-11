@@ -10,6 +10,7 @@ import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
+import { guessCategory } from './categorize.js';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
@@ -27,7 +28,7 @@ const DRIVE_KEY = import.meta.env?.VITE_GDRIVE_API_KEY || '';
 const ALLOWED_DOMAIN = 'camtech.edu.kh';
 const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];   // must match api/portal.mjs
 const MIN_PASSWORD = 8;
-const DEFAULT_CATS = ['Computer Science', 'AI & Data Science', 'Engineering', 'Business', 'GenEd'];
+const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Engineering', 'Robotic Engineering', 'Cybersecurity', 'Software Engineering', 'Business Intelligence', 'Architecture', 'Khmer'];
 const ADMIN_TABS = ['admin', 'analytics', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();   // folder inside the library folder: one sub-folder per professor
@@ -57,13 +58,6 @@ const cleanDriveTitle = (rawFileName) => {
   }
   const cleaned = base.replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return /[a-zA-Z]/.test(cleaned) ? cleaned : original;
-};
-const guessCategory = (n) => {
-  if (/\bai\b|data|python|neural|machine|learning/.test(n)) return 'AI & Data Science';
-  if (/code|cyber|program|system|software|network|computer/.test(n)) return 'Computer Science';
-  if (/math|calculus|physics|5g|engineering|control/.test(n)) return 'Engineering';
-  if (/business|finance|law|market|econom|manage/.test(n)) return 'Business';
-  return 'GenEd';
 };
 const COLORS = ['from-blue-700 to-indigo-900', 'from-emerald-700 to-teal-900', 'from-amber-600 to-red-800',
   'from-purple-700 to-[#1e1b4b]', 'from-[#1e293b] to-cyan-950', 'from-rose-700 to-pink-900'];
@@ -291,7 +285,7 @@ export default function App() {
     if (!DRIVE_KEY) { setCatalogError('Missing VITE_GDRIVE_API_KEY in Vercel environment variables.'); setCatalogLoading(false); return; }
     const all = [], skipped = [], errors = [];
     try {
-      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', depth: 0 }];
+      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', depth: 0, path: '' }];
       while (queue.length) {
         const cur = queue.shift();
         const folder = cur.id;
@@ -311,7 +305,7 @@ export default function App() {
                 let zone = cur.zone, prof = cur.prof;
                 if (cur.depth === 0 && f.name.trim().toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
                 else if (cur.zone === 'advisor' && cur.depth === 1) prof = f.name.trim();
-                queue.push({ id: f.id, zone, prof, depth: cur.depth + 1 }); continue;
+                queue.push({ id: f.id, zone, prof, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
               }
               if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
               const n = f.name.toLowerCase();
@@ -319,7 +313,7 @@ export default function App() {
               const isEpub = f.mimeType === 'application/epub+zip' || n.endsWith('.epub');
               if (!isPdf && !isEpub) skipped.push({ id: f.id, title: f.name, reason: `Unsupported file type (${(n.match(/\.([a-z0-9]{1,5})$/) || [])[1] || f.mimeType})` });
               else if (f.size === '0') skipped.push({ id: f.id, title: f.name, reason: 'Empty file (0 bytes)' });
-              const category = guessCategory(n);
+              const category = guessCategory(f.name, cur.path);   // file name first, then the folder it is in
               all.push({
                 id: f.id, driveFileId: f.id,
                 title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
