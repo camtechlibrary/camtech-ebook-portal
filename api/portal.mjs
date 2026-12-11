@@ -551,7 +551,7 @@ export default async function handler(req, res) {
 
     if (action === 'leaderboard') {
       const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
-      const scope = body.scope === 'year' ? 'year' : 'season';
+      const scope = body.scope === 'season' ? 'season' : 'year';
       const group = ['staff', 'all'].includes(body.group) ? body.group : 'student';
       const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope, group), getSeason()]);
       return res.json({ leaderboard: rows, board, scope, group, season });

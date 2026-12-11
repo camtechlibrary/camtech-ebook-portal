@@ -155,7 +155,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[['Read time', fmtTime(totalSec), Clock, 'text-amber-400'], ['Books opened', vals.length, BookOpen, 'text-slate-100'], ['Finished', finished.length, CheckCircle, 'text-emerald-400'],
-                ['Valid days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['Season points', st?.season?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
+                ['Valid days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['Points this year', st?.year?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
                 <div key={l} className="bg-slate-950 border border-slate-800 rounded-xl p-3"><div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1"><Icon className="w-3 h-3" />{l}</div><div className={`text-lg font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>

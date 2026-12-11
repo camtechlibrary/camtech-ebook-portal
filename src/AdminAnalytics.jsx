@@ -107,11 +107,11 @@ export default function AdminAnalytics({ api, books, flash }) {
     try {
       const { rows, season, year } = await api('exportLeaderboard');
       const tot = (x) => x.reader + x.researcher + x.allr;
-      const ranked = rows.slice().sort((a, b) => tot(b.season) - tot(a.season) || tot(b.year) - tot(a.year) || a.name.localeCompare(b.name));
+      const ranked = rows.slice().sort((a, b) => tot(b.year) - tot(a.year) || a.name.localeCompare(b.name));
       downloadCsv(`leaderboard-${dateStamp()}.csv`,
-        ['Season rank', 'Name', 'Email', 'Type', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
+        ['Year rank', 'Name', 'Email', 'Type', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
           `Year ${year} Reader pts`, 'Year Researcher pts', 'Year All-Rounder pts', 'Year total', 'Total valid days', 'Level', 'Current streak', 'Hours read'],
-        ranked.map((r, i) => [tot(r.season) > 0 ? i + 1 : '', r.name, r.email, r.type || 'student', r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
+        ranked.map((r, i) => [tot(r.year) > 0 ? i + 1 : '', r.name, r.email, r.type || 'student', r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
           r.year.reader, r.year.researcher, r.year.allr, tot(r.year), r.totalDays, r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
     } catch (e) { flash?.(e.message); }
   };

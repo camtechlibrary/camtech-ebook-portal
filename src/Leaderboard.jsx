@@ -10,7 +10,7 @@ const todayLocal = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().sl
 export default function Leaderboard({ api, isAdmin, myType = 'student', season: seasonProp, flash }) {
   const [board, setBoard] = useState('reader');
   const [group, setGroup] = useState(myType === 'staff' && !isAdmin ? 'staff' : 'student');   // students and staff have separate boards
-  const [scope, setScope] = useState('season');
+  const scope = 'year';   // rankings always use the whole year
   const [rows, setRows] = useState(null);
   const [season, setSeason] = useState(seasonProp);
   const [err, setErr] = useState('');
@@ -48,28 +48,10 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
         <div className="flex flex-wrap gap-3">
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['student', 'Students'], ['staff', 'Staff'], ['all', 'All']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{BOARDS.map(([id, t]) => <button key={id} onClick={() => setBoard(id)} className={tab(board === id)}>{t}</button>)}</div>
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
-            <button onClick={() => setScope('season')} className={tab(scope === 'season')}>{season?.name || 'This season'}</button>
-            <button onClick={() => setScope('year')} className={tab(scope === 'year')}>All-Year</button>
-          </div>
         </div>
       </div>
-      <p className="text-[11px] text-slate-500 -mt-3">{scope === 'season' ? `The season board resets every semester${season ? ` — "${season.name}" counts points since ${season.start}` : ''}.` : `All-Year counts every point earned this calendar year.`} {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="text-[11px] text-slate-500 -mt-3">Rankings count every point earned this year ({new Date().getFullYear()}). {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
-      {isAdmin && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl">
-          <button onClick={() => setAdm(!adm)} className="w-full px-5 py-3 flex items-center gap-2 text-xs font-bold text-slate-200"><Settings2 className="w-4 h-4 text-amber-400" /> Season settings (admin)</button>
-          {adm && (
-            <div className="px-5 pb-5 space-y-3 border-t border-slate-800 pt-4">
-              <p className="text-[11px] text-slate-400">The board starts a new season by itself each semester (Jan–Jun, Jul–Dec). Use this to start one earlier, for example for a midterm sprint.</p>
-              <div className="flex flex-wrap gap-2 items-end">
-                <label className="space-y-1"><span className="text-[11px] text-slate-400 block">Season name</span><input value={sName} onChange={(e) => setSName(e.target.value)} placeholder="e.g. Midterm sprint" className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-xs w-56 focus:outline-none focus:ring-2 focus:ring-amber-500" /></label>
-                <label className="space-y-1"><span className="text-[11px] text-slate-400 block">Starts on</span><input type="date" value={sStart} max={todayLocal()} onChange={(e) => setSStart(e.target.value)} className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" /></label>
-                <button onClick={startSeason} disabled={!sName.trim() || !!busy} className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-[#020617] font-bold text-xs">{busy || 'Start season'}</button>
-              </div>
-            </div>)}
-        </div>
-      )}
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
       {!rows && !err && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading…</div>}

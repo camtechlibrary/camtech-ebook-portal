@@ -97,7 +97,7 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
                 {st.level.nextName ? <><Bar value={st.totalDays} max={st.level.nextAt} color="bg-yellow-500" h="h-1.5" /><div className="text-[10px] text-slate-500">{st.level.nextAt - st.totalDays} more valid day(s) to {st.level.nextName}</div></> : <div className="text-[10px] text-emerald-400">Top level reached!</div>}</div>
             </div>
           )}
-          {st && <div className="text-[11px] text-slate-400 flex flex-wrap gap-x-6 gap-y-1"><span>{st.season.name}: <b className="text-slate-200 font-mono">{st.season.total}</b> pts</span><span>This year: <b className="text-slate-200 font-mono">{st.year.total}</b> pts</span></div>}
+          {st && <div className="text-[11px] text-slate-400 flex flex-wrap gap-x-6 gap-y-1"><span>This year: <b className="text-slate-200 font-mono">{st.year.total}</b> pts</span></div>}
         </div>
       )}
     </div>
