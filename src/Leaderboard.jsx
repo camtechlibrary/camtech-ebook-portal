@@ -46,7 +46,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
           <p className="text-slate-400 text-sm">Points come from the Daily Reading Challenge: up to 20 a day, plus streak and All-Rounder bonuses.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['student', 'Students'], ['staff', 'Staff']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
+          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['student', 'Students'], ['staff', 'Staff'], ['all', 'All']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{BOARDS.map(([id, t]) => <button key={id} onClick={() => setBoard(id)} className={tab(board === id)}>{t}</button>)}</div>
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
             <button onClick={() => setScope('season')} className={tab(scope === 'season')}>{season?.name || 'This season'}</button>
@@ -74,7 +74,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
       {!rows && !err && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading…</div>}
 
-      {rows && !isAdmin && group === (myType === 'staff' ? 'staff' : 'student') && (
+      {rows && !isAdmin && (group === 'all' || group === (myType === 'staff' ? 'staff' : 'student')) && (
         <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
           {me ? (<>
             <div><div className="text-xs text-slate-400">Your rank · {label}</div><div className="text-3xl font-extrabold text-amber-400 font-mono">#{me.rank}</div></div>
@@ -105,13 +105,13 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
-              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / All-Rounder</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
+              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / All-Rounder</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {rows.map((r, i) => (
                 <tr key={i} className={r.isMe ? 'bg-amber-500/10' : 'hover:bg-slate-800/50'}>
                   <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
-                  <td className="p-3 font-bold text-slate-100">{r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}</td>
+                  <td className="p-3 font-bold text-slate-100">{r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
                   <td className="p-3 font-mono font-bold text-amber-400 text-sm">{r.points}</td>
                   {board === 'overall' && <td className="p-3 font-mono text-slate-300">{r.reader} / {r.researcher} / {r.allRounderWeeks * 5}</td>}
                   <td className="p-3 font-mono">{r.days}</td>

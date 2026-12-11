@@ -223,13 +223,13 @@ async function leaderboard(me, asAdmin, board = 'reader', scope = 'season', grou
   for (const r of Object.values(raw)) {
     let rec; try { rec = JSON.parse(r); } catch { continue; }
     const ch = rec.ch; if (!ch) continue;
-    if ((rec.type || 'student') !== group) continue;
+    if (group !== 'all' && (rec.type || 'student') !== group) continue;
     const s = scope === 'year' ? (ch.yearKey === year ? ch.year : null) : (ch.seasonKey === season.start ? ch.season : null);   // a new term / year starts from zero
     if (!s) continue;
     const pts = board === 'researcher' ? s.researcher : board === 'overall' ? s.reader + s.researcher + s.allr : s.reader;
     if (pts <= 0) continue;
     rows.push({
-      email: rec.email, name: rec.name, points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks,
+      email: rec.email, name: rec.name, type: rec.type || 'student', points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks,
       days: board === 'reader' ? s.readerDays : board === 'researcher' ? s.researcherDays : s.days,
       streak: liveStreak(ch.all, today), level: levelOf(ch.all.days).name, totalDays: ch.all.days,
     });
@@ -552,7 +552,7 @@ export default async function handler(req, res) {
     if (action === 'leaderboard') {
       const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
       const scope = body.scope === 'year' ? 'year' : 'season';
-      const group = body.group === 'staff' ? 'staff' : 'student';
+      const group = ['staff', 'all'].includes(body.group) ? body.group : 'student';
       const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope, group), getSeason()]);
       return res.json({ leaderboard: rows, board, scope, group, season });
     }
