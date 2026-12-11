@@ -15,7 +15,7 @@ import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
-  LogOut, X, ChevronLeft, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
+  LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
   Trophy, Medal, Crown, FileText, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
 } from 'lucide-react';
 
@@ -202,6 +202,19 @@ export default function App() {
   const [professor, setProfessor] = useState('All');
   const [viewMode, setViewMode] = useState('grid');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  // category / advisor buttons: no scrollbar; move with the arrows, the mouse wheel, a touchpad or a finger swipe
+  const chipRef = useRef(null);
+  const scrollChips = (dir) => chipRef.current?.scrollBy({ left: dir * 320, behavior: 'smooth' });
+  useEffect(() => {
+    const el = chipRef.current;
+    if (!el) return undefined;
+    const onWheel = (e) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      el.scrollLeft += e.deltaY; e.preventDefault();
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [activeTab, catalogLoading]);
 
   // Drive books + staff edits = what everyone sees
   // advisor names: follow renames/merges; a removed advisor resolves to '' (book leaves the advisor list)
@@ -810,7 +823,9 @@ export default function App() {
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-              <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
+              <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0 sm:flex-1">
+                <button onClick={() => scrollChips(-1)} aria-label="Scroll left" className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/50 transition"><ChevronLeft className="w-4 h-4" /></button>
+                <div ref={chipRef} className="chip-scroll flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
                 {(collection === 'stem' ? ['All'] : collection === 'advisor' ? ['All', ...professors] : ['All', ...allCats]).map((cat) => {
@@ -822,8 +837,10 @@ export default function App() {
                 })}
                 {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
                 {isAdmin && collection === 'all' && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
+                </div>
+                <button onClick={() => scrollChips(1)} aria-label="Scroll right" className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/50 transition"><ChevronRight className="w-4 h-4" /></button>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 shrink-0">
                 <span className="text-xs text-slate-400">Showing <strong className="text-slate-100">{filteredBooks.length}</strong> books</span>
                 <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
                   <button onClick={() => setViewMode('grid')} className={`p-1.5 rounded-md ${viewMode === 'grid' ? 'bg-slate-800 text-amber-400' : 'text-slate-500'}`}><Grid className="w-4 h-4" /></button>
