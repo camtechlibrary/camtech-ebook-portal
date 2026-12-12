@@ -31,7 +31,9 @@ const MIN_PASSWORD = 8;
 const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Engineering', 'Robotic Engineering', 'Cybersecurity', 'Software Engineering', 'Business Intelligence', 'Architecture', 'Khmer'];
 const ADMIN_TABS = ['admin', 'analytics', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
-const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();   // folder inside the library folder: one sub-folder per professor
+const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
+// Magazines: a top-level folder called "Magazine" (its sub-folders = one per magazine), or any folder whose name looks like a magazine
+const isMagazineName = (n) => /magazine|scientific american|science american|technology review/i.test(n);   // folder inside the library folder: one sub-folder per professor
 const cleanDriveTitle = (rawFileName) => {
   let base = String(rawFileName || '').replace(/\.(pdf|epub)$/i, '').trim();
   const original = base.replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -192,7 +194,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('catalog');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [collection, setCollection] = useState('all');         // all | stem | advisor
+  const [collection, setCollection] = useState('all');         // all | stem | advisor | magazine
+  const [magPick, setMagPick] = useState('All');
   const [professor, setProfessor] = useState('All');
   const [viewMode, setViewMode] = useState('grid');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -233,7 +236,8 @@ export default function App() {
     const listed = advConfig.list.filter((n) => !advConfig.hidden.includes(n));
     return [...listed, ...[...found].filter((n) => !listed.includes(n)).sort((a, b) => a.localeCompare(b))];
   }, [books, advConfig]);
-  const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone !== 'advisor').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length }), [books]);
+  const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone === 'stem').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length, magazine: books.filter((b) => b.zone === 'magazine').length }), [books]);
+  const magazines = useMemo(() => [...new Set(books.filter((b) => b.zone === 'magazine').map((b) => b.magazine))].sort((a, b) => a.localeCompare(b)), [books]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
   useEffect(() => { if (professor !== 'All' && !professors.includes(professor)) setProfessor('All'); }, [professors, professor]);
@@ -285,7 +289,7 @@ export default function App() {
     if (!DRIVE_KEY) { setCatalogError('Missing VITE_GDRIVE_API_KEY in Vercel environment variables.'); setCatalogLoading(false); return; }
     const all = [], skipped = [], errors = [];
     try {
-      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', depth: 0, path: '' }];
+      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', mag: '', depth: 0, path: '' }];
       while (queue.length) {
         const cur = queue.shift();
         const folder = cur.id;
@@ -303,10 +307,14 @@ export default function App() {
             for (const f of data.files || []) {
               if (f.mimeType === 'application/vnd.google-apps.folder') {
                 if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
-                let zone = cur.zone, prof = cur.prof;
-                if (cur.depth === 0 && f.name.trim().toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
-                else if (cur.zone === 'advisor' && cur.depth === 1) prof = f.name.trim();
-                queue.push({ id: f.id, zone, prof, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
+                let zone = cur.zone, prof = cur.prof, mag = cur.mag;
+                const fname = f.name.trim();
+                if (cur.depth === 0 && fname.toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
+                else if (cur.depth === 0 && /^magazines?$/i.test(fname)) { zone = 'magazine'; prof = ''; mag = ''; }
+                else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
+                else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
+                else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
+                queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
               }
               if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
               const n = f.name.toLowerCase();
@@ -318,7 +326,7 @@ export default function App() {
               all.push({
                 id: f.id, driveFileId: f.id,
                 title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
-                author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', format: isPdf ? 'PDF' : isEpub ? 'EPUB' : 'DOC',
+                author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : isEpub ? 'EPUB' : 'DOC',
                 fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',
                 thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : '',
                 coverColor: COLORS[[...f.id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length],
@@ -345,7 +353,7 @@ export default function App() {
 
   useEffect(() => { if (user) loadCatalog(); }, [user?.email, loadCatalog]);
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [searchQuery, selectedCategory, collection, professor, quick]);
-  useEffect(() => { setSelectedCategory('All'); setProfessor('All'); }, [collection]);
+  useEffect(() => { setSelectedCategory('All'); setProfessor('All'); setMagPick('All'); }, [collection]);
 
   const loadAdmin = useCallback(async () => { setAdminData(await api('admin')); }, []);
   useEffect(() => { if (isAdmin && activeTab === 'admin') loadAdmin().catch(() => {}); }, [isAdmin, activeTab, loadAdmin]);
@@ -572,11 +580,12 @@ export default function App() {
     const rank = (b) => (b.featured ? 2 : 0) + (isRequiredForMe(b) ? 1 : 0);
     return books.filter((b) => {
       const t = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
-      const inCollection = collection === 'all' || (collection === 'stem' && b.zone !== 'advisor') || (collection === 'advisor' && (b.advisors || []).length > 0);
+      const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
       return inCollection
         && (!words.length || words.every((w) => t.includes(w) || b.category.toLowerCase().includes(w)))
         && (collection !== 'all' || selectedCategory === 'All' || b.category === selectedCategory)
         && (collection !== 'advisor' || professor === 'All' || (b.advisors || []).includes(professor))
+        && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
         && (quick === 'all' || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
     }).map((b, i) => [b, i])
       // pinned (featured / required) first, then the most viewed books, then A-Z
@@ -809,7 +818,7 @@ export default function App() {
                     {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>}
                   </div>
                   <select value={collection} onChange={(e) => setCollection(e.target.value)} className="px-4 py-3.5 bg-slate-900 border border-slate-700 rounded-2xl text-slate-300 text-sm w-full sm:w-auto font-semibold">
-                    <option value="all">All Books ({collCounts.all.toLocaleString()})</option><option value="stem">STEM Resources ({collCounts.stem.toLocaleString()})</option><option value="advisor">CamTech Advisor ({collCounts.advisor.toLocaleString()})</option>
+                    <option value="all">All Books ({collCounts.all.toLocaleString()})</option><option value="stem">STEM Resources ({collCounts.stem.toLocaleString()})</option><option value="advisor">CamTech Advisor ({collCounts.advisor.toLocaleString()})</option><option value="magazine">Magazines ({collCounts.magazine.toLocaleString()})</option>
                   </select>
                 </div>
               </div>
@@ -823,10 +832,10 @@ export default function App() {
                 <div ref={chipRef} className="chip-scroll flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
-                {(collection === 'stem' ? ['All'] : collection === 'advisor' ? ['All', ...professors] : ['All', ...allCats]).map((cat) => {
-                  const active = collection === 'advisor' ? professor === cat : selectedCategory === cat;
+                {(collection === 'stem' ? ['All'] : collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : ['All', ...allCats]).map((cat) => {
+                  const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat;
                   return (
-                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : setSelectedCategory(cat))}
+                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : setSelectedCategory(cat))}
                       className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
                   );
                 })}
