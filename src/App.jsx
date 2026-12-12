@@ -302,6 +302,7 @@ export default function App() {
             if (!res.ok) throw new Error(data.error?.message || `Google Drive request failed (HTTP ${res.status})`);
             for (const f of data.files || []) {
               if (f.mimeType === 'application/vnd.google-apps.folder') {
+                if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
                 let zone = cur.zone, prof = cur.prof;
                 if (cur.depth === 0 && f.name.trim().toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
                 else if (cur.zone === 'advisor' && cur.depth === 1) prof = f.name.trim();
