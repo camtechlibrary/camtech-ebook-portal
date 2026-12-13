@@ -71,7 +71,6 @@ const THEMES = [
   { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
   { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
   { id: 'engineer', name: 'Engineer', note: 'Blueprint grid, technical', Icon: DraftingCompass },
-  { id: 'professional', name: 'Professional', note: 'Clean report style, navy and gold', Icon: Briefcase },
 ];
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
@@ -444,7 +443,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
     document.documentElement.classList.toggle('engineer', theme === 'engineer');
-    document.documentElement.classList.toggle('professional', theme === 'professional');
     try { localStorage.setItem('camtech_theme', theme); } catch {}
   }, [theme]);
 
@@ -741,7 +739,7 @@ export default function App() {
           </div>
           {authTab === 'login' ? (
             <div className="space-y-4">
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' || theme === 'professional' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               <div className="flex items-center gap-3 text-[11px] text-slate-500"><div className="flex-1 h-px bg-slate-800" />or with your portal password<div className="flex-1 h-px bg-slate-800" /></div>
               <form onSubmit={submitAuth} className="space-y-4">
                 <input className={inputCls} type="email" required autoComplete="username" placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
@@ -757,7 +755,7 @@ export default function App() {
                 <div className="font-bold text-slate-100 flex items-center gap-1.5"><Shield className="w-4 h-4 text-amber-400" /> Step 1: confirm your school email</div>
                 <p className="text-slate-400">Sign in with your @{ALLOWED_DOMAIN} Google account. This proves the email is yours, so nobody else can register with it.</p>
               </div>
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' || theme === 'professional' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
             </div>
           ) : (

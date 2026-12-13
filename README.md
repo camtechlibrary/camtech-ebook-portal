@@ -78,6 +78,6 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 - Admin pages are loaded only for admins, so students download less.
 
 ## Theme and files
-Four themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser: **Dark**, **Light**, **Engineer** (blueprint: navy grid paper, cyan accents, monospace headings, square corners) and **Professional** (warm off-white paper, white cards, navy and muted gold, serif headings, quiet shadows). Their colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.professional`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
+Three themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser: **Dark**, **Light** and **Engineer** (blueprint: navy grid paper, cyan accents, monospace headings, square corners). Their colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
 
 Helper scripts (run on a computer with Calibre installed): `local_convert.mjs` converts EPUB files in a folder to PDF; `drive_convert.mjs` does the same for EPUBs in the Drive folder (needs `VITE_GDRIVE_FOLDER_ID` and `VITE_GDRIVE_API_KEY` in `.env.local`).
