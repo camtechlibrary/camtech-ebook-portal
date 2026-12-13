@@ -14,13 +14,14 @@ import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
+import { Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
 } from 'lucide-react';
 
 // ==========================================
@@ -68,10 +69,18 @@ const COLORS = ['from-blue-700 to-indigo-900', 'from-emerald-700 to-teal-900', '
   'from-purple-700 to-[#1e1b4b]', 'from-[#1e293b] to-cyan-950', 'from-rose-700 to-pink-900'];
 // ---------- Themes: Dark, Light, Engineer (blueprint). Colours live in index.html ----------
 const THEMES = [
-  { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
   { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
-  { id: 'engineer', name: 'Engineer', note: 'Blueprint grid, technical', Icon: DraftingCompass },
+  { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
+  { id: 'engineer', name: 'Engineering', note: 'Blueprint: Data & AI, robots, cyber, software', Icon: DraftingCompass },
+  { id: 'khmer', name: 'Khmer', note: 'Kbach ornament, lacquer red and gold', Icon: Landmark },
+  { id: 'architecture', name: 'Architecture', note: 'Lively city colours and plans', Icon: Building2 },
 ];
+const THEME_IDS = THEMES.map((t) => t.id);
+// Extra web fonts, loaded only when a theme needs them (Google Fonts, open licence)
+const THEME_FONTS = {
+  khmer: 'https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap',
+  architecture: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap',
+};
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
   const [open, setOpen] = useState(false);
@@ -169,14 +178,15 @@ function BookCover({ book, cover, className = '' }) {
   const useThumb = !!book.thumbnail && !thumbFailed;
   const src = useThumb ? book.thumbnail : (!coverFailed && cover) || null;
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${className}`}>
+    <div className={`relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${src ? '' : 'cover-fallback'} ${className}`} data-motif={src ? undefined : motifFor(book.category)}>
       {src ? (
         <img src={src} alt={`Cover of ${book.title}`} loading="lazy" referrerPolicy="no-referrer"
           onError={() => (useThumb ? setThumbFailed(true) : setCoverFailed(true))} className="absolute inset-0 w-full h-full object-cover object-top" />
       ) : (
         <div className="absolute inset-0 p-4 flex flex-col justify-end">
-          <p className="text-[10px] text-[#fcd34d] font-bold uppercase tracking-wider">{book.category}</p>
-          <h3 className="text-[#ffffff] font-bold text-sm line-clamp-3 leading-snug">{book.title}</h3>
+          <Motif kind={motifFor(book.category)} className="cover-motif absolute top-[14%] left-1/2 -translate-x-1/2 w-[58%] max-w-[120px] text-white/35" />
+          <p className="cover-cat text-[10px] text-[#fcd34d] font-bold uppercase tracking-wider">{book.category}</p>
+          <h3 className="cover-title text-[#ffffff] font-bold text-sm line-clamp-3 leading-snug relative">{book.title}</h3>
         </div>
       )}
     </div>
@@ -441,8 +451,11 @@ export default function App() {
   const activeFinished = !!(activeId && progress[activeId]?.isFinished);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('light', theme === 'light');
-    document.documentElement.classList.toggle('engineer', theme === 'engineer');
+    THEME_IDS.forEach((id) => document.documentElement.classList.toggle(id, id === theme && id !== 'dark'));
+    const href = THEME_FONTS[theme];
+    if (href && !document.querySelector(`link[data-theme-font="${theme}"]`)) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.themeFont = theme; document.head.appendChild(l);
+    }
     try { localStorage.setItem('camtech_theme', theme); } catch {}
   }, [theme]);
 
@@ -739,7 +752,7 @@ export default function App() {
           </div>
           {authTab === 'login' ? (
             <div className="space-y-4">
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' || theme === 'architecture' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               <div className="flex items-center gap-3 text-[11px] text-slate-500"><div className="flex-1 h-px bg-slate-800" />or with your portal password<div className="flex-1 h-px bg-slate-800" /></div>
               <form onSubmit={submitAuth} className="space-y-4">
                 <input className={inputCls} type="email" required autoComplete="username" placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
@@ -755,7 +768,7 @@ export default function App() {
                 <div className="font-bold text-slate-100 flex items-center gap-1.5"><Shield className="w-4 h-4 text-amber-400" /> Step 1: confirm your school email</div>
                 <p className="text-slate-400">Sign in with your @{ALLOWED_DOMAIN} Google account. This proves the email is yours, so nobody else can register with it.</p>
               </div>
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' || theme === 'architecture' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
             </div>
           ) : (
@@ -878,7 +891,8 @@ export default function App() {
         {activeTab === 'catalog' && (
           <div className="space-y-8">
             <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 shadow-2xl">
-              <div className="max-w-3xl space-y-4">
+              <div className="hero-art" aria-hidden="true" />
+              <div className="max-w-3xl space-y-4 relative">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold"><Sparkles className="w-3.5 h-3.5 text-amber-400" /> Connected to Google Drive Repository</div>
                 <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight font-serif">CamTech Digital Library & Textbook Hub
           {titleSyncStatus && (
@@ -887,6 +901,7 @@ export default function App() {
             </div>
           )}</h1>
                 <p className="text-slate-300 text-sm sm:text-base">Read a little every day, pass the quick check, and climb the leaderboards.</p>
+                <ThemeBanners />
                 <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                   <div className="relative w-full">
                     <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />

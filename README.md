@@ -78,6 +78,14 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 - Admin pages are loaded only for admins, so students download less.
 
 ## Theme and files
-Three themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser: **Dark**, **Light** and **Engineer** (blueprint: navy grid paper, cyan accents, monospace headings, square corners). Their colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
+Five themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
+- **Light** and **Dark**.
+- **Engineering**: blueprint grid paper, cyan ink, monospace headings, square corners; the banner shows Data & AI, Robotics, Cybersecurity, Software and Engineering.
+- **Khmer**: lacquer red and gold with Kbach ornament (a row of *phni pleung* flame motifs under the header and around the banner, a faint *chan* flower pattern on the page), Moul headings and Battambang text (Google Fonts, loaded only for this theme), and a Khmer line in the banner.
+- **Architecture**: lively city colours (terracotta, mustard, teal, sky), plan-grid paper, a colourful skyline in the banner, Space Grotesk headings.
+
+Books with no cover picture get a line drawing for their subject (`src/coverArt.jsx`): neural network (Data & AI), robot arm (Robotics), shield (Cybersecurity), code brackets (Software), gears (Engineering), building (Architecture), temple tower (Khmer), chart (Business), open book (others). Each theme colours these drawings its own way.
+
+Theme colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.khmer`, `:root.architecture`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
 
 Helper scripts (run on a computer with Calibre installed): `local_convert.mjs` converts EPUB files in a folder to PDF; `drive_convert.mjs` does the same for EPUBs in the Drive folder (needs `VITE_GDRIVE_FOLDER_ID` and `VITE_GDRIVE_API_KEY` in `.env.local`).

@@ -7,11 +7,12 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <script>
       // apply the saved theme before the page paints (no flash)
-      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer') document.documentElement.classList.add(t); } catch (e) {}
+      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'khmer' || t === 'architecture') document.documentElement.classList.add(t); } catch (e) {}
     </script>
     <style>
       /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
-         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners. */
+         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners.
+         Khmer = lacquer red and gold with Kbach ornament. Architecture = lively city colours on plan paper. */
       :root {
         color-scheme: dark;
         --s50: 248 250 252; --s100: 241 245 249; --s200: 226 232 240; --s300: 203 213 225; --s400: 148 163 184;
@@ -67,6 +68,79 @@
       :root.engineer .logo-tile { border-radius: 6px; box-shadow: 0 0 0 1px rgb(var(--grid) / .6), 0 0 0 4px rgb(var(--grid) / .12); }
       :root.engineer ::selection { background: rgb(var(--amber500) / .35); }
       :root.engineer :focus-visible { outline: 1px dashed rgb(var(--amber400)); outline-offset: 2px; }
+      /* ---------- Khmer theme: lacquer red and gold, Kbach ornament (phni pleung flames, chan flower), Moul + Battambang fonts ---------- */
+      :root.khmer {
+        color-scheme: dark;
+        --s50: 255 250 238; --s100: 250 241 222; --s200: 242 228 200; --s300: 232 210 170; --s400: 212 178 136;
+        --s500: 186 140 100; --s600: 158 98 70; --s700: 122 58 46; --s800: 92 38 34; --s900: 58 20 22; --s950: 38 12 14;
+        --amber300: 245 208 120; --amber400: 230 182 70; --amber500: 212 160 46; --amber600: 176 128 30;
+        --emerald400: 134 204 140; --rose400: 250 128 114; --blue300: 245 208 120; --blue400: 232 190 110; --orange400: 245 160 70;
+        --hero-a: 110 26 30; --hero-b: 70 18 34;
+        --kbach-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1.4' stroke-linecap='round'%3E%0A%3Cpath d='M2 17 C8 16 10 11 13 7 C15 4 17 3 18 1 C19 3 21 4 23 7 C26 11 28 16 34 17'/%3E%0A%3Cpath d='M18 1 C16 5 16 8 18 10 C20 8 20 5 18 1'/%3E%0A%3Cpath d='M9 16 C12 14 13 12 14 10 M27 16 C24 14 23 12 22 10'/%3E%0A%3Ccircle cx='18' cy='14' r='1.6' fill='%23d9a531'/%3E%3C/g%3E%3C/svg%3E");
+      }
+      :root.khmer body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1' opacity='.13'%3E%0A%3Cpath d='M28 18 C31 22 31 25 28 28 C25 25 25 22 28 18 Z M38 28 C34 31 31 31 28 28 C31 25 34 25 38 28 Z M28 38 C25 34 25 31 28 28 C31 31 31 34 28 38 Z M18 28 C22 25 25 25 28 28 C25 31 22 31 18 28 Z'/%3E%0A%3Ccircle cx='28' cy='28' r='1.8'/%3E%3Cpath d='M0 0 L4 4 M56 0 L52 4 M0 56 L4 52 M56 56 L52 52'/%3E%3Cpath d='M0 28 L3 28 M53 28 L56 28 M28 0 L28 3 M28 53 L28 56'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Battambang", "Noto Sans Khmer", "Segoe UI", system-ui, sans-serif; }
+      :root.khmer #root .min-h-screen.bg-slate-950 { background-color: transparent; }
+      :root.khmer .font-serif, :root.khmer h1, :root.khmer h2 { font-family: "Moul", "Battambang", Georgia, serif; font-weight: 400 !important; letter-spacing: .01em; }
+      :root.khmer h1 { line-height: 1.5; }
+      :root.khmer header { position: sticky; }
+      :root.khmer header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 18px; background: var(--kbach-flame) repeat-x; pointer-events: none; }
+      :root.khmer .hero-bg { background: radial-gradient(120% 140% at 0% 0%, rgb(var(--hero-a)), rgb(var(--s900)) 55%, rgb(var(--hero-b))); border: 2px solid rgb(var(--amber500) / .7) !important; box-shadow: inset 0 0 0 6px rgb(var(--s900)), inset 0 0 0 7px rgb(var(--amber500) / .45) !important; }
+      :root.khmer .hero-art { position: absolute; inset: 10px; pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1.6' stroke-linecap='round'%3E%0A%3Cpath d='M4 86 C4 50 20 26 44 14 C34 30 32 46 36 62 C40 50 50 40 64 36 C54 48 50 62 52 78 C60 70 70 66 86 66 C70 74 60 80 56 86'/%3E%0A%3Cpath d='M4 86 C14 70 22 60 34 54 M4 70 C10 66 14 62 18 56'/%3E%3Ccircle cx='44' cy='14' r='2.4' fill='%23d9a531'/%3E%3C/g%3E%3C/svg%3E") right bottom / 80px no-repeat, var(--kbach-flame) top / 36px 18px repeat-x; }
+      :root.khmer .bg-blue-600 { background-color: rgb(168 30 36); box-shadow: inset 0 0 0 1px rgb(var(--amber500) / .7); }
+      :root.khmer .hover\:bg-blue-500:hover { background-color: rgb(190 40 44); }
+      :root.khmer .rounded-3xl { border-radius: 18px; }
+      :root.khmer ::selection { background: rgb(var(--amber500) / .4); }
+      :root.khmer .khmer-sub { font-family: "Moul", serif; color: rgb(var(--amber300)); font-size: .95rem; }
+      :root.khmer .kbach-dot { width: 40px; height: 14px; background: var(--kbach-flame) center / 28px 14px repeat-x; }
+      :root.khmer .cover-fallback { background: radial-gradient(circle at 50% 30%, rgb(140 32 36), rgb(58 16 18)) !important; box-shadow: inset 0 0 0 5px rgb(58 16 18), inset 0 0 0 6px rgb(var(--amber500) / .8), inset 0 0 0 10px rgb(58 16 18), inset 0 0 0 11px rgb(var(--amber500) / .45); }
+      :root.khmer .cover-motif { color: rgb(var(--amber400) / .75); }
+      :root.khmer .cover-fallback .cover-cat { color: rgb(var(--amber300)); }
+
+      /* ---------- Architecture theme: lively city colours, plan grid, skyline, Space Grotesk ---------- */
+      :root.architecture {
+        color-scheme: light;
+        --s50: 20 18 17; --s100: 30 28 27; --s200: 44 40 38; --s300: 64 58 54; --s400: 92 84 76;
+        --s500: 128 116 102; --s600: 180 165 146; --s700: 222 207 188; --s800: 236 226 212; --s900: 255 255 255; --s950: 250 246 239;
+        --amber300: 176 60 28; --amber400: 194 74 38; --amber500: 231 111 66; --amber600: 196 84 40;
+        --emerald400: 21 128 61; --rose400: 190 18 60; --blue300: 15 118 110; --blue400: 13 148 136; --orange400: 217 119 6;
+        --hero-a: 255 237 213; --hero-b: 214 240 236;
+      }
+      :root.architecture body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23b08968' opacity='.16'%3E%0A%3Cpath d='M0 .5 H160 M.5 0 V160' stroke-width='1'/%3E%3Cpath d='M0 40.5 H160 M0 80.5 H160 M0 120.5 H160 M40.5 0 V160 M80.5 0 V160 M120.5 0 V160' stroke-width='.5' stroke-dasharray='2 4'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; }
+      :root.architecture #root .min-h-screen.bg-slate-950 { background-color: transparent; }
+      :root.architecture .font-serif, :root.architecture h1, :root.architecture h2, :root.architecture h3 { font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; letter-spacing: -.015em; }
+      :root.architecture header { border-top: 5px solid transparent; border-image: linear-gradient(90deg, #e76f51 0 25%, #e9c46a 25% 50%, #2a9d8f 50% 75%, #8ecae6 75% 100%) 1; }
+      :root.architecture .hero-bg { background: linear-gradient(120deg, rgb(var(--hero-a)), #fff 50%, rgb(var(--hero-b))); padding-bottom: 150px !important; border-color: rgb(var(--s800)) !important; }
+      :root.architecture .hero-art { position: absolute; left: 0; right: 0; bottom: 0; height: 130px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='150' viewBox='0 0 1200 150' preserveAspectRatio='xMidYMax slice'%3E%0A%3Cg opacity='.95'%3E%0A%3Crect x='0' y='96' width='70' height='54' fill='%23f4a261'/%3E%3Crect x='70' y='60' width='56' height='90' fill='%232a9d8f'/%3E%3Crect x='126' y='84' width='80' height='66' fill='%23e76f51'/%3E%0A%3Cpath d='M206 150 V70 L246 40 L286 70 V150 Z' fill='%23e9c46a'/%3E%3Crect x='286' y='30' width='44' height='120' fill='%23264653'/%3E%3Crect x='330' y='78' width='90' height='72' fill='%238ecae6'/%3E%0A%3Cpath d='M420 150 V92 Q470 40 520 92 V150 Z' fill='%23f4a261'/%3E%3Crect x='520' y='50' width='60' height='100' fill='%23e76f51'/%3E%3Crect x='580' y='88' width='70' height='62' fill='%232a9d8f'/%3E%0A%3Crect x='650' y='20' width='38' height='130' fill='%23264653'/%3E%3Crect x='688' y='70' width='84' height='80' fill='%23e9c46a'/%3E%3Cpath d='M772 150 V82 L812 58 L852 82 V150 Z' fill='%238ecae6'/%3E%0A%3Crect x='852' y='46' width='58' height='104' fill='%23f4a261'/%3E%3Crect x='910' y='92' width='90' height='58' fill='%23e76f51'/%3E%3Crect x='1000' y='64' width='50' height='86' fill='%232a9d8f'/%3E%0A%3Cpath d='M1050 150 V100 Q1100 60 1150 100 V150 Z' fill='%23e9c46a'/%3E%3Crect x='1150' y='80' width='50' height='70' fill='%23264653'/%3E%3C/g%3E%0A%3Cg fill='%23fff' opacity='.55'%3E%0A%3Crect x='80' y='72' width='8' height='10'/%3E%3Crect x='96' y='72' width='8' height='10'/%3E%3Crect x='80' y='92' width='8' height='10'/%3E%3Crect x='96' y='92' width='8' height='10'/%3E%0A%3Crect x='296' y='44' width='8' height='10'/%3E%3Crect x='312' y='44' width='8' height='10'/%3E%3Crect x='296' y='64' width='8' height='10'/%3E%3Crect x='312' y='64' width='8' height='10'/%3E%3Crect x='296' y='84' width='8' height='10'/%3E%3Crect x='312' y='84' width='8' height='10'/%3E%0A%3Crect x='532' y='64' width='8' height='10'/%3E%3Crect x='548' y='64' width='8' height='10'/%3E%3Crect x='532' y='84' width='8' height='10'/%3E%3Crect x='548' y='84' width='8' height='10'/%3E%0A%3Crect x='660' y='34' width='6' height='10'/%3E%3Crect x='674' y='34' width='6' height='10'/%3E%3Crect x='660' y='56' width='6' height='10'/%3E%3Crect x='674' y='56' width='6' height='10'/%3E%3Crect x='660' y='78' width='6' height='10'/%3E%3Crect x='674' y='78' width='6' height='10'/%3E%0A%3Crect x='864' y='60' width='8' height='10'/%3E%3Crect x='880' y='60' width='8' height='10'/%3E%3Crect x='864' y='80' width='8' height='10'/%3E%3Crect x='880' y='80' width='8' height='10'/%3E%0A%3Crect x='1010' y='78' width='8' height='10'/%3E%3Crect x='1026' y='78' width='8' height='10'/%3E%3C/g%3E%0A%3Cpath d='M0 149 H1200' stroke='%23264653' stroke-width='2'/%3E%3C/svg%3E") center bottom / auto 130px repeat-x; pointer-events: none; }
+      :root.architecture .bg-blue-600 { background-color: rgb(15 118 110); }
+      :root.architecture .hover\:bg-blue-500:hover { background-color: rgb(17 94 89); }
+      :root.architecture .rounded-3xl { border-radius: 20px; }
+      :root.architecture .rounded-2xl { border-radius: 14px; }
+      :root.architecture .shadow-xl, :root.architecture .shadow-2xl { box-shadow: 0 2px 4px rgb(120 80 40 / .06), 0 10px 24px rgb(120 80 40 / .08) !important; }
+      :root.architecture ::selection { background: rgb(231 111 66 / .3); }
+      :root.architecture .cover-fallback[data-motif] { background-image: none !important; }
+      :root.architecture .cover-fallback[data-motif="architecture"], :root.architecture .cover-fallback[data-motif="general"] { background-color: #e76f51; }
+      :root.architecture .cover-fallback[data-motif="ai"], :root.architecture .cover-fallback[data-motif="software"] { background-color: #2a9d8f; }
+      :root.architecture .cover-fallback[data-motif="robot"], :root.architecture .cover-fallback[data-motif="engineering"] { background-color: #264653; }
+      :root.architecture .cover-fallback[data-motif="cyber"], :root.architecture .cover-fallback[data-motif="khmer"] { background-color: #9c3d2e; }
+      :root.architecture .cover-fallback[data-motif="business"] { background-color: #d08c1f; }
+      :root.architecture .cover-motif { color: rgb(255 255 255 / .6); }
+
+      /* ---------- Engineering theme: subject drawings ---------- */
+      :root.engineer .cover-fallback { background:
+          linear-gradient(rgb(var(--grid) / .16) 1px, transparent 1px) 0 0 / 14px 14px,
+          linear-gradient(90deg, rgb(var(--grid) / .16) 1px, transparent 1px) 0 0 / 14px 14px,
+          linear-gradient(160deg, rgb(12 52 96), rgb(6 26 52)) !important;
+        box-shadow: inset 0 0 0 1px rgb(var(--grid) / .5); }
+      :root.engineer .cover-motif { color: rgb(103 232 249 / .8); }
+      :root.engineer .cover-fallback .cover-cat { color: rgb(103 232 249); }
+      :root.engineer .bg-blue-600 { background-color: rgb(14 116 144); box-shadow: inset 0 0 0 1px rgb(var(--grid) / .6); }
+      :root.engineer .hover\:bg-blue-500:hover { background-color: rgb(8 145 178); }
+      :root.engineer .eng-badge { border: 1px dashed rgb(var(--grid) / .6); color: rgb(var(--amber300)); background: rgb(var(--s950) / .55); border-radius: 4px; font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+      /* theme-only pieces are hidden unless their theme is on */
+      .theme-only { display: none; }
+      :root.engineer .theme-engineer, :root.khmer .theme-khmer { display: flex; }
       .hero-bg { background: linear-gradient(to right, rgb(var(--hero-a)), rgb(var(--s900)), rgb(var(--hero-b))); }
       .logo-tile { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgb(var(--s700) / 0.7); }
       body { transition: background-color .2s, color .2s; }
