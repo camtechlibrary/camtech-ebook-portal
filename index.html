@@ -7,11 +7,12 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <script>
       // apply the saved theme before the page paints (no flash)
-      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer') document.documentElement.classList.add(t); } catch (e) {}
+      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'professional') document.documentElement.classList.add(t); } catch (e) {}
     </script>
     <style>
       /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
-         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners. */
+         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners.
+         Professional = warm off-white paper, white cards, navy text accents, muted gold buttons, serif headings, quiet shadows. */
       :root {
         color-scheme: dark;
         --s50: 248 250 252; --s100: 241 245 249; --s200: 226 232 240; --s300: 203 213 225; --s400: 148 163 184;
@@ -38,6 +39,30 @@
         --hero-a: 8 47 86; --hero-b: 12 38 75;
         --grid: 56 189 248;
       }
+      :root.professional {
+        color-scheme: light;
+        --s50: 17 17 19; --s100: 28 28 30; --s200: 40 40 42; --s300: 60 60 62; --s400: 86 86 90;
+        --s500: 117 117 122; --s600: 163 161 157; --s700: 210 207 201; --s800: 229 227 222; --s900: 255 255 255; --s950: 246 245 241;
+        --amber300: 37 70 130; --amber400: 25 55 109; --amber500: 191 150 66; --amber600: 150 112 38;
+        --emerald400: 4 120 87; --rose400: 190 18 60; --blue300: 30 64 175; --blue400: 29 78 216; --orange400: 194 65 12;
+        --hero-a: 241 238 230; --hero-b: 233 237 245;
+        --navy: 20 45 92;
+      }
+      /* Professional theme: calm, printed-report look */
+      :root.professional body { font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; }
+      :root.professional .font-serif, :root.professional h1, :root.professional h2 {
+        font-family: "Source Serif Pro", "Source Serif 4", Georgia, "Times New Roman", serif; letter-spacing: -.005em;
+      }
+      :where(:root.professional) :where(h1, h2) { color: rgb(var(--navy)); }   /* low priority: a heading with its own colour keeps it */
+      :root.professional .rounded-3xl { border-radius: 14px; }
+      :root.professional .rounded-2xl { border-radius: 10px; }
+      :root.professional .rounded-xl { border-radius: 8px; }
+      :root.professional .shadow-xl, :root.professional .shadow-2xl, :root.professional .shadow-lg { box-shadow: 0 1px 2px rgb(16 24 40 / .06), 0 4px 12px rgb(16 24 40 / .06) !important; }
+      :root.professional header { border-top: 3px solid rgb(var(--navy)); box-shadow: 0 1px 0 rgb(var(--s800)) !important; }
+      :root.professional .hero-bg { border-left: 4px solid rgb(var(--amber500)) !important; }
+      :root.professional .bg-blue-600 { background-color: rgb(var(--navy)); }
+      :root.professional .hover\:bg-blue-500:hover { background-color: rgb(30 64 130); }
+      :root.professional ::selection { background: rgb(var(--amber500) / .3); }
       /* Engineer theme: blueprint paper */
       :root.engineer body {
         background-color: rgb(var(--s950));
