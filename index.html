@@ -7,16 +7,18 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <script>
       // apply the saved theme before the page paints (no flash)
-      try { if (localStorage.getItem('camtech_theme') === 'light') document.documentElement.classList.add('light'); } catch (e) {}
+      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer') document.documentElement.classList.add(t); } catch (e) {}
     </script>
     <style>
-      /* Dark theme = normal Tailwind slate colours. Light theme = inverted slate scale + darker accent text. */
+      /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
+         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners. */
       :root {
         color-scheme: dark;
         --s50: 248 250 252; --s100: 241 245 249; --s200: 226 232 240; --s300: 203 213 225; --s400: 148 163 184;
         --s500: 100 116 139; --s600: 71 85 105; --s700: 51 65 85; --s800: 30 41 59; --s900: 15 23 42; --s950: 2 6 23;
         --amber300: 252 211 77; --amber400: 251 191 36; --emerald400: 52 211 153; --rose400: 251 113 133;
         --blue300: 147 197 253; --blue400: 96 165 250; --orange400: 251 146 60;
+        --amber500: 245 158 11; --amber600: 217 119 6;
         --hero-a: 23 37 84; --hero-b: 30 27 75;
       }
       :root.light {
@@ -27,6 +29,44 @@
         --blue300: 29 78 216; --blue400: 37 99 235; --orange400: 234 88 12;
         --hero-a: 219 234 254; --hero-b: 224 231 255;
       }
+      :root.engineer {
+        color-scheme: dark;
+        --s50: 245 250 255; --s100: 232 242 251; --s200: 214 230 245; --s300: 186 211 235; --s400: 147 182 217;
+        --s500: 104 145 189; --s600: 61 106 156; --s700: 33 79 128; --s800: 22 58 99; --s900: 10 34 64; --s950: 6 22 43;
+        --amber300: 103 232 249; --amber400: 34 211 238; --amber500: 6 182 212; --amber600: 8 145 178;
+        --emerald400: 74 222 128; --rose400: 251 113 133; --blue300: 165 243 252; --blue400: 125 211 252; --orange400: 250 204 21;
+        --hero-a: 8 47 86; --hero-b: 12 38 75;
+        --grid: 56 189 248;
+      }
+      /* Engineer theme: blueprint paper */
+      :root.engineer body {
+        background-color: rgb(var(--s950));
+        background-image:
+          linear-gradient(rgb(var(--grid) / .10) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--grid) / .10) 1px, transparent 1px),
+          linear-gradient(rgb(var(--grid) / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--grid) / .045) 1px, transparent 1px);
+        background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+        background-attachment: fixed;
+        font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+      :root.engineer #root .min-h-screen.bg-slate-950 { background-color: transparent; }   /* let the blueprint grid show */
+      :root.engineer h1 { letter-spacing: -.01em; }
+      :root.engineer .font-serif, :root.engineer h1, :root.engineer h2, :root.engineer h3 {
+        font-family: "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        letter-spacing: .02em;
+      }
+      :root.engineer .rounded-3xl, :root.engineer .rounded-2xl, :root.engineer .rounded-xl { border-radius: 6px; }
+      :root.engineer .rounded-lg, :root.engineer .rounded-md { border-radius: 3px; }
+      :root.engineer .hero-bg {
+        background:
+          linear-gradient(rgb(var(--grid) / .14) 1px, transparent 1px) 0 0 / 24px 24px,
+          linear-gradient(90deg, rgb(var(--grid) / .14) 1px, transparent 1px) 0 0 / 24px 24px,
+          linear-gradient(135deg, rgb(var(--hero-a)), rgb(var(--s900)) 55%, rgb(var(--hero-b)));
+        border-color: rgb(var(--grid) / .45) !important;
+        border-style: dashed !important;
+      }
+      :root.engineer .logo-tile { border-radius: 6px; box-shadow: 0 0 0 1px rgb(var(--grid) / .6), 0 0 0 4px rgb(var(--grid) / .12); }
+      :root.engineer ::selection { background: rgb(var(--amber500) / .35); }
+      :root.engineer :focus-visible { outline: 1px dashed rgb(var(--amber400)); outline-offset: 2px; }
       .hero-bg { background: linear-gradient(to right, rgb(var(--hero-a)), rgb(var(--s900)), rgb(var(--hero-b))); }
       .logo-tile { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgb(var(--s700) / 0.7); }
       body { transition: background-color .2s, color .2s; }

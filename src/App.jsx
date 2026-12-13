@@ -20,7 +20,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
 } from 'lucide-react';
 
 // ==========================================
@@ -66,6 +66,45 @@ const cleanDriveTitle = (rawFileName) => {
 };
 const COLORS = ['from-blue-700 to-indigo-900', 'from-emerald-700 to-teal-900', 'from-amber-600 to-red-800',
   'from-purple-700 to-[#1e1b4b]', 'from-[#1e293b] to-cyan-950', 'from-rose-700 to-pink-900'];
+// ---------- Themes: Dark, Light, Engineer (blueprint). Colours live in index.html ----------
+const THEMES = [
+  { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
+  { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
+  { id: 'engineer', name: 'Engineer', note: 'Blueprint grid, technical', Icon: DraftingCompass },
+];
+const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
+function ThemePicker({ theme, setTheme, big = false }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const cur = THEMES.find((t) => t.id === theme) || THEMES[0];
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title={`Theme: ${cur.name}`}
+        className={big ? 'p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-amber-400 transition' : 'p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition'}>
+        <cur.Icon className={big ? 'w-5 h-5' : 'w-4 h-4'} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 mt-2 w-56 z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5">
+          <div className="px-2.5 pt-1 pb-1.5 text-[10px] uppercase tracking-wider font-bold text-slate-500">Theme</div>
+          {THEMES.map((t) => (
+            <button key={t.id} role="menuitemradio" aria-checked={theme === t.id} onClick={() => { setTheme(t.id); setOpen(false); }}
+              className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition ${theme === t.id ? 'bg-amber-500/15 text-amber-400' : 'text-slate-300 hover:bg-slate-800'}`}>
+              <t.Icon className="w-4 h-4 shrink-0" />
+              <span className="flex-1"><span className="block text-sm font-semibold">{t.name}</span><span className="block text-[11px] text-slate-500">{t.note}</span></span>
+              {theme === t.id && <Check className="w-4 h-4" />}
+            </button>))}
+        </div>)}
+    </div>
+  );
+}
+
 const Loading = () => <div className="flex-1 p-8 text-center text-slate-400 text-sm">Loading…</div>;
 const Lazy = ({ children }) => <Suspense fallback={<Loading />}>{children}</Suspense>;
 const PAGE_SIZE = 48;
@@ -170,7 +209,7 @@ export default function App() {
   const [progress, setProgress] = useState({});   // MY progress only
   const [challenge, setChallenge] = useState(null);         // today's Reading Challenge state
   const [qaOpen, setQaOpen] = useState(false);
-  const [theme, setTheme] = useState(() => (localStorage.getItem('camtech_theme') === 'light' ? 'light' : 'dark'));
+  const [theme, setTheme] = useState(readTheme);
   const [covers, setCovers] = useState({});            // server-generated covers
   const requestedCovers = useRef(new Set());
   const [covGen, setCovGen] = useState({ running: false, done: 0, total: 0, failed: 0, current: '' });
@@ -403,9 +442,9 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light');
+    document.documentElement.classList.toggle('engineer', theme === 'engineer');
     try { localStorage.setItem('camtech_theme', theme); } catch {}
   }, [theme]);
-  const toggleTheme = () => setTheme((t) => (t === 'light' ? 'dark' : 'light'));
 
   // covers made by the admin tool: only requested for books Drive has no thumbnail for
   const loadCovers = useCallback(async (ids) => {
@@ -683,7 +722,7 @@ export default function App() {
     const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 relative">
-        <button onClick={toggleTheme} title={theme === 'light' ? 'Dark mode' : 'Light mode'} className="absolute top-4 right-4 p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-amber-400 transition">{theme === 'light' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}</button>
+        <div className="absolute top-4 right-4"><ThemePicker theme={theme} setTheme={setTheme} big /></div>
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <div className="logo-tile mx-auto w-64 max-w-full px-4 py-3"><img src="/logo-lockup.png" alt="CamTech University" className="w-full h-auto" /></div>
@@ -700,7 +739,7 @@ export default function App() {
           </div>
           {authTab === 'login' ? (
             <div className="space-y-4">
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               <div className="flex items-center gap-3 text-[11px] text-slate-500"><div className="flex-1 h-px bg-slate-800" />or with your portal password<div className="flex-1 h-px bg-slate-800" /></div>
               <form onSubmit={submitAuth} className="space-y-4">
                 <input className={inputCls} type="email" required autoComplete="username" placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
@@ -716,7 +755,7 @@ export default function App() {
                 <div className="font-bold text-slate-100 flex items-center gap-1.5"><Shield className="w-4 h-4 text-amber-400" /> Step 1: confirm your school email</div>
                 <p className="text-slate-400">Sign in with your @{ALLOWED_DOMAIN} Google account. This proves the email is yours, so nobody else can register with it.</p>
               </div>
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
             </div>
           ) : (
@@ -815,7 +854,7 @@ export default function App() {
               <Avatar name={user.name} photo={photo} size={34} />
               <div className="hidden 2xl:block"><div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">{user.name}{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
             </button>
-            <button onClick={toggleTheme} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>{theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}</button>
+            <ThemePicker theme={theme} setTheme={setTheme} />
             <button onClick={() => { setPwOpen(true); setPwError(''); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Change password"><KeyRound className="w-4 h-4" /></button>
             <button onClick={logout} className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-700/50 rounded-lg transition" title="Sign out"><LogOut className="w-4 h-4" /></button>
           </div>
