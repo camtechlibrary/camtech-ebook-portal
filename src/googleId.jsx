@@ -40,5 +40,5 @@ export function GoogleButton({ clientId, onCredential, text = 'signin_with', hin
     return () => { gone = true; };
   }, [clientId, text, hint, theme]);
   if (!clientId) return <p className="text-[11px] text-rose-400 text-center">Google sign-in is not set up yet (VITE_GOOGLE_CLIENT_ID is missing).</p>;
-  return <div className="w-full flex flex-col items-center"><div ref={box} className="w-full flex justify-center min-h-[44px]" />{err && <p className="text-[11px] text-rose-400 mt-1">{err}</p>}</div>;
+  return <div className="w-full flex flex-col items-center"><div ref={box} className="gsi-box w-full flex justify-center min-h-[44px]" />{err && <p className="text-[11px] text-rose-400 mt-1">{err}</p>}</div>;
 }

@@ -66,6 +66,7 @@
         border-style: dashed !important;
       }
       :root.engineer .logo-tile { border-radius: 6px; box-shadow: 0 0 0 1px rgb(var(--grid) / .6), 0 0 0 4px rgb(var(--grid) / .12); }
+      :root.khmer .logo-tile { box-shadow: 0 0 0 1px rgb(var(--amber500) / .7), 0 0 0 4px rgb(var(--amber500) / .12); }
       :root.engineer ::selection { background: rgb(var(--amber500) / .35); }
       :root.engineer :focus-visible { outline: 1px dashed rgb(var(--amber400)); outline-offset: 2px; }
       /* ---------- Khmer theme: lacquer red and gold, Kbach ornament (phni pleung flames, chan flower), Moul + Battambang fonts ---------- */
@@ -142,7 +143,18 @@
       .theme-only { display: none; }
       :root.engineer .theme-engineer, :root.khmer .theme-khmer { display: flex; }
       .hero-bg { background: linear-gradient(to right, rgb(var(--hero-a)), rgb(var(--s900)), rgb(var(--hero-b))); }
-      .logo-tile { background: #fff; border-radius: 14px; box-shadow: 0 0 0 1px rgb(var(--s700) / 0.7); }
+      /* Logo: full colour on light themes, one colour (--logo-ink) on dark themes; no white box */
+      :root { --logo-ink: 241 245 249; }
+      :root.engineer { --logo-ink: 165 243 252; }
+      :root.khmer { --logo-ink: 232 190 92; }
+      .themed-logo .logo-mono { background: rgb(var(--logo-ink)); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
+      .themed-logo .logo-color { display: none; }
+      :root.light .themed-logo .logo-color, :root.architecture .themed-logo .logo-color { display: block; }
+      :root.light .themed-logo .logo-mono, :root.architecture .themed-logo .logo-mono { display: none; }
+      .logo-tile { background: rgb(var(--s950) / .45); border-radius: 14px; box-shadow: 0 0 0 1px rgb(var(--s700) / .7); }
+      :root.light .logo-tile, :root.architecture .logo-tile { background: #fff; }
+      /* Google's button sits in a frame: give the frame the same colour scheme as Google's page, so no white box shows around it */
+      .gsi-box iframe { color-scheme: light; }
       body { transition: background-color .2s, color .2s; }
       .chip-scroll { scrollbar-width: none; -ms-overflow-style: none; } .chip-scroll::-webkit-scrollbar { display: none; }
     </style>

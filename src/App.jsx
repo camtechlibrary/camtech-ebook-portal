@@ -114,6 +114,17 @@ function ThemePicker({ theme, setTheme, big = false }) {
   );
 }
 
+// The CamTech logo in the theme's colours: full colour on light themes, one-colour (white, cyan or gold) on dark ones.
+function ThemedLogo({ src, ratio, className = '' }) {
+  const ink = src.replace(/\.png$/, '-ink.png');   // the same logo with only its dark lines (white parts removed)
+  return (
+    <span className={`themed-logo relative block ${className}`} style={{ aspectRatio: ratio }} role="img" aria-label="CamTech University">
+      <img src={src} alt="" className="logo-color absolute inset-0 w-full h-full object-contain" />
+      <span className="logo-mono absolute inset-0" style={{ WebkitMaskImage: `url(${ink})`, maskImage: `url(${ink})` }} />
+    </span>
+  );
+}
+
 const Loading = () => <div className="flex-1 p-8 text-center text-slate-400 text-sm">Loading…</div>;
 const Lazy = ({ children }) => <Suspense fallback={<Loading />}>{children}</Suspense>;
 const PAGE_SIZE = 48;
@@ -734,11 +745,11 @@ export default function App() {
     const needsCode = authTab === 'register' && ADMIN_EMAILS.includes(gInfo.email);
     const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 relative">
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 pt-20 sm:pt-4 relative">
         <div className="absolute top-4 right-4"><ThemePicker theme={theme} setTheme={setTheme} big /></div>
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
-            <div className="logo-tile mx-auto w-64 max-w-full px-4 py-3"><img src="/logo-lockup.png" alt="CamTech University" className="w-full h-auto" /></div>
+            <ThemedLogo src="/logo-lockup.png" ratio="784 / 174" className="mx-auto w-64 max-w-full" />
             <h1 className="text-2xl font-extrabold font-serif pt-2">e-Book Portal</h1>
             <p className="text-xs text-slate-400">For CamTech students and staff · @{ALLOWED_DOMAIN}</p>
           </div>
@@ -849,7 +860,7 @@ export default function App() {
       <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('catalog')}>
-            <div className="logo-tile w-12 h-12 flex items-center justify-center p-1 shrink-0"><img src="/logo-seal.png" alt="CamTech University" className="w-full h-full object-contain" /></div>
+            <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
               <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">e-Book Portal</span></div>
               <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
