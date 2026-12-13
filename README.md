@@ -63,6 +63,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - **Boards:** Overall, Top Readers, Top Researchers; for All / Students / Staff.
 - **All time:** every point since the challenge started. It never resets (not at the end of a term or year).
 - **Terms (admin):** Leaderboard -> "Edit terms": add each term's name, first day and last day. Each term gets its own board with only the points earned inside it. Saving recalculates everyone's term points (a progress bar shows it). Students and staff see their all-time points and every term's points on their Profile.
+- **Book Club (in person):** Admin -> **Book Club**: pick the date, enter the book or topic, tick who came (or paste emails from a sign-in sheet) and save. Each attendee gets **+30 points** (`CH.BOOK_CLUB_PTS`) on the **Overall** board, for All time and for the term the session falls in; Top Readers / Top Researchers are not changed. Sessions can be edited or deleted later (points follow). Emails with no portal account are listed and get nothing until the person registers. Data in Redis: `bookclub` (sessions) and `bc:<email>`.
 - All numbers live in `CH` at the top of `api/portal.mjs`. Finishing a book + 10 answers records completion for the bookshelf and analytics but gives no points (`CH.FINISH_BONUS = 0`).
 - Data in Redis: `day:<email>` (one record per day), `scores` (totals per person), `settings.terms`.
 

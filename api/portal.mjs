@@ -31,6 +31,7 @@ const CH = {
   LEVELS: [['Bronze', 10], ['Silver', 30], ['Gold', 60], ['Platinum', 100]],   // total valid reading days
   FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
+  BOOK_CLUB_PTS: 30,                 // points for attending one in-person Book Club session (added to Overall only)
 };
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -192,11 +193,15 @@ const validDaysFrom = (daysRaw) => Object.values(daysRaw)
   .filter((d) => d && d.baseDone && d.track)
   .map((d) => ({ date: d.date, track: d.track, pts: evalDay(d).pts }))
   .sort((a, b) => a.date.localeCompare(b.date));
-function buildCh(valid, terms) {
-  const ch = { termsKey: termsKey(terms), terms: {}, all: summarize(valid) };
-  for (const t of terms) ch.terms[t.id] = summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end));
+// bcDates: dates of the Book Club sessions the person attended (recorded by an admin)
+function buildCh(valid, terms, bcDates = []) {
+  const withBc = (sum, dates) => ({ ...sum, bcSessions: dates.length, bookclub: dates.length * CH.BOOK_CLUB_PTS });
+  const ch = { termsKey: termsKey(terms), terms: {}, all: withBc(summarize(valid), bcDates) };
+  for (const t of terms) ch.terms[t.id] = withBc(summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end)), bcDates.filter((d) => d >= t.start && d <= t.end));
   return ch;
 }
+const bcDatesFrom = (raw) => Object.values(raw || {}).filter((d) => DATE_RE.test(d)).sort();
+const overallOf = (x) => (x ? x.reader + x.researcher + x.allr + (x.bookclub || 0) : 0);
 // A score record's points for one term (null if the record was made before the terms last changed)
 const termOf = (ch, terms, id) => (ch && ch.termsKey === termsKey(terms) && ch.terms ? ch.terms[id] || null : null);
 
@@ -211,11 +216,11 @@ function calcScore(user, progress) {
 }
 async function refreshScore(user) {
   if (isAdminEmail(user.email)) return;
-  const [prog, daysRaw, terms] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms()]);
+  const [prog, daysRaw, terms, bcRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`)]);
   const base = calcScore(user, prog);
-  const ch = buildCh(validDaysFrom(daysRaw), terms);
+  const ch = buildCh(validDaysFrom(daysRaw), terms, bcDatesFrom(bcRaw));
   base.ch = ch;
-  base.points = ch.all.reader + ch.all.researcher + ch.all.allr + base.finished * CH.FINISH_BONUS;
+  base.points = overallOf(ch.all) + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
 // Names of other students are masked (S••• C•••); admins and the student themself see the full name.
@@ -232,10 +237,10 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
     if (group !== 'all' && (rec.type || 'student') !== group) continue;
     const s = scope === 'all' ? ch.all : termOf(ch, terms, scope);
     if (!s) continue;
-    const pts = board === 'researcher' ? s.researcher : board === 'overall' ? s.reader + s.researcher + s.allr : s.reader;
+    const pts = board === 'researcher' ? s.researcher : board === 'overall' ? overallOf(s) : s.reader;
     if (pts <= 0) continue;
     rows.push({
-      email: rec.email, name: rec.name, type: rec.type || 'student', points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks,
+      email: rec.email, name: rec.name, type: rec.type || 'student', points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks, bookclub: s.bookclub || 0, bcSessions: s.bcSessions || 0,
       days: board === 'reader' ? s.readerDays : board === 'researcher' ? s.researcherDays : s.days,
       streak: liveStreak(ch.all, today), level: levelOf(ch.all.days).name, totalDays: ch.all.days,
     });
@@ -264,27 +269,27 @@ function dayState(user, d) {
     books: d.books || {},
   };
 }
-function statsFrom(daysRaw, terms) {
+function statsFrom(daysRaw, terms, bcRaw) {
   const today = localDay();
-  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms);
+  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms, bcDatesFrom(bcRaw));
   const lv = levelOf(ch.all.days), mon = mondayOf(today);
   const wk = { readerDays: 0, researcherDays: 0 };
   valid.filter((d) => d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
   const cur = liveStreak(ch.all, today);
-  const tot = (x) => x.reader + x.researcher + x.allr;
+  const tot = overallOf;
   return {
     level: lv, totalDays: ch.all.days, readerDays: ch.all.readerDays, researcherDays: ch.all.researcherDays,
     streak: { current: cur, best: ch.all.best, nextBonusIn: cur ? CH.STREAK_EVERY - (cur % CH.STREAK_EVERY) : CH.STREAK_EVERY, bonus: CH.STREAK_BONUS, every: CH.STREAK_EVERY },
     week: { ...wk, need: CH.ALL_ROUNDER_DAYS, done: wk.readerDays >= CH.ALL_ROUNDER_DAYS && wk.researcherDays >= CH.ALL_ROUNDER_DAYS, bonus: CH.ALL_ROUNDER_BONUS },
     allRounderWeeks: ch.all.weeks,
-    allTime: { reader: ch.all.reader, researcher: ch.all.researcher, allr: ch.all.allr, total: tot(ch.all), days: ch.all.days },
-    terms: terms.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, current: today >= t.start && today <= t.end, total: tot(ch.terms[t.id]), days: ch.terms[t.id].days })),
+    allTime: { reader: ch.all.reader, researcher: ch.all.researcher, allr: ch.all.allr, bookclub: ch.all.bookclub, bcSessions: ch.all.bcSessions, total: tot(ch.all), days: ch.all.days },
+    terms: terms.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, current: today >= t.start && today <= t.end, total: tot(ch.terms[t.id]), days: ch.terms[t.id].days, bcSessions: ch.terms[t.id].bcSessions })),
     levels: CH.LEVELS.map(([name, at]) => ({ name, at })),
   };
 }
 async function fullChallenge(user, email = user.email) {
-  const [d, daysRaw, terms] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getTerms()]);
-  return { ...dayState(user, d), stats: statsFrom(daysRaw, terms) };
+  const [d, daysRaw, terms, bcRaw] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getTerms(), hgetall(`bc:${email}`)]);
+  return { ...dayState(user, d), stats: statsFrom(daysRaw, terms, bcRaw) };
 }
 const log = (email, action, bookTitle) =>
   redis('LPUSH', 'logs', JSON.stringify({ email, action, bookTitle, ts: Date.now() })).then(() => redis('LTRIM', 'logs', 0, 199));
@@ -510,6 +515,48 @@ export default async function handler(req, res) {
       await log(me, 'Updated the terms', terms.map((t) => `${t.name} ${t.start}..${t.end}`).join(', ').slice(0, 300) || '(none)');
       return res.json({ terms });
     }
+    // ----- Book Club (in-person sessions): an admin records who attended; each session = CH.BOOK_CLUB_PTS on Overall -----
+    if (action === 'bcSessions') {
+      if (!admin) return fail(403, 'Admins only.');
+      const raw = await hgetall('bookclub');
+      const sessions = Object.values(raw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
+      return res.json({ sessions, points: CH.BOOK_CLUB_PTS });
+    }
+    if (action === 'bcSave') {
+      if (!admin) return fail(403, 'Admins only.');
+      const date = str(body.date, 10), title = str(body.title, 120), note = str(body.note, 200);
+      if (!DATE_RE.test(date)) return fail(400, 'Choose the date of the session.');
+      if (date > localDay()) return fail(400, 'The date cannot be in the future.');
+      if (!title) return fail(400, 'Enter the book or topic of the session.');
+      const wanted = [...new Set((Array.isArray(body.attendees) ? body.attendees : []).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean))].slice(0, 500);
+      const usersRaw = await hgetall('users');
+      const unknown = wanted.filter((e) => !usersRaw[e]);
+      const attendees = wanted.filter((e) => usersRaw[e]);
+      let id = /^bc[a-z0-9]{6,20}$/.test(String(body.id || '')) ? String(body.id) : '';
+      const old = id ? JSON.parse((await redis('HGET', 'bookclub', id)) || 'null') : null;
+      if (id && !old) return fail(404, 'Session not found.');
+      if (!id) id = 'bc' + crypto.randomBytes(5).toString('hex');
+      const session = { id, date, title, note, attendees, by: me, at: Date.now() };
+      const removed = (old?.attendees || []).filter((e) => !attendees.includes(e));
+      const cmds = [['HSET', 'bookclub', id, JSON.stringify(session)]];
+      removed.forEach((e) => cmds.push(['HDEL', `bc:${e}`, id]));
+      attendees.forEach((e) => cmds.push(['HSET', `bc:${e}`, id, date]));
+      await pipeline(cmds);
+      await Promise.all([...new Set([...removed, ...attendees])].map((e) => refreshScore(JSON.parse(usersRaw[e]))));
+      await log(me, `Book Club session saved: ${attendees.length} attended`, `${date} ${title}`);
+      return res.json({ session, unknown });
+    }
+    if (action === 'bcDelete') {
+      if (!admin) return fail(403, 'Admins only.');
+      const id = String(body.id || '');
+      const old = JSON.parse((await redis('HGET', 'bookclub', id)) || 'null');
+      if (!old) return fail(404, 'Session not found.');
+      await pipeline([['HDEL', 'bookclub', id], ...old.attendees.map((e) => ['HDEL', `bc:${e}`, id])]);
+      const usersRaw = await hgetall('users');
+      await Promise.all(old.attendees.filter((e) => usersRaw[e]).map((e) => refreshScore(JSON.parse(usersRaw[e]))));
+      await log(me, 'Book Club session deleted', `${old.date} ${old.title}`);
+      return res.json({ ok: true });
+    }
     // Recalculate everyone's challenge totals (run after changing the terms)
     if (action === 'rebuildChallenge') {
       if (!admin) return fail(403, 'Admins only.');
@@ -667,9 +714,9 @@ export default async function handler(req, res) {
 
     // ----- profile (every student and staff member) -----
     if (action === 'profile') {
-      const [photo, prog, daysRaw, terms] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getTerms()]);
+      const [photo, prog, daysRaw, terms, bcRaw] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getTerms(), hgetall(`bc:${me}`)]);
       const progress = {}; for (const [k, v] of Object.entries(prog)) { try { progress[k] = JSON.parse(v); } catch {} }
-      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, terms) });
+      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, terms, bcRaw) });
     }
     if (action === 'updateProfile') {
       const name = str(body.name, 60);
@@ -928,8 +975,8 @@ export default async function handler(req, res) {
       if (!admin) return fail(403, 'Admins only.');
       const [scoresRaw, usersRaw, terms] = await Promise.all([hgetall('scores'), hgetall('users'), getTerms()]);
       const cohortOf = {}; Object.values(usersRaw).forEach((u) => { const x = JSON.parse(u); cohortOf[x.email] = x.cohort || ''; });
-      const today = localDay(), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0 };
-      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch && x.ch.all.days > 0).map((x) => ({
+      const today = localDay(), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0, bookclub: 0, bcSessions: 0 };
+      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch && (x.ch.all.days > 0 || x.ch.all.bcSessions > 0)).map((x) => ({
         name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '',
         all: x.ch.all, terms: terms.map((t) => termOf(x.ch, terms, t.id) || zero),
         level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds,

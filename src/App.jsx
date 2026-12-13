@@ -7,6 +7,7 @@ const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
 const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
 const SyncPanel = lazy(() => import('./SyncPanel.jsx'));
 const UploadBooks = lazy(() => import('./UploadBooks.jsx'));
+const BookClubAdmin = lazy(() => import('./BookClubAdmin.jsx'));
 import CategoryManager from './CategoryManager.jsx';
 import ReadingSession from './ReadingSession.jsx';
 import ChallengePanel from './ChallengePanel.jsx';
@@ -33,7 +34,7 @@ const ALLOWED_DOMAIN = 'camtech.edu.kh';
 const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];   // must match api/portal.mjs
 const MIN_PASSWORD = 8;
 const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Engineering', 'Robotic Engineering', 'Cybersecurity', 'Software Engineering', 'Business Intelligence', 'Architecture', 'Khmer'];
-const ADMIN_TABS = ['admin', 'analytics', 'manager', 'upload', 'drive'];
+const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
 // Magazines: a top-level folder called "Magazine" (its sub-folders = one per magazine), or any folder whose name looks like a magazine
@@ -831,7 +832,7 @@ export default function App() {
   );
   const AdminNav = () => (
     <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
-      {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
+      {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
         <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}</button>
       ))}
     </div>
@@ -1129,6 +1130,9 @@ export default function App() {
         {/* ================= ANALYTICS / CATALOG MANAGER (admin) ================= */}
         {isAdmin && activeTab === 'analytics' && (
           <div className="space-y-6"><AdminNav /><Lazy><AdminAnalytics api={api} books={books} flash={flash} /></Lazy></div>
+        )}
+        {isAdmin && activeTab === 'bookclub' && (
+          <div className="space-y-6"><AdminNav /><Lazy><BookClubAdmin api={api} flash={flash} /></Lazy></div>
         )}
         {isAdmin && activeTab === 'manager' && (
           <div className="space-y-6"><AdminNav /><Lazy><CatalogManager books={books} categories={allCats} cohorts={knownCohorts} professors={professors} onEditCategories={() => setCatModal(true)} api={api} flash={flash} onSaved={saveMeta} /></Lazy></div>

@@ -159,13 +159,14 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
                 <div key={l} className="bg-slate-950 border border-slate-800 rounded-xl p-3"><div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1"><Icon className="w-3 h-3" />{l}</div><div className={`text-lg font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
+            {st?.allTime?.bcSessions > 0 && <div className="text-xs text-slate-300 flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Book Club</span> Attended {st.allTime.bcSessions} session{st.allTime.bcSessions > 1 ? 's' : ''} in person: +{st.allTime.bookclub} points</div>}
             {st?.terms?.length > 0 && (
               <div>
                 <div className="text-xs font-semibold text-slate-300 mb-2">Points by term</div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">{st.terms.slice().reverse().map((t) => (
                   <div key={t.id} className={`rounded-xl border p-3 ${t.current ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-950 border-slate-800'}`}>
                     <div className="text-[11px] font-bold text-slate-300 line-clamp-1">{t.name}{t.current && <span className="text-amber-400"> · now</span>}</div>
-                    <div className="text-lg font-extrabold font-mono text-amber-400">{t.total} <span className="text-[10px] text-slate-400 font-normal">pts · {t.days} days</span></div>
+                    <div className="text-lg font-extrabold font-mono text-amber-400">{t.total} <span className="text-[10px] text-slate-400 font-normal">pts · {t.days} days{t.bcSessions ? ` · ${t.bcSessions} Book Club` : ''}</span></div>
                     <div className="text-[10px] text-slate-500 font-mono">{t.start} → {t.end}</div>
                   </div>))}</div>
               </div>)}

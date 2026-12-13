@@ -94,7 +94,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
         {isAdmin && !editing && <button onClick={() => setEditing(true)} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Edit terms</button>}
       </div>
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the challenge started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the challenge started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses + Book Club sessions attended in person.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
@@ -131,7 +131,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
-              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / All-Rounder</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
+              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / All-Rounder / Book Club</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {rows.map((r, i) => (
@@ -139,7 +139,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
                   <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
                   <td className="p-3 font-bold text-slate-100">{r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
                   <td className="p-3 font-mono font-bold text-amber-400 text-sm">{r.points}</td>
-                  {board === 'overall' && <td className="p-3 font-mono text-slate-300">{r.reader} / {r.researcher} / {r.allRounderWeeks * 5}</td>}
+                  {board === 'overall' && <td className="p-3 font-mono text-slate-300">{r.reader} / {r.researcher} / {r.allRounderWeeks * 5} / {r.bookclub || 0}</td>}
                   <td className="p-3 font-mono">{r.days}</td>
                   <td className="p-3 font-mono text-orange-400">{r.streak ? `🔥 ${r.streak}` : '—'}</td>
                   <td className="p-3"><LevelBadge name={r.level} small />{!r.level && <span className="text-slate-500">—</span>}</td>
