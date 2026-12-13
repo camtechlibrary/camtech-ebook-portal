@@ -189,7 +189,6 @@ function BookCover({ book, cover, className = '' }) {
           <h3 className="cover-title text-[#ffffff] font-bold text-sm line-clamp-3 leading-snug relative">{book.title}</h3>
         </div>
       )}
-      <div className="kbach-frame" aria-hidden="true" />
     </div>
   );
 }
