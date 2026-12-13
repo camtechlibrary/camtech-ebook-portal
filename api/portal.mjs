@@ -5,7 +5,9 @@ import crypto from 'node:crypto';
 
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
-const ADMINS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];
+// Admin emails. Set ADMIN_EMAILS in Vercel (comma-separated) to change them without editing code.
+const ADMINS = (process.env.ADMIN_EMAILS || 'camtech.library@camtech.edu.kh,sp6026010074@camtech.edu.kh,sopheaneary.neuy@camtech.edu.kh')
+  .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 const MIN_READ_SECONDS = 30 * 60;    // minimum active reading time before "Finish" unlocks
 const DAY_CAP_SECONDS = 3 * 3600;    // max countable time per book per day
 const MIN_ANSWER_CHARS = 80;         // per answer (works for Khmer too: no word-splitting)
@@ -243,7 +245,7 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
   return rows.map((x, i) => {
     if (x.points !== last) { rank = i + 1; last = x.points; }          // equal points share a rank
     const mine = x.email === me;
-    const { email, ...rest } = x;
+    const { email: _email, ...rest } = x;
     return { rank, ...rest, name: asAdmin || mine ? x.name : maskName(x.name), isMe: mine };
   });
 }
@@ -353,7 +355,7 @@ export default async function handler(req, res) {
       const user = raw ? JSON.parse(raw) : null;
       if (!user || !pwMatches(user, body.password)) {
         await Promise.all([bump(`rl:ip:${ip}`, LIMITS.window), bump(`rl:em:${email}`, LIMITS.window)]);
-        return fail(401, user ? 'Wrong password.' : 'Account not found. Please register first.');
+        return fail(401, 'Wrong email or password. No account yet? Use "Sign up with Google".');
       }
       await redis('DEL', `rl:em:${email}`);
       user.lastLogin = new Date().toISOString(); user.loginCount = (user.loginCount || 0) + 1;
@@ -402,8 +404,11 @@ export default async function handler(req, res) {
 
     if (action === 'open') {
       const bookId = bookIdOf(); if (!bookId) return fail(400, 'bookId required');
-      const views = await redis('HINCRBY', 'views', bookId, 1);       // every open = +1 view
       const p = (await getProg(me, bookId)) || { seconds: 0, isFinished: false, opens: 0 };
+      const views = p.viewDay === localDay()                            // one view per person per book per day
+        ? Number(await redis('HGET', 'views', bookId)) || 0
+        : await redis('HINCRBY', 'views', bookId, 1);
+      p.viewDay = localDay();
       const firstOpen = (p.opens || 0) === 0;
       p.opens = (p.opens || 0) + 1; p.lastBeat = Date.now(); p.lastRead = new Date().toISOString();
       const dayNow = localDay();
@@ -424,8 +429,8 @@ export default async function handler(req, res) {
       const now = Date.now();
       const gap = (now - (p.lastBeat || 0)) / 1000;
       const reported = Math.max(0, Math.min(70, Math.floor(Number(body.active) || 0)));
-      const utcDay = new Date().toISOString().slice(0, 10);
-      if (p.dayKey !== utcDay) { p.dayKey = utcDay; p.daySeconds = 0; }
+      const today = localDay();                                         // the 3-hour limit resets at midnight Cambodia time
+      if (p.dayKey !== today) { p.dayKey = today; p.daySeconds = 0; }
       let credited = p.lastBeat ? Math.min(reported, Math.floor(gap) + 2) : 0;
       credited = Math.max(0, Math.min(credited, DAY_CAP_SECONDS - (p.daySeconds || 0)));
       p.seconds = (p.seconds || 0) + credited; p.daySeconds = (p.daySeconds || 0) + credited;
@@ -956,13 +961,14 @@ export default async function handler(req, res) {
       const prevRaw = await redis('GET', 'sync:snapshot');
       const prev = prevRaw ? JSON.parse(prevRaw) : null;
       const events = []; const cmds = []; let newIds = [], removedIds = [];
+      let removedSet = new Set();
       if (!curIds.length) {
         if (errors.length) errors.forEach((e) => events.push(evt('error', '', 'Drive scan failed', e)));
         else events.push(evt('error', '', 'Drive scan found no books', ''));
       } else {
         if (prev) {
           newIds = curIds.filter((id) => !(id in prev));
-          if (!errors.length) removedIds = Object.keys(prev).filter((id) => !(id in cur));
+          if (!errors.length) { removedIds = Object.keys(prev).filter((id) => !(id in cur)); removedSet = new Set(removedIds); }
         } else events.push(evt('baseline', '', `First scan saved: ${curIds.length} books`, ''));
         newIds.slice(0, 100).forEach((id) => events.push(evt('new', id, cur[id], 'New book found in Google Drive')));
         if (newIds.length > 100) events.push(evt('new', '', `${newIds.length - 100} more new books`, ''));
@@ -982,9 +988,18 @@ export default async function handler(req, res) {
       });
       for (const [id, raw] of Object.entries(issuesNow)) {
         const it = JSON.parse(raw);
-        if ((it.type === 'skipped' && curIds.length && !skipIds.has(id)) || removedIds.includes(id)) cmds.push(['HDEL', 'issues', id]);
+        if ((it.type === 'skipped' && curIds.length && !skipIds.has(id)) || removedSet.has(id)) cmds.push(['HDEL', 'issues', id]);
       }
-      const last = { ts: Date.now(), total: curIds.length, newCount: newIds.length, removedCount: removedIds.length, skippedCount: skipped.length, errorCount: errors.length };
+      // Covers are kept only for books that are still in Drive (only after a complete scan with no errors)
+      let coversRemoved = 0;
+      if (curIds.length && !errors.length) {
+        const coverIds = (await redis('HKEYS', 'covers')) || [];
+        const gone = coverIds.filter((id) => !(id in cur));
+        for (let i = 0; i < gone.length; i += 500) cmds.push(['HDEL', 'covers', ...gone.slice(i, i + 500)]);
+        coversRemoved = gone.length;
+        if (gone.length) events.push(evt('cleanup', '', `Removed ${gone.length} saved covers of books no longer in Drive`, ''));
+      }
+      const last = { ts: Date.now(), total: curIds.length, newCount: newIds.length, removedCount: removedIds.length, skippedCount: skipped.length, errorCount: errors.length, coversRemoved };
       cmds.push(['SET', 'sync:last', JSON.stringify(last)]);
       events.forEach((e) => cmds.push(['LPUSH', 'synclog', e]));
       cmds.push(['LTRIM', 'synclog', 0, 499]);

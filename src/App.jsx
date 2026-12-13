@@ -1,9 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import PdfViewer from './PdfViewer.jsx';
-import AdminAnalytics from './AdminAnalytics.jsx';
-import CatalogManager, { BookEditor } from './CatalogManager.jsx';
-import SyncPanel from './SyncPanel.jsx';
-import UploadBooks from './UploadBooks.jsx';
+import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+// Loaded only when needed: the readers when a book is opened, the admin pages for admins
+const PdfViewer = lazy(() => import('./PdfViewer.jsx'));
+const EpubViewer = lazy(() => import('./EpubViewer.jsx'));
+const AdminAnalytics = lazy(() => import('./AdminAnalytics.jsx'));
+const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
+const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
+const SyncPanel = lazy(() => import('./SyncPanel.jsx'));
+const UploadBooks = lazy(() => import('./UploadBooks.jsx'));
 import CategoryManager from './CategoryManager.jsx';
 import ReadingSession from './ReadingSession.jsx';
 import ChallengePanel from './ChallengePanel.jsx';
@@ -17,7 +20,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Medal, Crown, FileText, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
+  Trophy, Timer, Lock, Sun, Moon, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
 } from 'lucide-react';
 
 // ==========================================
@@ -63,7 +66,10 @@ const cleanDriveTitle = (rawFileName) => {
 };
 const COLORS = ['from-blue-700 to-indigo-900', 'from-emerald-700 to-teal-900', 'from-amber-600 to-red-800',
   'from-purple-700 to-[#1e1b4b]', 'from-[#1e293b] to-cyan-950', 'from-rose-700 to-pink-900'];
+const Loading = () => <div className="flex-1 p-8 text-center text-slate-400 text-sm">Loading…</div>;
+const Lazy = ({ children }) => <Suspense fallback={<Loading />}>{children}</Suspense>;
 const PAGE_SIZE = 48;
+const CATALOG_CACHE = 'camtech_catalog_v1';
 
 // Must match api/portal.mjs
 const MIN_READ_SECONDS = 30 * 60;
@@ -94,9 +100,18 @@ async function api(action, body = {}) {
     body: JSON.stringify({ action, ...body }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const err = new Error(data.error || 'Request failed'); err.status = res.status; throw err; }
+  if (!res.ok) {
+    const err = new Error(data.error || 'Request failed'); err.status = res.status;
+    // session ended (password changed, signed out everywhere, or expired): go back to the sign-in page
+    if (res.status === 401 && token && !['login', 'register', 'googleLogin'].includes(action)) {
+      localStorage.removeItem('camtech_token');
+      if (!sessionEnded) { sessionEnded = true; setTimeout(() => window.location.reload(), 1500); }
+    }
+    throw err;
+  }
   return data;
 }
+let sessionEnded = false;
 const timeAgo = (ts) => {
   const s = Math.floor((Date.now() - ts) / 1000);
   if (s < 60) return 'Just now';
@@ -188,6 +203,7 @@ export default function App() {
   const adminRef = useRef(false);
   adminRef.current = isAdmin;
   const [catalogLoading, setCatalogLoading] = useState(true);
+  const firstLoad = catalogLoading && !rawBooks.length;               // spinner only when there is nothing to show yet
   const [catalogError, setCatalogError] = useState('');
   const [lastSync, setLastSync] = useState('');
   const [activeTab, setActiveTab] = useState('catalog');
@@ -283,64 +299,88 @@ export default function App() {
   }, [loadInit]);
 
   // ---------- Google Drive catalog (all pages + subfolders) ----------
+  // Folders are read 8 at a time. The last catalog is kept in this browser, so the library shows at once
+  // after sign-in and is refreshed in the background.
+  useEffect(() => {
+    if (!user) return;
+    try { const c = JSON.parse(localStorage.getItem(CATALOG_CACHE) || 'null'); if (c && c.folder === FOLDER_ID && Array.isArray(c.books)) setBooks(c.books); } catch { /* no cache */ }
+  }, [user?.email]);
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true); setCatalogError('');
     if (!DRIVE_KEY) { setCatalogError('Missing VITE_GDRIVE_API_KEY in Vercel environment variables.'); setCatalogLoading(false); return; }
     const all = [], skipped = [], errors = [];
+    const listFolder = async (folder) => {
+      const out = []; let pageToken = '';
+      do {
+        const params = new URLSearchParams({
+          q: `'${folder}' in parents and trashed=false`, pageSize: '1000', key: DRIVE_KEY,
+          fields: 'nextPageToken,files(id,name,mimeType,size,thumbnailLink,createdTime,description,originalFilename)',
+        });
+        if (pageToken) params.set('pageToken', pageToken);
+        let res, data, tries = 0;
+        for (;;) {                                                     // Google may ask us to slow down (403/429): wait and retry
+          res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`);
+          data = await res.json().catch(() => ({}));
+          if ((res.status === 429 || res.status === 403 && /rate|quota/i.test(data.error?.message || '')) && tries < 4) { tries++; await new Promise((r) => setTimeout(r, 800 * 2 ** tries)); continue; }
+          break;
+        }
+        if (!res.ok) throw new Error(data.error?.message || `Google Drive request failed (HTTP ${res.status})`);
+        out.push(...(data.files || []));
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+      return out;
+    };
     try {
       const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', mag: '', depth: 0, path: '' }];
-      while (queue.length) {
-        const cur = queue.shift();
-        const folder = cur.id;
-        let pageToken = '';
-        try {
-          do {
-            const params = new URLSearchParams({
-              q: `'${folder}' in parents and trashed=false`, pageSize: '1000', key: DRIVE_KEY,
-              fields: 'nextPageToken,files(id,name,mimeType,size,thumbnailLink,createdTime,description,originalFilename)',
-            });
-            if (pageToken) params.set('pageToken', pageToken);
-            const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`);
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error?.message || `Google Drive request failed (HTTP ${res.status})`);
-            for (const f of data.files || []) {
-              if (f.mimeType === 'application/vnd.google-apps.folder') {
-                if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
-                let zone = cur.zone, prof = cur.prof, mag = cur.mag;
-                const fname = f.name.trim();
-                if (cur.depth === 0 && fname.toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
-                else if (cur.depth === 0 && /^magazines?$/i.test(fname)) { zone = 'magazine'; prof = ''; mag = ''; }
-                else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
-                else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
-                else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
-                queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
+      let active = 0, fatal = null;
+      await new Promise((resolve) => {
+        const pump = () => {
+          if (fatal || (!queue.length && !active)) { resolve(); return; }
+          while (queue.length && active < 8) {
+            const cur = queue.shift(); active++;
+            listFolder(cur.id).then((files) => {
+              for (const f of files) {
+                if (f.mimeType === 'application/vnd.google-apps.folder') {
+                  if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
+                  let zone = cur.zone, prof = cur.prof, mag = cur.mag;
+                  const fname = f.name.trim();
+                  if (cur.depth === 0 && fname.toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
+                  else if (cur.depth === 0 && /^magazines?$/i.test(fname)) { zone = 'magazine'; prof = ''; mag = ''; }
+                  else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
+                  else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
+                  else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
+                  queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
+                }
+                if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
+                const n = f.name.toLowerCase();
+                const isPdf = f.mimeType === 'application/pdf' || n.endsWith('.pdf');
+                const isEpub = f.mimeType === 'application/epub+zip' || n.endsWith('.epub');
+                if (!isPdf && !isEpub) skipped.push({ id: f.id, title: f.name, reason: `Unsupported file type (${(n.match(/\.([a-z0-9]{1,5})$/) || [])[1] || f.mimeType})` });
+                else if (f.size === '0') skipped.push({ id: f.id, title: f.name, reason: 'Empty file (0 bytes)' });
+                if (!isPdf && !isEpub) continue;                          // only PDF and EPUB books can be read on the site
+                const category = guessCategory(f.name, cur.path);   // file name first, then the folder it is in
+                all.push({
+                  id: f.id, driveFileId: f.id,
+                  title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
+                  author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : 'EPUB',
+                  fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',
+                  thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : '',
+                  coverColor: COLORS[[...f.id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length],
+                });
               }
-              if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
-              const n = f.name.toLowerCase();
-              const isPdf = f.mimeType === 'application/pdf' || n.endsWith('.pdf');
-              const isEpub = f.mimeType === 'application/epub+zip' || n.endsWith('.epub');
-              if (!isPdf && !isEpub) skipped.push({ id: f.id, title: f.name, reason: `Unsupported file type (${(n.match(/\.([a-z0-9]{1,5})$/) || [])[1] || f.mimeType})` });
-              else if (f.size === '0') skipped.push({ id: f.id, title: f.name, reason: 'Empty file (0 bytes)' });
-              const category = guessCategory(f.name, cur.path);   // file name first, then the folder it is in
-              all.push({
-                id: f.id, driveFileId: f.id,
-                title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
-                author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : isEpub ? 'EPUB' : 'DOC',
-                fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',
-                thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : '',
-                coverColor: COLORS[[...f.id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length],
-              });
-            }
-            pageToken = data.nextPageToken || '';
-          } while (pageToken);
-        } catch (e) {
-          if (folder === FOLDER_ID) throw e;                       // main folder unreadable: nothing to show
-          errors.push(`Sub-folder ${folder.slice(0, 10)}…: ${e.message}`);   // keep going with the other folders
-        }
-      }
+            }).catch((e) => {
+              if (cur.id === FOLDER_ID) fatal = e;                     // main folder unreadable: nothing to show
+              else errors.push(`Sub-folder ${cur.id.slice(0, 10)}…: ${e.message}`);   // keep going with the other folders
+            }).finally(() => { active--; pump(); });
+          }
+        };
+        pump();
+      });
+      if (fatal) throw fatal;
       all.sort((a, b) => a.title.localeCompare(b.title));
       setBooks(all); setScanInfo({ errors, skipped, at: Date.now() });
       setLastSync(new Date().toLocaleTimeString());
+      try { localStorage.setItem(CATALOG_CACHE, JSON.stringify({ folder: FOLDER_ID, at: Date.now(), books: all })); } catch { /* browser storage full: skip the cache */ }
       if (adminRef.current) {   // admins record what the scan found (new / removed books, problem files)
         api('syncReport', { books: all.map((b) => [b.id, b.title]), skipped: skipped.slice(0, 300), errors }).then(() => setSyncStamp(Date.now())).catch(() => {});
       }
@@ -508,9 +548,9 @@ export default function App() {
     const prev = progress[book.id];
     setActiveBook(book);
     setPdfFailed(false); setStartPage(prev?.page || 1); setLivePage({ page: prev?.page || 1, total: prev?.totalPages || 0 });
-    if (prev?.page > 1) flash(`Continuing from page ${prev.page}`);
+    if (prev?.page > 1) flash(`Continuing from ${book.format === 'EPUB' ? 'part' : 'page'} ${prev.page}`);
     try {
-      const d = await api('open', { bookId: book.id, title: book.title });   // +1 view every time
+      const d = await api('open', { bookId: book.id, title: book.title });   // +1 view (once per person per book per day)
       setViews((v) => ({ ...v, [book.id]: d.views }));
       setProgress((p) => ({ ...p, [book.id]: d.progress }));
     } catch {}
@@ -734,13 +774,12 @@ export default function App() {
     </div>
   );
   const myEntries = Object.entries(progress);
-  const medalColors = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
 
   // reading status line used on cards / shelf
-  const ReadStatus = ({ p }) => {
+  const ReadStatus = ({ p, unit = 'Page' }) => {
     if (!p) return null;
     const secs = p.seconds || 0;
-    const pageLine = p.page && p.totalPages ? <div className="text-[11px] text-slate-400 font-mono">Page {p.page} / {p.totalPages} ({Math.round((p.page / p.totalPages) * 100)}%)</div> : null;
+    const pageLine = p.page && p.totalPages ? <div className="text-[11px] text-slate-400 font-mono">{unit} {p.page} / {p.totalPages} ({Math.round((p.page / p.totalPages) * 100)}%)</div> : null;
     if (p.isFinished) return <div className="mt-2 text-[11px] text-emerald-400 font-semibold flex items-center gap-1"><CheckCircle className="w-3.5 h-3.5" /> Completed • {fmtTime(secs)} read</div>;
     const ready = secs >= MIN_READ_SECONDS;
     return (
@@ -852,10 +891,11 @@ export default function App() {
               </div>
             </div>
 
-            {catalogLoading && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading library...</div>}
+            {catalogLoading && rawBooks.length > 0 && <div className="text-[11px] text-slate-400 flex items-center gap-1.5"><RefreshCw className="w-3 h-3 animate-spin text-amber-400" /> Checking Google Drive for new books…</div>}
+            {firstLoad && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading library...</div>}
             {catalogError && <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center justify-between"><span>Library could not load: {catalogError}</span><button onClick={loadCatalog} className="underline font-bold">Retry</button></div>}
 
-            {!catalogLoading && viewMode === 'grid' && (
+            {!firstLoad && viewMode === 'grid' && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
@@ -879,7 +919,7 @@ export default function App() {
                         <p className="text-[11px] text-slate-500">{book.category}{book.fileSize ? ` • ${book.fileSize}` : ''}</p>
                         {book.tags.length > 0 && <div className="flex flex-wrap gap-1 pt-0.5">{book.tags.slice(0, 3).map((t) => <span key={t} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">{t}</span>)}</div>}
                       </div>
-                      <ReadStatus p={p} />
+                      <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />
                       <div className="mt-3 flex items-center gap-2">
                         <button onClick={() => openBook(book)} className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"><BookOpen className="w-3.5 h-3.5" /> {p?.isFinished ? 'Re-open' : p ? 'Resume' : 'Read'}</button>
                         {!p?.isFinished && (
@@ -894,7 +934,7 @@ export default function App() {
               </div>
             )}
 
-            {!catalogLoading && viewMode === 'table' && (
+            {!firstLoad && viewMode === 'table' && (
               <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]"><tr><th className="py-3.5 px-4">Book</th><th className="py-3.5 px-4">Category</th><th className="py-3.5 px-4">Format</th><th className="py-3.5 px-4">Views</th><th className="py-3.5 px-4">Your Time</th><th className="py-3.5 px-4 text-right">Action</th></tr></thead>
@@ -915,8 +955,8 @@ export default function App() {
                 </table>
               </div>
             )}
-            {!catalogLoading && filteredBooks.length > visibleCount && <div className="text-center"><button onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Show more ({filteredBooks.length - visibleCount} remaining)</button></div>}
-            {!catalogLoading && !catalogError && filteredBooks.length === 0 && <div className="text-center text-slate-500 text-sm py-10">No books match your search.</div>}
+            {!firstLoad && filteredBooks.length > visibleCount && <div className="text-center"><button onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Show more ({filteredBooks.length - visibleCount} remaining)</button></div>}
+            {!firstLoad && !catalogError && filteredBooks.length === 0 && <div className="text-center text-slate-500 text-sm py-10">No books match your search.</div>}
           </div>
         )}
 
@@ -942,7 +982,7 @@ export default function App() {
                         <BookCover book={book} cover={covers[book.id]} className="w-16 aspect-[3/4] rounded-lg shrink-0" />
                         <div className="flex-1 min-w-0 space-y-1">
                           <h4 className="font-bold text-slate-100 text-sm line-clamp-2">{book.title}</h4>
-                          <ReadStatus p={p} />
+                          <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />
                           <div className="flex gap-2 pt-2">
                             <button onClick={() => openBook(book)} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">{fin ? 'Re-open' : 'Resume'}</button>
                             {!fin && <button onClick={() => requestFinish(book)} className="px-3 py-1.5 rounded-lg border border-slate-700 hover:border-emerald-500 text-slate-300 hover:text-emerald-400 text-xs font-semibold">Finish & answer</button>}
@@ -1023,17 +1063,17 @@ export default function App() {
 
         {/* ================= ANALYTICS / CATALOG MANAGER (admin) ================= */}
         {isAdmin && activeTab === 'analytics' && (
-          <div className="space-y-6"><AdminNav /><AdminAnalytics api={api} books={books} flash={flash} /></div>
+          <div className="space-y-6"><AdminNav /><Lazy><AdminAnalytics api={api} books={books} flash={flash} /></Lazy></div>
         )}
         {isAdmin && activeTab === 'manager' && (
-          <div className="space-y-6"><AdminNav /><CatalogManager books={books} categories={allCats} cohorts={knownCohorts} professors={professors} onEditCategories={() => setCatModal(true)} api={api} flash={flash} onSaved={saveMeta} /></div>
+          <div className="space-y-6"><AdminNav /><Lazy><CatalogManager books={books} categories={allCats} cohorts={knownCohorts} professors={professors} onEditCategories={() => setCatModal(true)} api={api} flash={flash} onSaved={saveMeta} /></Lazy></div>
         )}
 
         {isAdmin && activeTab === 'upload' && (
           <div className="space-y-6"><AdminNav />
-            <UploadBooks clientId={GOOGLE_CLIENT_ID} rootFolderId={FOLDER_ID} advisorFolderName={ADVISOR_FOLDER} driveKey={DRIVE_KEY} userEmail={user.email}
+            <Lazy><UploadBooks clientId={GOOGLE_CLIENT_ID} rootFolderId={FOLDER_ID} advisorFolderName={ADVISOR_FOLDER} driveKey={DRIVE_KEY} userEmail={user.email}
               books={books} categories={allCats} professors={professors} cohorts={knownCohorts} guessCategory={(n) => resolveCat(guessCategory(n))} api={api} flash={flash}
-              onDone={() => { loadCatalog(); loadInit().catch(() => {}); }} /></div>
+              onDone={() => { loadCatalog(); loadInit().catch(() => {}); }} /></Lazy></div>
         )}
 
         {/* ================= DRIVE SYNC (admin) ================= */}
@@ -1070,7 +1110,7 @@ export default function App() {
               </div>
             </div>
           </div>
-          <SyncPanel api={api} books={books} driveKey={DRIVE_KEY} scanInfo={scanInfo} syncStamp={syncStamp} flash={flash} />
+          <Lazy><SyncPanel api={api} books={books} driveKey={DRIVE_KEY} scanInfo={scanInfo} syncStamp={syncStamp} flash={flash} /></Lazy>
           </div>
         )}
       </main>
@@ -1175,7 +1215,7 @@ export default function App() {
 
       {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
-      {isAdmin && editBook && <BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} />}
+      {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}
 
       {/* CHANGE PASSWORD (forced after an admin reset) */}
       {(pwOpen || mustChange) && (
@@ -1204,18 +1244,22 @@ export default function App() {
               <div className="min-w-0"><h3 className="font-bold text-slate-100 text-sm line-clamp-1">{activeBook.title}</h3><p className="text-xs text-slate-400">{activeBook.format}{activeBook.fileSize ? ` • ${activeBook.fileSize}` : ''}</p></div>
             </div>
             <div className="flex items-center gap-3">
-              {activeBook.format === 'PDF' && !pdfFailed && livePage.total > 0 && <div className="hidden sm:block bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100">Page {livePage.page} / {livePage.total}</div>}
+              {!pdfFailed && livePage.total > 0 && <div className="hidden sm:block bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100">{activeBook.format === 'EPUB' ? 'Part' : 'Page'} {livePage.page} / {livePage.total}</div>}
               <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-amber-400"><Timer className="w-4 h-4" />{fmtTime(progress[activeBook.id]?.seconds)} read</div>
               {!activeFinished && <button onClick={() => requestFinish(activeBook)} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 ${(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'}`}>{(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? <CheckCircle className="w-4 h-4" /> : <Lock className="w-4 h-4" />} Finish</button>}
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
-          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF'} senses={!pdfFailed}
+          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF' || (activeBook.format === 'EPUB' && !pdfFailed)} senses={!pdfFailed || activeBook.format === 'PDF'}
             challenge={challenge} onResult={(d) => onReadResult(activeBook.id, d)} onOpenQa={() => setQaOpen(true)} />
-          {activeBook.format !== 'PDF' ? (
-            <div className="flex-1 flex items-center justify-center"><div className="text-center space-y-4"><p className="text-slate-300 text-sm">This file type cannot be previewed in the browser.</p>
-              <a href={`https://drive.google.com/uc?export=download&id=${activeBook.driveFileId}`} className="inline-flex px-5 py-3 rounded-xl bg-amber-500 text-[#020617] font-bold text-sm">Download file</a></div></div>
-          ) : pdfFailed ? (
+          <Lazy>
+          {activeBook.format === 'EPUB' ? (pdfFailed ? (
+            <div className="flex-1 flex items-center justify-center p-6"><p className="text-slate-300 text-sm text-center max-w-md">This EPUB file could not be opened. It may be damaged. Please tell the library so they can replace it.</p></div>
+          ) : (
+            <EpubViewer key={activeBook.id} url={`https://www.googleapis.com/drive/v3/files/${activeBook.driveFileId}?alt=media&key=${DRIVE_KEY}`}
+              startPage={startPage} onLive={(page, total) => setLivePage({ page, total })}
+              onSave={(page, total) => savePage(activeBook.id, page, total)} onError={() => setPdfFailed(true)} />
+          )) : pdfFailed ? (
             <>
               <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-300 text-xs text-center">Page tracking is not available for this file, so it opens in the basic viewer. Reading time still counts.</div>
               <iframe title={activeBook.title} src={`https://drive.google.com/file/d/${activeBook.driveFileId}/preview`} className="flex-1 w-full bg-slate-950 border-0" allow="autoplay" />
@@ -1225,6 +1269,7 @@ export default function App() {
               startPage={startPage} onLive={(page, total) => setLivePage({ page, total })}
               onSave={(page, total) => savePage(activeBook.id, page, total)} onError={() => setPdfFailed(true)} />
           )}
+          </Lazy>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { loadGsi } from './googleId.jsx';
 import { UploadCloud, FileText, CheckCircle, AlertCircle, X, RefreshCw, Link2, GraduationCap, Star } from 'lucide-react';
 

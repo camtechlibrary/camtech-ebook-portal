@@ -41,7 +41,7 @@ for (let i = 0; i < files.length; i++) {
     execSync(`"${converter}" "${epubPath}" "${pdfPath}" --paper-size letter`, { stdio: 'ignore' });
     console.log(`✅ Converted: ${pdfName}`);
     successCount++;
-  } catch (err) {
+  } catch {
     console.error(`❌ Failed: ${file}`);
   }
 }

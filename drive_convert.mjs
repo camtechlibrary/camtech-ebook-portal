@@ -6,7 +6,8 @@ import dotenv from 'dotenv';
 if (fs.existsSync('.env.local')) dotenv.config({ path: '.env.local' });
 else dotenv.config();
 
-const folderId = process.env.VITE_GDRIVE_FOLDER_ID || process.env.VITE_DRIVE_FOLDER_ID || '15UGQUzCe7yz3xGlyZp_5fq11gD59fx1';
+const folderId = process.env.VITE_GDRIVE_FOLDER_ID || process.env.VITE_DRIVE_FOLDER_ID;
+if (!folderId) { console.error('❌ VITE_GDRIVE_FOLDER_ID is missing in .env.local.'); process.exit(1); }
 const apiKey = process.env.VITE_GDRIVE_API_KEY || process.env.VITE_DRIVE_API_KEY;
 
 if (!apiKey || apiKey === '[UNSET]') {
@@ -82,7 +83,7 @@ async function run() {
       execSync(`"${converter}" "${tempEpubPath}" "${pdfPath}" --paper-size letter`, { stdio: 'ignore' });
       console.log(`✅ Saved: ${pdfName}`);
       successCount++;
-    } catch (err) {
+    } catch {
       console.error(`❌ Conversion failed for ${file.name}`);
     } finally {
       if (fs.existsSync(tempEpubPath)) fs.unlinkSync(tempEpubPath);

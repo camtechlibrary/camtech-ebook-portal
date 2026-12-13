@@ -99,7 +99,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
         entry.task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
         await entry.task.promise;
         if (live.has(n)) holder.appendChild(canvas);
-      } catch (e) { /* cancelled renders are normal */ }
+      } catch { /* cancelled renders are normal */ }
     };
     const drop = (n) => {
       const e = live.get(n);

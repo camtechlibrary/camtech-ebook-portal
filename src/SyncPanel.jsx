@@ -15,6 +15,7 @@ const TYPES = {
   error: { label: 'Scan error', cls: 'bg-rose-500/20 text-rose-400', Icon: AlertTriangle },
   baseline: { label: 'First scan', cls: 'bg-blue-500/20 text-blue-400', Icon: Info },
   sync: { label: 'Info', cls: 'bg-blue-500/20 text-blue-400', Icon: Info },
+  cleanup: { label: 'Clean-up', cls: 'bg-blue-500/20 text-blue-400', Icon: Info },
 };
 const PROBLEM = ['skipped', 'parse', 'broken', 'error'];
 
@@ -54,7 +55,7 @@ export default function SyncPanel({ api, books, driveKey, scanInfo, syncStamp, f
             else if (j.size === '0') { bad.push({ id: b.id, title: b.title, type: 'parse', reason: 'Empty file (0 bytes)' }); broken++; }
             else if (known.has(b.id)) good.push(b.id);
           }
-        } catch (e) { /* network hiccup: skip, do not report */ }
+        } catch { /* network hiccup: skip, do not report */ }
         done++;
         if (done % 25 === 0) { setLink({ running: true, done, total: list.length, broken }); if (bad.length + good.length >= 40) await flush(); }
       }
