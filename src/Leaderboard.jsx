@@ -1,42 +1,78 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Trophy, Medal, Flame, RefreshCw, Award, Settings2, AlertCircle } from 'lucide-react';
+import { Trophy, Medal, Flame, RefreshCw, Award, AlertCircle, CalendarDays, Plus, Trash2, X, Save } from 'lucide-react';
 import { LevelBadge } from './ChallengePanel.jsx';
 
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
 const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
-const todayLocal = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
 
-// Two boards (Readers / Researchers) + Overall, each for the current Season (term) or the whole year
-export default function Leaderboard({ api, isAdmin, myType = 'student', season: seasonProp, flash }) {
-  const [board, setBoard] = useState('overall');   // opens on Overall
-  const [group, setGroup] = useState('all');   // opens on All (students and staff together)   // students and staff have separate boards
-  const scope = 'year';   // rankings always use the whole year
-  const [rows, setRows] = useState(null);
-  const [season, setSeason] = useState(seasonProp);
-  const [err, setErr] = useState('');
-  const [adm, setAdm] = useState(false);
-  const [sName, setSName] = useState('');
-  const [sStart, setSStart] = useState(todayLocal());
+const fmtDate = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
+
+// Admin: add, change or remove terms (name, first day, last day). Saving recalculates everyone's term points.
+function TermEditor({ api, terms, onClose, onSaved, flash }) {
+  const [list, setList] = useState(() => terms.map((t) => ({ ...t })));
   const [busy, setBusy] = useState('');
-
-  const load = useCallback(async () => {
-    try { const d = await api('leaderboard', { board, scope, group }); setRows(d.leaderboard); setSeason(d.season); setErr(''); } catch (e) { setErr(e.message); }
-  }, [api, board, scope, group]);
-  useEffect(() => { setRows(null); load(); }, [load]);
-
-  const startSeason = async () => {
-    if (!window.confirm(`Start "${sName}" on ${sStart}? The Season board will count only points from that date. (All-Year points are kept.)`)) return;
+  const set = (i, k, v) => setList((l) => l.map((t, j) => (j === i ? { ...t, [k]: v } : t)));
+  const add = () => setList((l) => [...l, { name: '', start: '', end: '' }]);
+  const save = async () => {
     try {
-      setBusy('Saving…'); await api('setSeason', { name: sName, start: sStart });
+      setBusy('Saving…');
+      await api('setTerms', { terms: list });
       let off = 0, r;
-      do { r = await api('rebuildChallenge', { offset: off }); off = r.next; setBusy(`Recalculating students… ${Math.min(off, r.total)} / ${r.total}`); } while (!r.done);
-      setBusy(''); flash?.('New season started.'); load();
+      do { r = await api('rebuildChallenge', { offset: off }); off = r.next; setBusy(`Recalculating points… ${Math.min(off, r.total)} / ${r.total}`); } while (!r.done);
+      setBusy(''); flash?.('Terms saved.'); onSaved();
     } catch (e) { setBusy(''); flash?.(e.message); }
   };
+  const inp = 'bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-amber-500';
+  return (
+    <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-slate-100 flex items-center gap-2"><CalendarDays className="w-4 h-4 text-amber-400" /> Terms</h3>
+        <button onClick={onClose} className="text-slate-400 hover:text-slate-100" aria-label="Close"><X className="w-4 h-4" /></button>
+      </div>
+      <p className="text-[11px] text-slate-400">Each term gets its own board with only the points earned between its first and last day. All-time points are never reset.</p>
+      <div className="space-y-2">
+        {list.map((t, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <input value={t.name} onChange={(e) => set(i, 'name', e.target.value)} placeholder="Term name, e.g. Term 1 2027" maxLength={40} className={`${inp} flex-1 min-w-[160px]`} />
+            <label className="text-[11px] text-slate-400 flex items-center gap-1">From <input type="date" value={t.start} onChange={(e) => set(i, 'start', e.target.value)} className={inp} /></label>
+            <label className="text-[11px] text-slate-400 flex items-center gap-1">To <input type="date" value={t.end} onChange={(e) => set(i, 'end', e.target.value)} className={inp} /></label>
+            <button onClick={() => setList((l) => l.filter((_, j) => j !== i))} className="p-2 rounded-lg text-rose-400 hover:bg-rose-500/10" aria-label="Remove term"><Trash2 className="w-4 h-4" /></button>
+          </div>))}
+        {!list.length && <p className="text-xs text-slate-500">No terms yet. Add the first one.</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={add} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add term</button>
+        <button onClick={save} disabled={!!busy} className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] text-xs font-bold inline-flex items-center gap-1.5"><Save className="w-3.5 h-3.5" /> Save terms</button>
+        {busy && <span className="text-xs text-amber-300 flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5 animate-spin" /> {busy}</span>}
+      </div>
+    </div>
+  );
+}
+
+// Three boards (Overall / Readers / Researchers), for All time (never resets) or one term
+export default function Leaderboard({ api, isAdmin, myType = 'student', flash }) {
+  const [board, setBoard] = useState('overall');   // opens on Overall
+  const [group, setGroup] = useState('all');   // opens on All (students and staff together)
+  const [scope, setScope] = useState('all');   // 'all' = all time, or a term id
+  const [terms, setTerms] = useState([]);
+  const [editing, setEditing] = useState(false);
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api('leaderboard', { board, scope, group });
+      setRows(d.leaderboard); setTerms(d.terms || []); setErr('');
+      if (d.scope !== scope) setScope(d.scope);                        // a term that was removed falls back to All time
+    } catch (e) { setErr(e.message); }
+  }, [api, board, scope, group]);
+  useEffect(() => { setRows(null); load(); }, [load]);
 
   const me = rows?.find((r) => r.isMe);
   const tab = (active) => `px-4 py-2 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-[#020617]' : 'text-slate-400 hover:text-slate-100'}`;
   const label = BOARDS.find((b) => b[0] === board)[1];
+  const term = terms.find((t) => t.id === scope);
+  const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);   // Cambodia time
 
   return (
     <div className="space-y-6">
@@ -50,7 +86,15 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', season: 
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{BOARDS.map(([id, t]) => <button key={id} onClick={() => setBoard(id)} className={tab(board === id)}>{t}</button>)}</div>
         </div>
       </div>
-      <p className="text-[11px] text-slate-500 -mt-3">Rankings count every point earned this year ({new Date().getFullYear()}). {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <div className="flex flex-wrap items-center gap-2 -mt-2">
+        <div className="flex flex-wrap bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button onClick={() => setScope('all')} className={tab(scope === 'all')}>All time</button>
+          {terms.map((t) => <button key={t.id} onClick={() => setScope(t.id)} className={tab(scope === t.id)}>{t.name}{today >= t.start && today <= t.end ? ' •' : ''}</button>)}
+        </div>
+        {isAdmin && !editing && <button onClick={() => setEditing(true)} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Edit terms</button>}
+      </div>
+      {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
+      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the challenge started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}

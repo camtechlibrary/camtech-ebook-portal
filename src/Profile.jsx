@@ -155,10 +155,20 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[['Read time', fmtTime(totalSec), Clock, 'text-amber-400'], ['Books opened', vals.length, BookOpen, 'text-slate-100'], ['Finished', finished.length, CheckCircle, 'text-emerald-400'],
-                ['Valid days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['Points this year', st?.year?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
+                ['Valid days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['All-time points', st?.allTime?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
                 <div key={l} className="bg-slate-950 border border-slate-800 rounded-xl p-3"><div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1"><Icon className="w-3 h-3" />{l}</div><div className={`text-lg font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
+            {st?.terms?.length > 0 && (
+              <div>
+                <div className="text-xs font-semibold text-slate-300 mb-2">Points by term</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">{st.terms.slice().reverse().map((t) => (
+                  <div key={t.id} className={`rounded-xl border p-3 ${t.current ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-950 border-slate-800'}`}>
+                    <div className="text-[11px] font-bold text-slate-300 line-clamp-1">{t.name}{t.current && <span className="text-amber-400"> · now</span>}</div>
+                    <div className="text-lg font-extrabold font-mono text-amber-400">{t.total} <span className="text-[10px] text-slate-400 font-normal">pts · {t.days} days</span></div>
+                    <div className="text-[10px] text-slate-500 font-mono">{t.start} → {t.end}</div>
+                  </div>))}</div>
+              </div>)}
             {st?.level?.name ? <div className="flex items-center gap-2 text-xs text-slate-300"><LevelBadge name={st.level.name} /> {st.level.nextName ? `${st.level.nextAt - st.totalDays} more valid days to ${st.level.nextName}` : 'Top level reached'}</div>
               : <div className="text-xs text-slate-400">{st?.level?.nextName ? `${st.level.nextAt - (st.totalDays || 0)} valid reading days to reach ${st.level.nextName}.` : ''}</div>}
             <div>

@@ -102,17 +102,18 @@ const tooMany = (res) => res.status(429).json({ error: 'Too many attempts. Pleas
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
 const mondayOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
-const defaultSeason = (date = localDay()) => { const [y, m] = date.split('-'); return Number(m) <= 6 ? { name: `Term 1 ${y}`, start: `${y}-01-01` } : { name: `Term 2 ${y}`, start: `${y}-07-01` }; };
-// The season (term) board resets every semester (Jan-Jun, Jul-Dec); an admin can also start a new season earlier.
-async function getSeason() {
-  const def = defaultSeason();
+// Terms: admins set each term's name, first day and last day. Points are never reset:
+// the All-time board keeps every point, and each term has its own board counting only the days inside it.
+const DATE_RE = /^\d{4}-\d\d-\d\d$/;
+async function getTerms() {
   try {
-    const raw = await redis('HGET', 'settings', 'season');
-    const st = raw ? JSON.parse(raw) : null;
-    if (st && /^\d{4}-\d\d-\d\d$/.test(st.start) && st.start >= def.start) return st;
-  } catch { /* use default */ }
-  return def;
+    const raw = await redis('HGET', 'settings', 'terms');
+    const t = raw ? JSON.parse(raw) : [];
+    return Array.isArray(t) ? t.filter((x) => x && x.id && DATE_RE.test(x.start) && DATE_RE.test(x.end)) : [];
+  } catch { return []; }
 }
+const termsKey = (terms) => terms.map((t) => `${t.id}:${t.start}:${t.end}`).join('|');
+const currentTerm = (terms, today = localDay()) => terms.find((t) => today >= t.start && today <= t.end) || null;
 
 const emptyDay = (date) => ({ date, books: {}, track: null, baseDone: false, ready: null, qa: null });
 async function getDay(email, date) { const r = await redis('HGET', `day:${email}`, date); return r ? JSON.parse(r) : emptyDay(date); }
@@ -189,10 +190,13 @@ const validDaysFrom = (daysRaw) => Object.values(daysRaw)
   .filter((d) => d && d.baseDone && d.track)
   .map((d) => ({ date: d.date, track: d.track, pts: evalDay(d).pts }))
   .sort((a, b) => a.date.localeCompare(b.date));
-function buildCh(valid, season, year) {
-  const within = (since) => summarize(valid.filter((d) => d.date >= since));
-  return { seasonKey: season.start, yearKey: year, season: within(season.start), year: within(`${year}-01-01`), all: summarize(valid) };
+function buildCh(valid, terms) {
+  const ch = { termsKey: termsKey(terms), terms: {}, all: summarize(valid) };
+  for (const t of terms) ch.terms[t.id] = summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end));
+  return ch;
 }
+// A score record's points for one term (null if the record was made before the terms last changed)
+const termOf = (ch, terms, id) => (ch && ch.termsKey === termsKey(terms) && ch.terms ? ch.terms[id] || null : null);
 
 function calcScore(user, progress) {
   const s = { name: user.name, email: user.email, type: userType(user), inProgress: 0, finished: 0, seconds: 0, points: 0 };
@@ -205,26 +209,26 @@ function calcScore(user, progress) {
 }
 async function refreshScore(user) {
   if (isAdminEmail(user.email)) return;
-  const [prog, daysRaw, season] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getSeason()]);
+  const [prog, daysRaw, terms] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms()]);
   const base = calcScore(user, prog);
-  const ch = buildCh(validDaysFrom(daysRaw), season, localDay().slice(0, 4));
+  const ch = buildCh(validDaysFrom(daysRaw), terms);
   base.ch = ch;
   base.points = ch.all.reader + ch.all.researcher + ch.all.allr + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
 // Names of other students are masked (S••• C•••); admins and the student themself see the full name.
 const maskName = (n) => n.trim().split(/\s+/).map((w) => w[0] + '•'.repeat(Math.min(3, w.length - 1))).join(' ');
-// board: reader | researcher | overall      scope: season | year
-// group: student | staff (each has its own boards)
-async function leaderboard(me, asAdmin, board = 'reader', scope = 'season', group = 'student') {
-  const [raw, season] = await Promise.all([hgetall('scores'), getSeason()]);
-  const today = localDay(), year = today.slice(0, 4);
+// board: reader | researcher | overall      scope: all (all-time, never resets) | a term id
+// group: student | staff | all (all = students and staff together on one board)
+async function leaderboard(me, asAdmin, board, scope, group, terms) {
+  const raw = await hgetall('scores');
+  const today = localDay();
   const rows = [];
   for (const r of Object.values(raw)) {
     let rec; try { rec = JSON.parse(r); } catch { continue; }
     const ch = rec.ch; if (!ch) continue;
     if (group !== 'all' && (rec.type || 'student') !== group) continue;
-    const s = scope === 'year' ? (ch.yearKey === year ? ch.year : null) : (ch.seasonKey === season.start ? ch.season : null);   // a new term / year starts from zero
+    const s = scope === 'all' ? ch.all : termOf(ch, terms, scope);
     if (!s) continue;
     const pts = board === 'researcher' ? s.researcher : board === 'overall' ? s.reader + s.researcher + s.allr : s.reader;
     if (pts <= 0) continue;
@@ -258,9 +262,9 @@ function dayState(user, d) {
     books: d.books || {},
   };
 }
-function statsFrom(daysRaw, season) {
-  const today = localDay(), year = today.slice(0, 4);
-  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, season, year);
+function statsFrom(daysRaw, terms) {
+  const today = localDay();
+  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms);
   const lv = levelOf(ch.all.days), mon = mondayOf(today);
   const wk = { readerDays: 0, researcherDays: 0 };
   valid.filter((d) => d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
@@ -271,14 +275,14 @@ function statsFrom(daysRaw, season) {
     streak: { current: cur, best: ch.all.best, nextBonusIn: cur ? CH.STREAK_EVERY - (cur % CH.STREAK_EVERY) : CH.STREAK_EVERY, bonus: CH.STREAK_BONUS, every: CH.STREAK_EVERY },
     week: { ...wk, need: CH.ALL_ROUNDER_DAYS, done: wk.readerDays >= CH.ALL_ROUNDER_DAYS && wk.researcherDays >= CH.ALL_ROUNDER_DAYS, bonus: CH.ALL_ROUNDER_BONUS },
     allRounderWeeks: ch.all.weeks,
-    season: { name: season.name, start: season.start, reader: ch.season.reader, researcher: ch.season.researcher, allr: ch.season.allr, total: tot(ch.season), days: ch.season.days },
-    year: { reader: ch.year.reader, researcher: ch.year.researcher, allr: ch.year.allr, total: tot(ch.year), days: ch.year.days },
+    allTime: { reader: ch.all.reader, researcher: ch.all.researcher, allr: ch.all.allr, total: tot(ch.all), days: ch.all.days },
+    terms: terms.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, current: today >= t.start && today <= t.end, total: tot(ch.terms[t.id]), days: ch.terms[t.id].days })),
     levels: CH.LEVELS.map(([name, at]) => ({ name, at })),
   };
 }
 async function fullChallenge(user, email = user.email) {
-  const [d, daysRaw, season] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getSeason()]);
-  return { ...dayState(user, d), stats: statsFrom(daysRaw, season) };
+  const [d, daysRaw, terms] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getTerms()]);
+  return { ...dayState(user, d), stats: statsFrom(daysRaw, terms) };
 }
 const log = (email, action, bookTitle) =>
   redis('LPUSH', 'logs', JSON.stringify({ email, action, bookTitle, ts: Date.now() })).then(() => redis('LTRIM', 'logs', 0, 199));
@@ -386,14 +390,14 @@ export default async function handler(req, res) {
     const bookIdOf = () => String(body.bookId || '').slice(0, 100);
 
     if (action === 'init') {
-      const [views, prog, lb, metaRaw, catRaw, challenge, season, advRaw, photo] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getSeason(), redis('HGET', 'settings', 'advisors'), user.photoV ? redis('HGET', 'photos', me) : null]);
+      const [views, prog, lb, metaRaw, catRaw, challenge, terms, advRaw, photo] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getTerms(), redis('HGET', 'settings', 'advisors'), user.photoV ? redis('HGET', 'photos', me) : null]);
       const progress = {}, viewsNum = {}, meta = {};
       for (const [k, v] of Object.entries(metaRaw)) { try { meta[k] = JSON.parse(v); } catch {} }
       for (const [k, v] of Object.entries(prog)) progress[k] = JSON.parse(v);
       for (const [k, v] of Object.entries(views)) viewsNum[k] = Number(v);
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
       let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
-      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, progress, leaderboard: lb, meta, categories, advisors, challenge, season });
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
     }
 
     if (action === 'open') {
@@ -443,7 +447,7 @@ export default async function handler(req, res) {
     }
 
     // ----- Reading Challenge actions -----
-    if (action === 'challenge') return res.json({ challenge: await fullChallenge(user), season: await getSeason() });
+    if (action === 'challenge') return res.json({ challenge: await fullChallenge(user) });
     if (action === 'setMode') {
       const m = String(body.mode || '');
       if (!['auto', 'reader', 'researcher'].includes(m)) return fail(400, 'Unknown mode.');
@@ -482,17 +486,26 @@ export default async function handler(req, res) {
       await log(me, `Reading Challenge: ${track} goal complete (+${CH.BASE_PTS})`, 'Daily goal');
       return res.json({ challenge: await fullChallenge(user), earned: CH.BASE_PTS });
     }
-    if (action === 'setSeason') {
+    // Admin sets the list of terms: [{ id?, name, start, end }]. Run rebuildChallenge afterwards.
+    if (action === 'setTerms') {
       if (!admin) return fail(403, 'Admins only.');
-      const name = str(body.name, 60), start = str(body.start, 10), def = defaultSeason();
-      if (!name || !/^\d{4}-\d\d-\d\d$/.test(start)) return fail(400, 'Enter a season name and a start date.');
-      if (start < def.start) return fail(400, `A season must start on or after ${def.start} (the current term starts then and the board resets by itself each term).`);
-      if (start > localDay()) return fail(400, 'The start date cannot be in the future.');
-      await redis('HSET', 'settings', 'season', JSON.stringify({ name, start }));
-      await log(me, 'Started a new season', `${name} (${start})`);
-      return res.json({ season: await getSeason() });
+      if (!Array.isArray(body.terms) || body.terms.length > 40) return fail(400, 'Send a list of up to 40 terms.');
+      const used = new Set(), terms = [];
+      for (const [i, t] of body.terms.entries()) {
+        const name = str(t && t.name, 40), start = str(t && t.start, 10), end = str(t && t.end, 10);
+        if (!name) return fail(400, `Term ${i + 1}: enter a name.`);
+        if (!DATE_RE.test(start) || !DATE_RE.test(end)) return fail(400, `"${name}": enter a first day and a last day.`);
+        if (end < start) return fail(400, `"${name}": the last day is before the first day.`);
+        let id = /^t[a-z0-9]{2,20}$/.test(String(t.id || '')) ? String(t.id) : '';
+        while (!id || used.has(id)) id = 't' + crypto.randomBytes(5).toString('hex');
+        used.add(id); terms.push({ id, name, start, end });
+      }
+      terms.sort((a, b) => a.start.localeCompare(b.start));
+      await redis('HSET', 'settings', 'terms', JSON.stringify(terms));
+      await log(me, 'Updated the terms', terms.map((t) => `${t.name} ${t.start}..${t.end}`).join(', ').slice(0, 300) || '(none)');
+      return res.json({ terms });
     }
-    // Recalculate every student's challenge totals (run after changing the season start date)
+    // Recalculate everyone's challenge totals (run after changing the terms)
     if (action === 'rebuildChallenge') {
       if (!admin) return fail(403, 'Admins only.');
       const offset = Math.max(0, parseInt(body.offset, 10) || 0), CHK = 25;
@@ -551,10 +564,11 @@ export default async function handler(req, res) {
 
     if (action === 'leaderboard') {
       const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
-      const scope = body.scope === 'season' ? 'season' : 'year';
-      const group = ['staff', 'all'].includes(body.group) ? body.group : 'student';
-      const [rows, season] = await Promise.all([leaderboard(me, admin, board, scope, group), getSeason()]);
-      return res.json({ leaderboard: rows, board, scope, group, season });
+      const group = ['staff', 'student'].includes(body.group) ? body.group : 'all';
+      const terms = await getTerms();
+      const scope = terms.some((t) => t.id === body.scope) ? body.scope : 'all';
+      const rows = await leaderboard(me, admin, board, scope, group, terms);
+      return res.json({ leaderboard: rows, board, scope, group, terms, current: currentTerm(terms)?.id || '' });
     }
 
     // ----- admin only (enforced here on the server) -----
@@ -648,9 +662,9 @@ export default async function handler(req, res) {
 
     // ----- profile (every student and staff member) -----
     if (action === 'profile') {
-      const [photo, prog, daysRaw, season] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getSeason()]);
+      const [photo, prog, daysRaw, terms] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getTerms()]);
       const progress = {}; for (const [k, v] of Object.entries(prog)) { try { progress[k] = JSON.parse(v); } catch {} }
-      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, season) });
+      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, terms) });
     }
     if (action === 'updateProfile') {
       const name = str(body.name, 60);
@@ -904,17 +918,18 @@ export default async function handler(req, res) {
       await pipeline(cmds);
       return res.json({ done: offset + CH >= emails.length, next: offset + CH, total: emails.length });
     }
-    // Leaderboard with e-mail + cohort, for CSV/Excel export (both boards, season and year)
+    // Leaderboard with e-mail + cohort, for CSV/Excel export (all-time and every term)
     if (action === 'exportLeaderboard') {
       if (!admin) return fail(403, 'Admins only.');
-      const [scoresRaw, usersRaw, season] = await Promise.all([hgetall('scores'), hgetall('users'), getSeason()]);
+      const [scoresRaw, usersRaw, terms] = await Promise.all([hgetall('scores'), hgetall('users'), getTerms()]);
       const cohortOf = {}; Object.values(usersRaw).forEach((u) => { const x = JSON.parse(u); cohortOf[x.email] = x.cohort || ''; });
-      const today = localDay(), year = today.slice(0, 4), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0 };
-      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch).map((x) => {
-        const se = x.ch.seasonKey === season.start ? x.ch.season : zero, ye = x.ch.yearKey === year ? x.ch.year : zero;
-        return { name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '', season: se, year: ye, level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds };
-      }).filter((x) => x.season.reader + x.season.researcher + x.season.allr + x.year.reader + x.year.researcher + x.year.allr > 0);
-      return res.json({ season, year, rows });
+      const today = localDay(), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0 };
+      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch && x.ch.all.days > 0).map((x) => ({
+        name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '',
+        all: x.ch.all, terms: terms.map((t) => termOf(x.ch, terms, t.id) || zero),
+        level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds,
+      }));
+      return res.json({ terms, rows });
     }
 
     // ----- a book uploaded from the portal into Google Drive -----

@@ -105,14 +105,14 @@ export default function AdminAnalytics({ api, books, flash }) {
   };
   const exportBoard = async () => {
     try {
-      const { rows, season, year } = await api('exportLeaderboard');
+      const { rows, terms } = await api('exportLeaderboard');
       const tot = (x) => x.reader + x.researcher + x.allr;
-      const ranked = rows.slice().sort((a, b) => tot(b.year) - tot(a.year) || a.name.localeCompare(b.name));
+      const ranked = rows.slice().sort((a, b) => tot(b.all) - tot(a.all) || a.name.localeCompare(b.name));
       downloadCsv(`leaderboard-${dateStamp()}.csv`,
-        ['Year rank', 'Name', 'Email', 'Type', 'Cohort', `Season (${season.name}) Reader pts`, 'Season Researcher pts', 'Season All-Rounder pts', 'Season total', 'Season valid days',
-          `Year ${year} Reader pts`, 'Year Researcher pts', 'Year All-Rounder pts', 'Year total', 'Total valid days', 'Level', 'Current streak', 'Hours read'],
-        ranked.map((r, i) => [tot(r.year) > 0 ? i + 1 : '', r.name, r.email, r.type || 'student', r.cohort, r.season.reader, r.season.researcher, r.season.allr, tot(r.season), r.season.days,
-          r.year.reader, r.year.researcher, r.year.allr, tot(r.year), r.totalDays, r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
+        ['All-time rank', 'Name', 'Email', 'Type', 'Cohort', 'All-time Reader pts', 'All-time Researcher pts', 'All-time All-Rounder pts', 'All-time total', 'Total valid days',
+          ...terms.flatMap((t) => [`${t.name} total`, `${t.name} valid days`]), 'Level', 'Current streak', 'Hours read'],
+        ranked.map((r, i) => [i + 1, r.name, r.email, r.type || 'student', r.cohort, r.all.reader, r.all.researcher, r.all.allr, tot(r.all), r.totalDays,
+          ...r.terms.flatMap((x) => [tot(x), x.days]), r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
     } catch (e) { flash?.(e.message); }
   };
   const exportStudents = async () => {

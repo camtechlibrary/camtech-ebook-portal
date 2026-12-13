@@ -33,7 +33,7 @@ const ADMIN_TABS = ['admin', 'analytics', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
 // Magazines: a top-level folder called "Magazine" (its sub-folders = one per magazine), or any folder whose name looks like a magazine
-const isMagazineName = (n) => /magazine|scientific american|science american|technology review/i.test(n);   // folder inside the library folder: one sub-folder per professor
+const isMagazineName = (n) => /magazine|scientific american|science american|technology review/i.test(n);
 const cleanDriveTitle = (rawFileName) => {
   let base = String(rawFileName || '').replace(/\.(pdf|epub)$/i, '').trim();
   const original = base.replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -154,7 +154,6 @@ export default function App() {
   const [views, setViews] = useState({});
   const [progress, setProgress] = useState({});   // MY progress only
   const [challenge, setChallenge] = useState(null);         // today's Reading Challenge state
-  const [season, setSeason] = useState(null);
   const [qaOpen, setQaOpen] = useState(false);
   const [theme, setTheme] = useState(() => (localStorage.getItem('camtech_theme') === 'light' ? 'light' : 'dark'));
   const [covers, setCovers] = useState({});            // server-generated covers
@@ -273,7 +272,7 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setSeason(d.season); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
     setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
@@ -962,7 +961,7 @@ export default function App() {
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} defaultOpen />}
-            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} season={season} flash={flash} />
+            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} />
           </div>
         )}
 
