@@ -7,7 +7,8 @@
  Any PDF or EPUB left loose in the main folder or in "STEM Resources" is moved
  into "STEM Resources / <category>", chosen from its file name with the same rules the portal uses.
  Files already inside a category, advisor or magazine folder are never touched.
- Run as camtech.library (only the owner can move the files).
+ Run as camtech.library: open this project while signed in as camtech.library@camtech.edu.kh.
+ If the log says "Access denied", the script ran as another account (only the owner can move files).
  Setup: run startAutoSort once. To stop: run stopAutoSort.
 */
 const SORT_ROOT_ID = '15UQ5uulCe7lyz3xQiyZp_5fqHgD59Fa1';
@@ -15,7 +16,7 @@ const SORT_STEM_NAME = 'STEM Resources';
 const SORT_MAX_MS = 4 * 60 * 1000;
 
 const SORT_RULES = [
-  ['Khmer', /[\u1780-\u17ff]|\b(khmer|cambodia\w*|angkor|phnom penh)\b/],
+  ['Khmer', /[\u1780-\u17ff]|\b(khmer|cambodia\w*|kampuchea|angkor\w*|phnom penh|siem reap|battambang|tonle sap|mekong|funan|chenla|khmer rouge|pol pot|norodom|sihanouk|jayavarman)\b/],
   ['Robotic Engineering', /\b(robot\w*|mechatronic\w*|humanoid\w*|manipulator\w*|ros2?|drones?|uavs?|quadcopter\w*|self driving|autonomous (vehicle|vehicles|system|systems|robot\w*|driving|navigation|car|cars)|kinematic\w*|exoskeleton\w*|legged|quadruped\w*|motion planning|slam|servo\w*)\b/],
   ['Cybersecurity', /\b(cyber\w*|(?<!(food|energy|social|water|job|national|health) )security|secure|cryptograph\w*|cryptology|encryption|hack\w*|penetration test\w*|pentest\w*|malware|ransomware|forensic\w*|intrusion|firewall\w*|phishing|vulnerabilit\w*|exploit\w*|owasp|kali|blockchain|zero trust|threat (intelligence|modeling|hunting))\b/],
   ['Business Intelligence', /\b(business intelligence|business analytics|power bi|tableau|data warehous\w*|olap|dashboard\w*|decision support|spreadsheet\w*|excel)\b/],
@@ -23,7 +24,7 @@ const SORT_RULES = [
   ['Software Engineering', /\b(software|programming|programmer\w*|coding|code|java|javascript|typescript|python|golang|rust|kotlin|swift|php|ruby|html5?|css3?|react|angular|vue|node ?js|django|flask|spring boot|web (development|design|applications?|apps?|programming)|front ?end|back ?end|full ?stack|mobile (app\w*|development)|android|ios|devops|docker|kubernetes|git|github|agile|scrum|algorithm\w*|data structures?|databases?|sql|mysql|postgres\w*|mongodb|nosql|operating systems?|linux|unix|computer science|computing|cloud|microservice\w*|design patterns?|object oriented|compilers?|unit testing|software testing|apis?|game development|unity|clean code|refactoring|computer networks?|networking|computer architecture|computer organi[sz]ation|computer systems?)\b|(^| )c(\+\+|#)( |$)/],
   ['Business Intelligence', /\b(business\w*|management|managers?|marketing|finance|financial|accounting|economics?|economy|entrepreneur\w*|start ?ups?|leadership|strateg\w*|project management|supply chain|logistic\w*|invest\w*|banking|sales|negotiat\w*|human resources?|e ?commerce|analytics|trading|stock market)\b/],
   ['Architecture', /\b(architectur\w*|urban (planning|design)|landscape|interior design|building design|buildings?|construction|housing|revit|sketchup|autocad|green building|sustainable design)\b/],
-  ['Engineering', /\b(engineering|engineers?|electrical|electronic\w*|circuits?|mechanical|civil|structural|control systems?|control theory|signal processing|signals?|electric\w*|telecommunication\w*|5g|wireless|antenna\w*|embedded|microcontroller\w*|arduino|raspberry pi|iot|internet of things|sensors?|power systems?|renewable|energy|solar|thermodynamic\w*|fluid\w*|materials|manufacturing|automation|plc|vlsi|semiconductor\w*|matlab|simulink)\b/],   // pure maths and science (Dewey 500) go to General Education
+  ['Engineering', /\b(engineering|engineers?|electrical|electronic\w*|circuits?|mechanical|civil|structural|control systems?|control theory|signal processing|signals?|electric\w*|telecommunication\w*|5g|wireless|antenna\w*|embedded|microcontroller\w*|arduino|raspberry pi|iot|internet of things|sensors?|power systems?|renewable|energy|solar|thermodynamic\w*|fluid\w*|materials|manufacturing|automation|plc|vlsi|semiconductor\w*|matlab|simulink|for engineers|engineering mathematics|linear algebra|discrete math\w*|numerical (methods|analysis)|calculus|differential equations?|probability|statistics|statistical|technical writing|problem solving|engineering design|physics for)\b/],   // shared skills for every tech major; everything else goes to General Education
 ];
 const SORT_FALLBACK = 'General Education';
 
