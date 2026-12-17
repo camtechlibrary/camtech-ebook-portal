@@ -22,7 +22,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper
 } from 'lucide-react';
 
 // ==========================================
@@ -313,6 +313,11 @@ export default function App() {
     return [...listed, ...[...found].filter((n) => !listed.includes(n)).sort((a, b) => a.localeCompare(b))];
   }, [books, advConfig]);
   const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone === 'stem').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length, magazine: books.filter((b) => b.zone === 'magazine').length }), [books]);
+  const trending = useMemo(() => {
+    const tot = {};
+    for (const b of books) if (b.category && b.category !== 'Uncategorized') tot[b.category] = (tot[b.category] || 0) + (views[b.id] || 0) + 0.001;
+    return Object.entries(tot).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
+  }, [books, views]);
   const magazines = useMemo(() => [...new Set(books.filter((b) => b.zone === 'magazine').map((b) => b.magazine))].sort((a, b) => a.localeCompare(b)), [books]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
@@ -902,30 +907,54 @@ export default function App() {
         {/* ================= CATALOG ================= */}
         {activeTab === 'catalog' && (
           <div className="space-y-8">
-            <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 shadow-2xl">
+            <div>
+            <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 pb-20 sm:pb-24 shadow-2xl">
               <div className="hero-art" aria-hidden="true" />
-              <div className="max-w-3xl space-y-4 relative">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold"><Sparkles className="w-3.5 h-3.5 text-amber-400" /> Connected to Google Drive Repository</div>
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight font-serif">CamTech Digital Library & Textbook Hub
-          {titleSyncStatus && (
-            <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono">
-              Resolving number-only titles: {titleSyncStatus.done}/{titleSyncStatus.total} ({titleSyncStatus.fixed} fixed)
-            </div>
-          )}</h1>
-                <p className="text-slate-300 text-sm sm:text-base">Read a little every day, pass the quick check, and climb the leaderboards.</p>
-                <ThemeBanners />
-                <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
-                  <div className="relative w-full">
-                    <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search books by title or keyword..."
-                      className="w-full pl-12 pr-10 py-3.5 bg-slate-900/90 border border-slate-700/80 rounded-2xl text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm" />
-                    {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>}
+              <div className="hero-photo" aria-hidden="true" />
+              <div className="max-w-2xl space-y-4 relative">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold"><BookOpen className="w-3.5 h-3.5" /> CamTech Library</div>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-100 tracking-tight font-serif leading-tight">CamTech Digital Library & Textbook Hub</h1>
+                {titleSyncStatus && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono">
+                    Resolving number-only titles: {titleSyncStatus.done}/{titleSyncStatus.total} ({titleSyncStatus.fixed} fixed)
                   </div>
-                  <select value={collection} onChange={(e) => setCollection(e.target.value)} className="px-4 py-3.5 bg-slate-900 border border-slate-700 rounded-2xl text-slate-300 text-sm w-full sm:w-auto font-semibold">
-                    <option value="all">All Books ({collCounts.all.toLocaleString()})</option><option value="stem">STEM Resources ({collCounts.stem.toLocaleString()})</option><option value="advisor">CamTech Advisor ({collCounts.advisor.toLocaleString()})</option><option value="magazine">Magazines ({collCounts.magazine.toLocaleString()})</option>
+                )}
+                <p className="text-slate-300 text-sm sm:text-lg">Read a little every day, pass the quick check, and climb the leaderboards.</p>
+                <ThemeBanners />
+                <form onSubmit={(e) => { e.preventDefault(); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+                  className="hero-search flex items-center bg-slate-900 border border-slate-700 rounded-2xl shadow-lg p-1.5 gap-1">
+                  <Search className="w-5 h-5 ml-3 text-slate-400 shrink-0" />
+                  <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search for books, e-resources..."
+                    className="flex-1 min-w-0 px-2 py-2.5 bg-transparent text-slate-100 placeholder-slate-400 focus:outline-none text-sm" />
+                  {searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>}
+                  <select value={collection} onChange={(e) => setCollection(e.target.value)} aria-label="Collection" className="bg-transparent border-l border-slate-700 pl-3 pr-1 py-2 text-slate-300 text-xs sm:text-sm font-semibold focus:outline-none max-w-[38%]">
+                    <option value="all">All Categories</option><option value="stem">STEM Resources</option><option value="advisor">CamTech Advisor</option><option value="magazine">Magazines</option>
                   </select>
-                </div>
+                  <button type="submit" aria-label="Search" className="shrink-0 px-4 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white"><Search className="w-5 h-5" /></button>
+                </form>
+                {trending.length > 0 && (
+                  <div className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                    <span className="font-bold text-blue-400">Trending:</span>
+                    {trending.map((c, i) => <span key={c} className="flex items-center gap-1.5">{i > 0 && <span className="text-slate-500">•</span>}<button onClick={() => { setCollection('all'); setSelectedCategory(c); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} className="hover:text-amber-400 hover:underline">{c}</button></span>)}
+                  </div>
+                )}
               </div>
+            </div>
+            <div className="relative -mt-12 sm:-mt-14 px-3 sm:px-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {[
+                ['all', 'Total books', collCounts.all, BookOpen, 'bg-blue-600'],
+                ['stem', 'STEM resources', collCounts.stem, Sparkles, 'bg-violet-500'],
+                ['magazine', 'Magazines', collCounts.magazine, Newspaper, 'bg-emerald-500'],
+                ['advisor', 'CamTech Advisor', collCounts.advisor, GraduationCap, 'bg-orange-500'],
+                [null, 'Categories', allCats.length, Grid, 'bg-teal-500'],
+              ].map(([key, label, n, Icon, tone]) => (
+                <button key={label} onClick={() => { if (key) { setCollection(key); setSelectedCategory('All'); } chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
+                  className={`stat-card ${key === null ? 'hidden lg:flex' : 'flex'} items-center gap-3 p-3 sm:p-4 rounded-2xl bg-slate-900 border text-left shadow-xl transition hover:-translate-y-0.5 ${key && collection === key ? 'border-amber-500' : 'border-slate-800'}`}>
+                  <span className={`stat-icon ${tone} w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white shrink-0`}><Icon className="w-5 h-5" /></span>
+                  <span className="min-w-0"><span className="block text-lg sm:text-2xl font-extrabold text-slate-100 leading-none">{n.toLocaleString()}{key === 'all' && catalogLoading ? '+' : ''}</span><span className="block mt-1 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-400 truncate">{label}</span></span>
+                </button>
+              ))}
+            </div>
             </div>
 
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}

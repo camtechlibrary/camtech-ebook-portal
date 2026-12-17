@@ -142,6 +142,16 @@
       /* theme-only pieces are hidden unless their theme is on */
       .theme-only { display: none; }
       :root.engineer .theme-engineer, :root.khmer .theme-khmer { display: flex; }
+      /* Campus photo on the right of the home hero (light and dark themes) */
+      .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; pointer-events: none;
+        background: url('/hero-campus.jpg') right center / cover no-repeat;
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%); mask-image: linear-gradient(to right, transparent 0%, #000 45%);
+        filter: brightness(.55) saturate(.9) hue-rotate(10deg); }
+      :root.light .hero-photo { filter: none; }
+      :root.light .hero-bg { background: linear-gradient(100deg, #eaf3ff 0%, #dbeafe 45%, #bfdbfe 100%) !important; }
+      :root.engineer .hero-photo, :root.khmer .hero-photo, :root.architecture .hero-photo { display: none; }
+      .hero-search select option { color: #0f172a; }
+      @media (max-width: 767px) { .hero-photo { width: 100%; opacity: .35; } :root.light .hero-photo { opacity: .45; } }
       .hero-bg { background: linear-gradient(to right, rgb(var(--hero-a)), rgb(var(--s900)), rgb(var(--hero-b))); }
       /* Logo: full colour on light themes, one colour (--logo-ink) on dark themes; no white box */
       :root { --logo-ink: 241 245 249; }
