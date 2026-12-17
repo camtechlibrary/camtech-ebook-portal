@@ -144,9 +144,9 @@
       :root.engineer .theme-engineer, :root.khmer .theme-khmer { display: flex; }
       /* Campus photo on the right of the home hero (light and dark themes) */
       .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; pointer-events: none;
-        background: url('/hero-campus.jpg') right center / cover no-repeat;
+        background: url('/hero-campus.jpg') right bottom / cover no-repeat;
         -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 45%); mask-image: linear-gradient(to right, transparent 0%, #000 45%);
-        filter: brightness(.55) saturate(.9) hue-rotate(10deg); }
+        filter: brightness(.6) saturate(.95); }
       :root.light .hero-photo { filter: none; }
       :root.light .hero-bg { background: linear-gradient(100deg, #eaf3ff 0%, #dbeafe 45%, #bfdbfe 100%) !important; }
       :root.engineer .hero-photo, :root.khmer .hero-photo, :root.architecture .hero-photo { display: none; }
