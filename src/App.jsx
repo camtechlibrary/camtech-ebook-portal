@@ -397,7 +397,7 @@ export default function App() {
       return out;
     };
     try {
-      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', mag: '', depth: 0, path: '' }];
+      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', mag: '', depth: 0, path: '', stemRoot: false, cat: '' }];
       let active = 0, fatal = null;
       await new Promise((resolve) => {
         const pump = () => {
@@ -408,14 +408,17 @@ export default function App() {
               for (const f of files) {
                 if (f.mimeType === 'application/vnd.google-apps.folder') {
                   if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
-                  let zone = cur.zone, prof = cur.prof, mag = cur.mag;
+                  let zone = cur.zone, prof = cur.prof, mag = cur.mag, stemRoot = false, cat = cur.cat;
                   const fname = f.name.trim();
+                  // "STEM Resources / <Category> / book.pdf": the folder name is the book's category
+                  if (cur.depth === 0 && /^stem( resources)?$/i.test(fname)) stemRoot = true;
+                  else if (cur.stemRoot) cat = fname;
                   if (cur.depth === 0 && fname.toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
                   else if (cur.depth === 0 && /^magazines?$/i.test(fname)) { zone = 'magazine'; prof = ''; mag = ''; }
                   else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
                   else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
                   else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
-                  queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}` }); continue;
+                  queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}`, stemRoot, cat }); continue;
                 }
                 if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
                 const n = f.name.toLowerCase();
@@ -424,7 +427,7 @@ export default function App() {
                 if (!isPdf && !isEpub) skipped.push({ id: f.id, title: f.name, reason: `Unsupported file type (${(n.match(/\.([a-z0-9]{1,5})$/) || [])[1] || f.mimeType})` });
                 else if (f.size === '0') skipped.push({ id: f.id, title: f.name, reason: 'Empty file (0 bytes)' });
                 if (!isPdf && !isEpub) continue;                          // only PDF and EPUB books can be read on the site
-                const category = guessCategory(f.name, cur.path);   // file name first, then the folder it is in
+                const category = cur.cat || guessCategory(f.name, cur.path);   // category folder first, else guessed from the file name
                 all.push({
                   id: f.id, driveFileId: f.id,
                   title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
