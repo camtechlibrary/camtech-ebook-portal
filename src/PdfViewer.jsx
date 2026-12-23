@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { openPdf } from './pdfjs.js';
+import { loadBook } from './bookCache.js';
 import { Plus, Minus, RefreshCw } from 'lucide-react';
 
 
@@ -15,6 +16,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
   const [current, setCurrent] = useState(startPage);
   const [jump, setJump] = useState(String(startPage));
   const [loading, setLoading] = useState(true);
+  const [dl, setDl] = useState(null);   // { loaded, total } bytes while downloading
 
   const currentRef = useRef(startPage);
   const savedRef = useRef(0);
@@ -36,9 +38,14 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
   // ---- load document ----
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    const task = openPdf({ url, rangeChunkSize: 1 << 20, disableAutoFetch: true });
-    task.promise.then(async (pdf) => {
+    setLoading(true); setDl(null);
+    let task = null;
+    loadBook(url, (loaded, total) => { if (!cancelled) setDl({ loaded, total }); }).then((data) => {
+      if (cancelled) return null;
+      task = openPdf({ data });
+      return task.promise;
+    }).then(async (pdf) => {
+      if (!pdf) return;
       if (cancelled) { pdf.destroy(); return; }
       pdfRef.current = pdf;
       const p1 = await pdf.getPage(1);
@@ -48,7 +55,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
       setNumPages(pdf.numPages);
       setLoading(false);
     }).catch((e) => { if (!cancelled) cb.current.onError?.(e); });
-    return () => { cancelled = true; try { task.destroy(); } catch {} pdfRef.current = null; };
+    return () => { cancelled = true; try { task?.destroy(); } catch {} pdfRef.current = null; };
   }, [url]);
 
   // ---- width of the reading area ----
@@ -161,7 +168,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
         <button onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.15).toFixed(2)))} className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700"><Plus className="w-4 h-4" /></button>
       </div>
       <div ref={wrapRef} onScroll={onScroll} className="flex-1 overflow-y-auto overflow-x-auto relative py-3">
-        {loading && <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Opening book...</div>}
+        {loading && <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> {dl && dl.loaded ? `Downloading book… ${(dl.loaded / 1048576).toFixed(1)}${dl.total ? ` / ${(dl.total / 1048576).toFixed(1)} MB (${Math.round((dl.loaded / dl.total) * 100)}%)` : ' MB'}` : 'Opening book...'}</div>}
         {numPages > 0 && scale > 0 && Array.from({ length: numPages }, (_, i) => (
           <div key={i} data-page={i + 1} ref={(el) => (pagesRef.current[i] = el)}
             className="mx-auto mb-3 bg-white shadow-lg relative" style={{ width: base.w * scale, height: base.h * scale }} />
