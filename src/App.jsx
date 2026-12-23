@@ -488,13 +488,12 @@ export default function App() {
     }
   }, []);
 
-  const autoTitleRanRef = useRef(false);
+  const titleTriedRef = useRef(new Set());   // books already tried, so a refresh does not retry them
   const [titleSyncStatus, setTitleSyncStatus] = useState(null);
   useEffect(() => {
-    if (!isAdmin || !DRIVE_KEY || !books.length || autoTitleRanRef.current) return;
-    const todo = books.filter((b) => isCodeOnlyTitle(b.title));
+    if (!isAdmin || !DRIVE_KEY || !books.length) return;
+    const todo = books.filter((b) => isCodeOnlyTitle(b.title) && !titleTriedRef.current.has(b.id));
     if (!todo.length) return;
-    autoTitleRanRef.current = true;
     let cancelled = false;
     setTitleSyncStatus({ done: 0, total: todo.length, fixed: 0 });
     (async () => {
@@ -512,7 +511,9 @@ export default function App() {
         while (!cancelled) {
           const b = todo[idx++];
           if (!b) break;
-          const realTitle = await resolveCoverTitle(b, DRIVE_KEY).catch(() => null);
+          if (titleTriedRef.current.has(b.id)) continue;
+          titleTriedRef.current.add(b.id);
+          const realTitle = await Promise.race([resolveCoverTitle(b, DRIVE_KEY), new Promise((r) => setTimeout(() => r(null), 20000))]).catch(() => null);   // give up after 20 s
           if (realTitle && !isCodeOnlyTitle(realTitle)) {
             fixed++;
             batch.push({ bookId: b.id, title: realTitle });
@@ -526,7 +527,7 @@ export default function App() {
       await flush();
       if (!cancelled) setTitleSyncStatus(null);
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; setTitleSyncStatus(null); };
   }, [isAdmin, books]);
 
   const runCoverGen = async () => {
@@ -693,7 +694,7 @@ export default function App() {
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
       return inCollection
         && (!words.length || words.every((w) => t.includes(w) || b.category.toLowerCase().includes(w)))
-        && ((collection !== 'all' && collection !== 'stem') || selectedCategory === 'All' || b.category === selectedCategory)
+        && (collection !== 'stem' || selectedCategory === 'All' || b.category === selectedCategory)
         && (collection !== 'advisor' || professor === 'All' || (b.advisors || []).includes(professor))
         && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
         && (quick === 'all' || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
@@ -935,7 +936,7 @@ export default function App() {
                 {trending.length > 0 && (
                   <div className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <span className="font-bold text-blue-400">Trending:</span>
-                    {trending.map((c, i) => <span key={c} className="flex items-center gap-1.5">{i > 0 && <span className="text-slate-500">•</span>}<button onClick={() => { setCollection('all'); setSelectedCategory(c); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} className="hover:text-amber-400 hover:underline">{c}</button></span>)}
+                    {trending.map((c, i) => <span key={c} className="flex items-center gap-1.5">{i > 0 && <span className="text-slate-500">•</span>}<button onClick={() => { setCollection('stem'); setSelectedCategory(c); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} className="hover:text-amber-400 hover:underline">{c}</button></span>)}
                   </div>
                 )}
               </div>
@@ -965,7 +966,7 @@ export default function App() {
                 <div ref={chipRef} className="chip-scroll flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
-                {(collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : ['All', ...allCats]).map((cat) => {
+                {(collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : collection === 'stem' ? ['All', ...allCats] : ['All']).map((cat) => {
                   const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat;
                   return (
                     <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : setSelectedCategory(cat))}
@@ -973,7 +974,7 @@ export default function App() {
                   );
                 })}
                 {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
-                {isAdmin && (collection === 'all' || collection === 'stem') && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
+                {isAdmin && collection === 'stem' && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
                 </div>
                 <button onClick={() => scrollChips(1)} aria-label="Scroll right" className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/50 transition"><ChevronRight className="w-4 h-4" /></button>
               </div>
