@@ -218,7 +218,6 @@ export default function App() {
   const [formEmail, setFormEmail] = useState('');
   const [formPassword, setFormPassword] = useState('');
   const [formConfirmPw, setFormConfirmPw] = useState('');
-  const [formAdminCode, setFormAdminCode] = useState('');
   const [formType, setFormType] = useState('student');        // student | staff
   const [formDept, setFormDept] = useState('');
   const [gCred, setGCred] = useState('');                     // Google ID token that proves the email (register)
@@ -571,7 +570,7 @@ export default function App() {
     localStorage.setItem('camtech_token', d.token);
     await loadInit();
     flash(msg);
-    setFormPassword(''); setFormConfirmPw(''); setFormAdminCode(''); setGCred('');
+    setFormPassword(''); setFormConfirmPw(''); setGCred('');
   };
   const submitAuth = async (e) => {
     e.preventDefault(); setAuthError('');
@@ -586,7 +585,7 @@ export default function App() {
     setAuthBusy(true);
     try {
       if (authTab === 'login') await signedIn(await api('login', { email: formEmail.toLowerCase().trim(), password: formPassword }), 'Welcome back!');
-      else await signedIn(await api('register', { credential: gCred, name: formName, password: formPassword, type: formType, cohort: formCohort, department: formDept, adminCode: formAdminCode }), 'Account created. Welcome!');
+      else await signedIn(await api('register', { credential: gCred, name: formName, password: formPassword, type: formType, cohort: formCohort, department: formDept }), 'Account created. Welcome!');
     } catch (err) {
       setAuthError(err.message);
       if (authTab === 'register' && err.status === 401) setGCred('');      // Google token expired or refused: ask again
@@ -751,7 +750,6 @@ export default function App() {
   // ==========================================
   if (booting) return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400 text-sm"><RefreshCw className="w-4 h-4 animate-spin mr-2 text-amber-400" /> Loading...</div>;
   if (!user) {
-    const needsCode = authTab === 'register' && ADMIN_EMAILS.includes(gInfo.email);
     const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4 pt-20 sm:pt-4 relative">
@@ -812,7 +810,6 @@ export default function App() {
                 : <input className={inputCls} placeholder="Department or office (optional, e.g. Library)" value={formDept} onChange={(e) => setFormDept(e.target.value)} />}
               <input className={inputCls} type="password" required autoComplete="new-password" placeholder={`Choose a password (${MIN_PASSWORD}+ characters)`} value={formPassword} onChange={(e) => setFormPassword(e.target.value)} />
               <input className={inputCls} type="password" required autoComplete="new-password" placeholder="Confirm password" value={formConfirmPw} onChange={(e) => setFormConfirmPw(e.target.value)} />
-              {needsCode && <input className={inputCls} type="password" required placeholder="Admin setup code" value={formAdminCode} onChange={(e) => setFormAdminCode(e.target.value)} />}
               {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
               <button disabled={authBusy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm transition">{authBusy ? 'Please wait...' : 'Create Account'}</button>
             </form>

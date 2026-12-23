@@ -1,6 +1,6 @@
 // api/portal.mjs  -- Vercel serverless function (project ROOT, next to package.json)
 // Storage: Upstash Redis (Vercel -> Storage -> Upstash for Redis)
-// Env vars: AUTH_SECRET, ADMIN_SETUP_CODE (+ Redis vars added automatically by Vercel)
+// Env vars: AUTH_SECRET (+ Redis vars added automatically by Vercel)
 import crypto from 'node:crypto';
 
 // ---------- Rules (change here) ----------
@@ -339,8 +339,6 @@ export default async function handler(req, res) {
       const pw = String(body.password || '');
       const type = TYPES.includes(body.type) ? body.type : 'student';
       if (pw.length < MIN_PASSWORD) return fail(400, `Password must be at least ${MIN_PASSWORD} characters.`);
-      if (isAdminEmail(email) && (!process.env.ADMIN_SETUP_CODE || body.adminCode !== process.env.ADMIN_SETUP_CODE))
-        return fail(403, 'This is an admin email. Enter the correct admin setup code.');
       if (await redis('HGET', 'users', email)) return fail(409, 'Account already exists. Please sign in (you can use "Sign in with Google").');
       const salt = crypto.randomBytes(16).toString('hex');
       const user = {

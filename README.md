@@ -11,7 +11,6 @@ The CamTech library e-book site for students and staff: https://camtech-ebook-po
 | Name | What it is |
 |---|---|
 | `AUTH_SECRET` | Long random text used to sign login tokens. |
-| `ADMIN_SETUP_CODE` | Code an admin email must enter once when registering. |
 | `ADMIN_EMAILS` | Optional. Admin emails, comma-separated. If not set, the list at the top of `api/portal.mjs` is used. |
 | `VITE_GDRIVE_API_KEY` | Google API key that reads the Drive library folder. It is public (it is in the site's JavaScript), so restrict it (see below). |
 | `VITE_GDRIVE_FOLDER_ID` | The Drive library folder. |
