@@ -22,7 +22,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare
 } from 'lucide-react';
 
 // ==========================================
@@ -227,6 +227,11 @@ export default function App() {
 
   // ---------- server data ----------
   const [views, setViews] = useState({});
+  const [weekViews, setWeekViews] = useState({});
+  const [picking, setPicking] = useState(false);         // admin: selecting books to move to another category
+  const [picked, setPicked] = useState(() => new Set());
+  const [moveTo, setMoveTo] = useState('');
+  const [moving, setMoving] = useState(false);   // views in the last 7 days, for Trending
   const [progress, setProgress] = useState({});   // MY progress only
   const [challenge, setChallenge] = useState(null);         // today's Reading Challenge state
   const [qaOpen, setQaOpen] = useState(false);
@@ -313,10 +318,12 @@ export default function App() {
   }, [books, advConfig]);
   const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone === 'stem').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length, magazine: books.filter((b) => b.zone === 'magazine').length }), [books]);
   const trending = useMemo(() => {
+    // STEM subjects read most in the last 7 days (falls back to all-time views until there is a week of data)
+    const recent = Object.keys(weekViews).length ? weekViews : views;
     const tot = {};
-    for (const b of books) if (b.category && b.category !== 'Uncategorized') tot[b.category] = (tot[b.category] || 0) + (views[b.id] || 0) + 0.001;
+    for (const b of books) if (b.zone === 'stem' && b.category && recent[b.id]) tot[b.category] = (tot[b.category] || 0) + recent[b.id];
     return Object.entries(tot).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
-  }, [books, views]);
+  }, [books, views, weekViews]);
   const magazines = useMemo(() => [...new Set(books.filter((b) => b.zone === 'magazine').map((b) => b.magazine))].sort((a, b) => a.localeCompare(b)), [books]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
@@ -353,7 +360,7 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
     setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
@@ -957,6 +964,7 @@ export default function App() {
                 </button>
               ))}
             </div>
+            <p className="px-4 sm:px-8 mt-2 text-[11px] text-slate-500">Some CamTech Advisor picks are also STEM books, so the cards add up to more than Total books.</p>
             </div>
 
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
@@ -976,6 +984,7 @@ export default function App() {
                 })}
                 {collection === 'all' && <button onClick={() => setQuick(quick === 'popular' ? 'all' : 'popular')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'popular' ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' : 'bg-slate-900 border border-rose-500/40 text-rose-400 hover:bg-slate-800'}`}><Flame className="w-3.5 h-3.5" /> Most popular</button>}
                 {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
+                {isAdmin && collection === 'stem' && <button onClick={() => { setPicking(!picking); setPicked(new Set()); }} title="Tick books, then move them all to one category" className={`px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed ${picking ? 'bg-amber-500 text-[#020617] border-amber-500' : 'border-amber-500/50 text-amber-400 hover:bg-amber-500/10'}`}><CheckSquare className="w-3.5 h-3.5" /> {picking ? 'Done sorting' : 'Sort books'}</button>}
                 {isAdmin && collection === 'stem' && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
                 </div>
                 <button onClick={() => scrollChips(1)} aria-label="Scroll right" className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/50 transition"><ChevronRight className="w-4 h-4" /></button>
@@ -993,6 +1002,31 @@ export default function App() {
             {firstLoad && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading library...</div>}
             {catalogError && <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center justify-between"><span>Library could not load: {catalogError}</span><button onClick={loadCatalog} className="underline font-bold">Retry</button></div>}
 
+            {picking && isAdmin && collection === 'stem' && (
+              <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-900 border border-amber-500/50 shadow-xl text-sm">
+                <b className="text-amber-400">{picked.size} selected</b>
+                <button onClick={() => setPicked(new Set([...picked, ...filteredBooks.slice(0, visibleCount).map((b) => b.id)]))} className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs">Select all shown ({Math.min(visibleCount, filteredBooks.length)})</button>
+                <button onClick={() => setPicked(new Set())} className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs">Clear</button>
+                <span className="text-slate-400 text-xs ml-auto">Move to</span>
+                <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className="px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 text-xs">
+                  <option value="">Choose category…</option>{allCats.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <button disabled={!picked.size || !moveTo || moving} onClick={async () => {
+                  setMoving(true);
+                  try {
+                    const ids = [...picked]; let all = {};
+                    for (let i = 0; i < ids.length; i += 100) {
+                      const d = await api('bulkSetMeta', { updates: ids.slice(i, i + 100).map((bookId) => ({ bookId, category: moveTo })) });
+                      all = { ...all, ...(d.meta || {}) };
+                    }
+                    setMeta((prev) => ({ ...prev, ...all }));
+                    flash(`Moved ${ids.length} book(s) to ${moveTo}.`); setPicked(new Set());
+                  } catch (e) { flash(e.message); }
+                  setMoving(false);
+                }} className="px-4 py-1.5 rounded-lg bg-amber-500 disabled:opacity-40 text-[#020617] text-xs font-bold">{moving ? 'Moving…' : 'Move'}</button>
+              </div>
+            )}
+
             {!firstLoad && viewMode === 'grid' && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                 {filteredBooks.slice(0, visibleCount).map((book) => {
@@ -1001,6 +1035,9 @@ export default function App() {
                     <div key={book.id} className="group bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
+                        {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}
+                          className={`absolute inset-0 z-10 rounded-xl flex items-end justify-end p-2 ${picked.has(book.id) ? 'ring-4 ring-amber-500 bg-amber-500/20' : 'bg-black/10 hover:bg-black/20'}`}>
+                          <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold ${picked.has(book.id) ? 'bg-amber-500 text-[#020617]' : 'bg-white/90 text-slate-500'}`}>{picked.has(book.id) ? '✓' : ''}</span></button>}
                         <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase backdrop-blur-sm ${book.format === 'PDF' ? 'bg-rose-500/80 text-white' : 'bg-emerald-500/80 text-white'}`}>{book.format}</span>
                         <span className="absolute top-2 right-2 flex items-center gap-1 bg-black/60 backdrop-blur-sm text-white text-[11px] font-mono px-2 py-0.5 rounded-full"><Eye className="w-3 h-3 text-blue-300" />{views[book.id] || 0}</span>
                         {isAdmin && <button onClick={() => setEditBook(book)} title="Edit book details" className="absolute top-9 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-amber-500 hover:text-[#020617] transition"><Pencil className="w-3 h-3" /></button>}

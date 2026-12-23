@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { loadBook } from './bookCache.js';
 import { unzipSync, strFromU8 } from 'fflate';
 import { ChevronLeft, ChevronRight, Plus, Minus, RefreshCw } from 'lucide-react';
 
@@ -126,9 +127,7 @@ export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError
     let cancelled = false;
     setLoading(true);
     (async () => {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`Could not open the book (HTTP ${res.status}).`);
-      const epub = parseEpub(new Uint8Array(await res.arrayBuffer()));
+      const epub = parseEpub(await loadBook(url));   // downloaded once, then kept in this browser
       if (cancelled) return;
       epubRef.current = epub;
       setParts(epub.spine.map((s) => s.label));

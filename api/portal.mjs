@@ -1,6 +1,6 @@
 // api/portal.mjs  -- Vercel serverless function (project ROOT, next to package.json)
 // Storage: Upstash Redis (Vercel -> Storage -> Upstash for Redis)
-// Env vars: AUTH_SECRET (+ Redis vars added automatically by Vercel)
+// Env vars: AUTH_SECRET, optional BOOKCLUB_URL + BOOKCLUB_KEY (Book Club import) and CRON_SECRET (daily import) (+ Redis vars added automatically by Vercel)
 import crypto from 'node:crypto';
 
 // ---------- Rules (change here) ----------
@@ -31,7 +31,7 @@ const CH = {
   LEVELS: [['Bronze', 10], ['Silver', 30], ['Gold', 60], ['Platinum', 100]],   // total valid reading days
   FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
-  BOOK_CLUB_PTS: 30,                 // points for attending one in-person Book Club session (added to Overall only)
+  BOOK_CLUB_PTS: 20,                 // points for attending one in-person Book Club session (added to Overall only)
 };
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -318,8 +318,68 @@ const norm = (t) => t.toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 const grams = (t) => { const s = norm(t), g = new Set(); for (let i = 0; i <= s.length - 4; i++) g.add(s.slice(i, i + 4)); return g; };
 const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n); };
 
+// ---------- Book Club: save a session, and import check-ins from the Book Club site ----------
+async function saveBcSession({ id, date, title, note, attendees, usersRaw, by }) {
+  const old = id ? JSON.parse((await redis('HGET', 'bookclub', id)) || 'null') : null;
+  if (!id) id = 'bc' + crypto.randomBytes(5).toString('hex');
+  const session = { id, date, title, note, attendees, by, at: Date.now() };
+  const removed = (old?.attendees || []).filter((e) => !attendees.includes(e));
+  const cmds = [['HSET', 'bookclub', id, JSON.stringify(session)]];
+  removed.forEach((e) => cmds.push(['HDEL', `bc:${e}`, id]));
+  attendees.forEach((e) => cmds.push(['HSET', `bc:${e}`, id, date]));
+  await pipeline(cmds);
+  await Promise.all([...new Set([...removed, ...attendees])].filter((e) => usersRaw[e]).map((e) => refreshScore(JSON.parse(usersRaw[e]))));
+  return { session, old };
+}
+const personKey = (n) => String(n || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
+async function importBookClub(by) {
+  const url = process.env.BOOKCLUB_URL, key = process.env.BOOKCLUB_KEY;
+  if (!url || !key) return { error: 'Book Club import is not set up: add BOOKCLUB_URL and BOOKCLUB_KEY in Vercel.' };
+  const usersRaw = await hgetall('users');
+  const users = Object.values(usersRaw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+  const byName = new Map();
+  users.forEach((u) => { const k = personKey(u.name); if (k) byName.set(k, byName.has(k) ? null : u.email); });   // null = two people share the name
+  const findEmail = (c) => {
+    const id = String(c.memberId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (id.length >= 5) { const u = users.find((x) => x.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').includes(id)); if (u) return u.email; }
+    const raw = String(c.user || '').trim().toLowerCase();
+    if (/^[^@\s]+@camtech\.edu\.kh$/.test(raw) && usersRaw[raw]) return raw;
+    return byName.get(personKey(c.user)) || null;
+  };
+  const today = localDay();
+  let sessions = 0, matched = 0; const unmatched = [];
+  for (const track of ['student', 'staff']) {
+    let j;
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'list', track, key }), redirect: 'follow' });
+      j = await r.json();
+    } catch { return { error: 'Could not reach the Book Club site. Check BOOKCLUB_URL.' }; }
+    if (!j || j.ok === false) return { error: 'Book Club site said: ' + String(j?.error || 'unknown error').slice(0, 120) };
+    for (const s of j.sessions || []) {
+      if (!DATE_RE.test(String(s.date || '')) || s.date > today) continue;
+      const came = (j.checkins || []).filter((c) => c.session === s.session);
+      if (!came.length) continue;
+      const found = [];
+      came.forEach((c) => { const e = findEmail(c); if (e) found.push(e); else unmatched.push({ name: str(c.user, 80), memberId: str(c.memberId, 30), track, date: s.date }); });
+      const id = 'bc' + crypto.createHash('sha1').update(`${track}:${s.session}`).digest('hex').slice(0, 14);
+      const old = JSON.parse((await redis('HGET', 'bookclub', id)) || 'null');
+      const attendees = [...new Set([...(old?.attendees || []), ...found])];   // keeps anyone an admin added by hand
+      if (old && attendees.length === old.attendees.length) continue;            // nothing new
+      await saveBcSession({ id, date: s.date, title: str(s.title || s.session, 120), note: `Imported from the Book Club site (${track} reading)`, attendees, usersRaw, by });
+      sessions++; matched += attendees.length - (old?.attendees.length || 0);
+    }
+  }
+  await log(by, `Book Club import: ${matched} attendance(s) added in ${sessions} session(s)`, unmatched.length ? `${unmatched.length} not matched` : '');
+  return { sessions, matched, unmatched: unmatched.slice(0, 200) };
+}
+
 // ---------- Handler ----------
 export default async function handler(req, res) {
+  // Daily Book Club import, called by the Vercel cron in vercel.json (Vercel sends "Bearer CRON_SECRET")
+  if (req.method === 'GET' && String(req.query?.cron || '') === 'bookclub') {
+    if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'Not allowed' });
+    try { return res.json(await importBookClub('daily import')); } catch { return res.status(500).json({ error: 'Import failed' }); }
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!REDIS_URL || !REDIS_TOKEN || !SECRET) return res.status(500).json({ error: 'Server not configured (Redis or AUTH_SECRET missing)' });
   const fail = (code, error) => res.status(code).json({ error });
@@ -402,7 +462,10 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(views)) viewsNum[k] = Number(v);
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
       let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
-      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
+      const week = await Promise.all([...Array(7)].map((_, i) => hgetall(`vw:${localDay(Date.now() - i * 86400000)}`).catch(() => ({}))));
+      const weekViews = {};
+      week.forEach((d) => { for (const [k, v] of Object.entries(d || {})) weekViews[k] = (weekViews[k] || 0) + Number(v); });
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
     }
 
     if (action === 'open') {
@@ -411,6 +474,7 @@ export default async function handler(req, res) {
       const views = p.viewDay === localDay()                            // one view per person per book per day
         ? Number(await redis('HGET', 'views', bookId)) || 0
         : await redis('HINCRBY', 'views', bookId, 1);
+      if (p.viewDay !== localDay()) pipeline([['HINCRBY', `vw:${localDay()}`, bookId, 1], ['EXPIRE', `vw:${localDay()}`, 60 * 60 * 24 * 9]]).catch(() => {});   // views per day, for "Trending this week"
       p.viewDay = localDay();
       const firstOpen = (p.opens || 0) === 0;
       p.opens = (p.opens || 0) + 1; p.lastBeat = Date.now(); p.lastRead = new Date().toISOString();
@@ -530,19 +594,16 @@ export default async function handler(req, res) {
       const usersRaw = await hgetall('users');
       const unknown = wanted.filter((e) => !usersRaw[e]);
       const attendees = wanted.filter((e) => usersRaw[e]);
-      let id = /^bc[a-z0-9]{6,20}$/.test(String(body.id || '')) ? String(body.id) : '';
-      const old = id ? JSON.parse((await redis('HGET', 'bookclub', id)) || 'null') : null;
-      if (id && !old) return fail(404, 'Session not found.');
-      if (!id) id = 'bc' + crypto.randomBytes(5).toString('hex');
-      const session = { id, date, title, note, attendees, by: me, at: Date.now() };
-      const removed = (old?.attendees || []).filter((e) => !attendees.includes(e));
-      const cmds = [['HSET', 'bookclub', id, JSON.stringify(session)]];
-      removed.forEach((e) => cmds.push(['HDEL', `bc:${e}`, id]));
-      attendees.forEach((e) => cmds.push(['HSET', `bc:${e}`, id, date]));
-      await pipeline(cmds);
-      await Promise.all([...new Set([...removed, ...attendees])].map((e) => refreshScore(JSON.parse(usersRaw[e]))));
+      const id = /^bc[a-z0-9]{6,20}$/.test(String(body.id || '')) ? String(body.id) : '';
+      if (id && !(await redis('HEXISTS', 'bookclub', id))) return fail(404, 'Session not found.');
+      const { session } = await saveBcSession({ id, date, title, note, attendees, usersRaw, by: me });
       await log(me, `Book Club session saved: ${attendees.length} attended`, `${date} ${title}`);
       return res.json({ session, unknown });
+    }
+    if (action === 'bcImport') {
+      if (!admin) return fail(403, 'Admins only.');
+      const r = await importBookClub(me);
+      return r.error ? fail(400, r.error) : res.json(r);
     }
     if (action === 'bcDelete') {
       if (!admin) return fail(403, 'Admins only.');
@@ -842,11 +903,13 @@ export default async function handler(req, res) {
       const savedMeta = {};
       updates.forEach((u, idx) => {
         const id = str(u.bookId, 100);
-        const title = str(u.title, 200);
-        if (!id || !title) return;
+        const title = str(u.title, 200), category = str(u.category, 40);
+        if (!id || (!title && !category)) return;
         let prev = {};
         try { if (existingRaw[idx]) prev = JSON.parse(existingRaw[idx]); } catch {}
-        const next = { ...prev, title };
+        const next = { ...prev };
+        if (title) next.title = title;
+        if (category) next.category = category;   // bulk "Move to category" from the catalog
         if (str(u.author, 120) && !next.author) next.author = str(u.author, 120);
         savedMeta[id] = next;
         cmds.push(['HSET', 'meta', id, JSON.stringify(next)]);

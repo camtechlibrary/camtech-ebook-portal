@@ -7,13 +7,14 @@ const empty = () => ({ id: '', date: todayLocal(), title: '', note: '', attendee
 
 export default function BookClubAdmin({ api, flash }) {
   const [sessions, setSessions] = useState(null);
-  const [points, setPoints] = useState(30);
+  const [points, setPoints] = useState(20);
   const [people, setPeople] = useState([]);
   const [form, setForm] = useState(empty);
   const [q, setQ] = useState('');
   const [paste, setPaste] = useState('');
   const [busy, setBusy] = useState(false);
   const [unknown, setUnknown] = useState([]);
+  const [imp, setImp] = useState(null);   // result of the last import from the Book Club site
 
   const load = useCallback(async () => {
     const [s, a] = await Promise.all([api('bcSessions'), api('admin')]);
@@ -56,6 +57,33 @@ export default function BookClubAdmin({ api, flash }) {
       <div>
         <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Users className="w-6 h-6 text-amber-400" /> Book Club attendance</h2>
         <p className="text-slate-400 text-sm">Record who came to an in-person Book Club session. Each person gets <b className="text-amber-400">+{points} points</b> on the Overall leaderboard (All time, and the term the session falls in).</p>
+      </div>
+
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-slate-100">Import from the Book Club site</h3>
+            <p className="text-xs text-slate-400">Takes everyone who checked in on camtech-bookclub.vercel.app and gives them the points. Runs by itself every evening; you can also run it now. Nobody gets points twice.</p>
+          </div>
+          <button disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { const d = await api('bcImport'); setImp(d); flash?.(`Imported: ${d.matched} attendance(s) in ${d.sessions} session(s).`); await load(); }
+            catch (e) { flash?.(e.message); }
+            setBusy(false);
+          }} className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-2"><RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} /> Import now</button>
+        </div>
+        {imp && (
+          <div className="text-xs text-slate-300 space-y-1">
+            <div>Last import: <b>{imp.matched}</b> new attendance(s) in <b>{imp.sessions}</b> session(s).</div>
+            {imp.unmatched.length > 0 && (
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-1">
+                <div className="font-semibold text-amber-300">{imp.unmatched.length} check-in(s) did not match a portal account</div>
+                <div className="text-slate-400">They may not have a portal account yet, or their name is spelled differently. Add them by hand below (edit that session), or ask them to use the same name / student ID on both sites.</div>
+                <ul className="max-h-40 overflow-y-auto list-disc pl-5">{imp.unmatched.map((u, i) => <li key={i}>{u.name}{u.memberId ? ` (ID ${u.memberId})` : ''} · {u.track} · {u.date}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
