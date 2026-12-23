@@ -22,7 +22,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame
 } from 'lucide-react';
 
 // ==========================================
@@ -688,7 +688,8 @@ export default function App() {
   const isRequiredForMe = (b) => (b.required || []).includes('ALL') || (!!myCohort && (b.required || []).includes(myCohort));
   const filteredBooks = useMemo(() => {
     const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const rank = (b) => (b.featured ? 2 : 0) + (isRequiredForMe(b) ? 1 : 0);
+    const popular = quick === 'popular' && collection === 'all';   // "Most popular": viewed books only, most views first
+    const rank = (b) => (popular ? 0 : (b.featured ? 2 : 0) + (isRequiredForMe(b) ? 1 : 0));
     return books.filter((b) => {
       const t = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
@@ -697,7 +698,7 @@ export default function App() {
         && (collection !== 'stem' || selectedCategory === 'All' || b.category === selectedCategory)
         && (collection !== 'advisor' || professor === 'All' || (b.advisors || []).includes(professor))
         && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
-        && (quick === 'all' || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
+        && (quick === 'all' || (quick === 'popular' && (collection !== 'all' || (views[b.id] || 0) > 0)) || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
     }).map((b, i) => [b, i])
       // pinned (featured / required) first, then the most viewed books, then A-Z
       .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
@@ -967,12 +968,13 @@ export default function App() {
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
                 {(collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : collection === 'stem' ? ['All', ...allCats] : ['All']).map((cat) => {
-                  const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat;
+                  const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat && !(collection === 'all' && quick === 'popular');
                   return (
-                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : setSelectedCategory(cat))}
+                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : (setSelectedCategory(cat), quick === 'popular' && setQuick('all')))}
                       className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
                   );
                 })}
+                {collection === 'all' && <button onClick={() => setQuick(quick === 'popular' ? 'all' : 'popular')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'popular' ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' : 'bg-slate-900 border border-rose-500/40 text-rose-400 hover:bg-slate-800'}`}><Flame className="w-3.5 h-3.5" /> Most popular</button>}
                 {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
                 {isAdmin && collection === 'stem' && <button onClick={() => setCatModal(true)} title="Add, rename or remove categories" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit categories</button>}
                 </div>
