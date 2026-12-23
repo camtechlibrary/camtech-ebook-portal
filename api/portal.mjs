@@ -462,10 +462,11 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(views)) viewsNum[k] = Number(v);
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
       let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
+      const links = Object.values(await hgetall('maglinks')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
       const week = await Promise.all([...Array(7)].map((_, i) => hgetall(`vw:${localDay(Date.now() - i * 86400000)}`).catch(() => ({}))));
       const weekViews = {};
       week.forEach((d) => { for (const [k, v] of Object.entries(d || {})) weekViews[k] = (weekViews[k] || 0) + Number(v); });
-      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, links, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
     }
 
     if (action === 'open') {
@@ -599,6 +600,31 @@ export default async function handler(req, res) {
       const { session } = await saveBcSession({ id, date, title, note, attendees, usersRaw, by: me });
       await log(me, `Book Club session saved: ${attendees.length} attended`, `${date} ${title}`);
       return res.json({ session, unknown });
+    }
+    // ----- Magazine links: the library adds a link (title + web address); students click to open the source -----
+    if (action === 'linkSave') {
+      if (!admin) return fail(403, 'Admins only.');
+      const title = str(body.title, 160), magazine = str(body.magazine, 60) || 'Magazines', note = str(body.note, 300);
+      let url = str(body.url, 1000);
+      if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+      let u = null; try { u = new URL(url); } catch {}
+      if (!u || !/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) return fail(400, 'Enter a full web address, like https://www.technologyreview.com/...');
+      if (!title) return fail(400, 'Enter a title.');
+      const id = /^ln[a-f0-9]{10}$/.test(String(body.id || '')) ? String(body.id) : 'ln' + crypto.randomBytes(5).toString('hex');
+      const old = JSON.parse((await redis('HGET', 'maglinks', id)) || 'null');
+      const link = { id, title, url: u.href, magazine, note, by: me, at: old?.at || Date.now(), updated: Date.now() };
+      await redis('HSET', 'maglinks', id, JSON.stringify(link));
+      await log(me, old ? 'Magazine link edited' : 'Magazine link added', title);
+      return res.json({ link });
+    }
+    if (action === 'linkDelete') {
+      if (!admin) return fail(403, 'Admins only.');
+      const id = String(body.id || '');
+      const old = JSON.parse((await redis('HGET', 'maglinks', id)) || 'null');
+      if (!old) return fail(404, 'Link not found.');
+      await redis('HDEL', 'maglinks', id);
+      await log(me, 'Magazine link deleted', old.title);
+      return res.json({ ok: true });
     }
     if (action === 'bcImport') {
       if (!admin) return fail(403, 'Admins only.');

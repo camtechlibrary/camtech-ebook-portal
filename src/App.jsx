@@ -22,7 +22,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2
 } from 'lucide-react';
 
 // ==========================================
@@ -228,6 +228,8 @@ export default function App() {
   // ---------- server data ----------
   const [views, setViews] = useState({});
   const [weekViews, setWeekViews] = useState({});
+  const [links, setLinks] = useState([]);              // magazine links added by the library
+  const [linkForm, setLinkForm] = useState(null);      // admin: link being added / edited
   const [picking, setPicking] = useState(false);         // admin: selecting books to move to another category
   const [picked, setPicked] = useState(() => new Set());
   const [moveTo, setMoveTo] = useState('');
@@ -324,7 +326,7 @@ export default function App() {
     for (const b of books) if (b.zone === 'stem' && b.category && recent[b.id]) tot[b.category] = (tot[b.category] || 0) + recent[b.id];
     return Object.entries(tot).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([c]) => c);
   }, [books, views, weekViews]);
-  const magazines = useMemo(() => [...new Set(books.filter((b) => b.zone === 'magazine').map((b) => b.magazine))].sort((a, b) => a.localeCompare(b)), [books]);
+  const magazines = useMemo(() => [...new Set([...books.filter((b) => b.zone === 'magazine').map((b) => b.magazine), ...links.map((l) => l.magazine)])].filter(Boolean).sort((a, b) => a.localeCompare(b)), [books, links]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
   useEffect(() => { if (professor !== 'All' && !professors.includes(professor)) setProfessor('All'); }, [professors, professor]);
@@ -360,7 +362,7 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setLinks(d.links || []); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
     setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
@@ -1026,6 +1028,58 @@ export default function App() {
                 }} className="px-4 py-1.5 rounded-lg bg-amber-500 disabled:opacity-40 text-[#020617] text-xs font-bold">{moving ? 'Moving…' : 'Move'}</button>
               </div>
             )}
+
+            {collection === 'magazine' && !firstLoad && (() => {
+              const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+              const shown = links.filter((l) => (magPick === 'All' || l.magazine === magPick) && words.every((w) => `${l.title} ${l.note} ${l.magazine}`.toLowerCase().includes(w)))
+                .sort((a, b) => b.at - a.at);
+              const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+              const saveLink = async () => {
+                try { const d = await api('linkSave', linkForm); setLinks((ls) => [d.link, ...ls.filter((x) => x.id !== d.link.id)]); setLinkForm(null); flash('Link saved.'); }
+                catch (e) { flash(e.message); }
+              };
+              if (!shown.length && !isAdmin) return null;
+              return (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2"><ExternalLink className="w-4 h-4 text-blue-400" /> Online articles &amp; links <span className="text-slate-500 font-normal">({shown.length})</span></h3>
+                    {isAdmin && !linkForm && <button onClick={() => setLinkForm({ title: '', url: '', magazine: magPick !== 'All' ? magPick : (magazines[0] || ''), note: '' })} className="px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Plus className="w-3.5 h-3.5" /> Add link</button>}
+                  </div>
+                  {linkForm && (
+                    <div className="bg-slate-900 border border-amber-500/40 rounded-2xl p-4 grid sm:grid-cols-2 gap-3 text-sm">
+                      <input value={linkForm.title} maxLength={160} onChange={(e) => setLinkForm({ ...linkForm, title: e.target.value })} placeholder="Title, e.g. The race to build AI chips" className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 sm:col-span-2" />
+                      <input value={linkForm.url} maxLength={1000} onChange={(e) => setLinkForm({ ...linkForm, url: e.target.value })} placeholder="Web address, e.g. https://www.technologyreview.com/..." className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 sm:col-span-2" />
+                      <input list="magNames" value={linkForm.magazine} maxLength={60} onChange={(e) => setLinkForm({ ...linkForm, magazine: e.target.value })} placeholder="Magazine, e.g. MIT Technology Review" className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100" />
+                      <datalist id="magNames">{magazines.map((m) => <option key={m} value={m} />)}</datalist>
+                      <input value={linkForm.note} maxLength={300} onChange={(e) => setLinkForm({ ...linkForm, note: e.target.value })} placeholder="Short note (optional)" className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100" />
+                      <div className="sm:col-span-2 flex gap-2 justify-end">
+                        <button onClick={() => setLinkForm(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold">Cancel</button>
+                        <button onClick={saveLink} className="px-4 py-2 rounded-xl bg-amber-500 text-[#020617] text-xs font-bold">Save link</button>
+                      </div>
+                    </div>
+                  )}
+                  {shown.length > 0 && (
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {shown.map((l) => (
+                        <div key={l.id} className="group relative bg-slate-900 border border-slate-800 hover:border-blue-500/60 rounded-2xl p-4 transition">
+                          <a href={l.url} target="_blank" rel="noopener noreferrer" className="block space-y-1.5">
+                            <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-400 uppercase tracking-wide"><ExternalLink className="w-3.5 h-3.5" /> {l.magazine}</div>
+                            <div className="font-bold text-slate-100 leading-snug group-hover:text-blue-300">{l.title}</div>
+                            {l.note && <div className="text-xs text-slate-400 line-clamp-2">{l.note}</div>}
+                            <div className="text-[11px] text-slate-500">{host(l.url)} · opens in a new tab</div>
+                          </a>
+                          {isAdmin && <div className="absolute top-3 right-3 flex gap-1">
+                            <button onClick={() => setLinkForm({ id: l.id, title: l.title, url: l.url, magazine: l.magazine, note: l.note || '' })} title="Edit link" className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-amber-400"><Pencil className="w-3.5 h-3.5" /></button>
+                            <button onClick={async () => { if (!window.confirm(`Delete the link "${l.title}"?`)) return; try { await api('linkDelete', { id: l.id }); setLinks((ls) => ls.filter((x) => x.id !== l.id)); flash('Link deleted.'); } catch (e) { flash(e.message); } }} title="Delete link" className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {shown.length > 0 && <div className="text-xs font-semibold text-slate-400 pt-2">Magazine files</div>}
+                </div>
+              );
+            })()}
 
             {!firstLoad && viewMode === 'grid' && (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
