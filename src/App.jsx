@@ -13,6 +13,7 @@ import ReadingSession from './ReadingSession.jsx';
 import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
+import Interests from './Interests.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { Motif, motifFor, ThemeBanners } from './coverArt.jsx';
@@ -264,6 +265,7 @@ export default function App() {
   const [catModal, setCatModal] = useState(false);
   const [advConfig, setAdvConfig] = useState({ list: [], alias: {}, hidden: [] });   // advisor buttons (editable by admins)
   const [advModal, setAdvModal] = useState(false);
+  const [subjectsOpen, setSubjectsOpen] = useState(false);    // 'Your subjects' window
   const [quick, setQuick] = useState('all');                  // all | featured | required
   const [formCohort, setFormCohort] = useState('');
   const [cohortEdit, setCohortEdit] = useState('');
@@ -694,11 +696,16 @@ export default function App() {
 
   // ---------- derived ----------
   const myCohort = user?.cohort || '';
+  // the person's subjects, following any category renames
+  const myMajor = user?.major ? resolveCat(user.major) : '';
+  const myInterests = (user?.interests || []).map(resolveCat).filter((c) => c !== myMajor);
+  const mySubjects = [myMajor, ...myInterests].filter((c) => allCats.includes(c));
+  const mySubjectsKey = mySubjects.join('|');
   const isRequiredForMe = (b) => (b.required || []).includes('ALL') || (!!myCohort && (b.required || []).includes(myCohort));
   const filteredBooks = useMemo(() => {
     const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const popular = quick === 'popular' && collection === 'all';   // "Most popular": viewed books only, most views first
-    const rank = (b) => (popular ? 0 : (b.featured ? 2 : 0) + (isRequiredForMe(b) ? 1 : 0));
+    const rank = (b) => (popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
     return books.filter((b) => {
       const t = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
@@ -709,9 +716,9 @@ export default function App() {
         && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
         && (quick === 'all' || (quick === 'popular' && (collection !== 'all' || (views[b.id] || 0) > 0)) || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
     }).map((b, i) => [b, i])
-      // pinned (featured / required) first, then the most viewed books, then A-Z
+      // pinned (featured / required) first, then the person's major, then their interests; inside each: the most viewed books, then A-Z
       .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
-  }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort]);
+  }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort, mySubjectsKey]);
   const featuredCount = books.filter((b) => b.featured).length;
   const requiredCount = books.filter(isRequiredForMe).length;
   useEffect(() => {
@@ -723,7 +730,7 @@ export default function App() {
   const adminStudents = useMemo(() => {
     const q = adminQuery.trim().toLowerCase();
     return (adminData?.students || []).filter((x) => (adminType === 'all' || (x.type || 'student') === adminType)
-      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q)));
+      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q) || (x.major || '').toLowerCase().includes(q)));
   }, [adminData, adminQuery, adminType]);
   const adminCounts = useMemo(() => {
     const list = adminData?.students || [];
@@ -1004,6 +1011,15 @@ export default function App() {
             {firstLoad && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading library...</div>}
             {catalogError && <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-sm flex items-center justify-between"><span>Library could not load: {catalogError}</span><button onClick={loadCatalog} className="underline font-bold">Retry</button></div>}
 
+            {!firstLoad && quick === 'all' && (collection === 'all' || (collection === 'stem' && selectedCategory === 'All')) && (
+              <div className="text-xs text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                {mySubjects.length > 0
+                  ? <span>Showing first: <b className="text-slate-200">{mySubjects.join(', ')}</b></span>
+                  : <span>See books for your subjects first.</span>}
+                <button onClick={() => setSubjectsOpen(true)} className="font-semibold text-amber-400 hover:underline">{mySubjects.length > 0 ? 'Change' : 'Choose subjects'}</button>
+              </div>
+            )}
+
             {picking && isAdmin && collection === 'stem' && (
               <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 p-3 rounded-2xl bg-slate-900 border border-amber-500/50 shadow-xl text-sm">
                 <b className="text-amber-400">{picked.size} selected</b>
@@ -1151,7 +1167,7 @@ export default function App() {
 
         {/* ================= MY PROFILE ================= */}
         {activeTab === 'profile' && (
-          <Profile api={api} user={user} setUser={setUser} photo={photo} setPhoto={setPhoto} books={books} googleClientId={GOOGLE_CLIENT_ID} flash={flash}
+          <Profile api={api} user={user} setUser={setUser} photo={photo} setPhoto={setPhoto} books={books} googleClientId={GOOGLE_CLIENT_ID} flash={flash} subjects={mySubjects} onSubjects={() => setSubjectsOpen(true)}
             onChangePassword={() => { setPwOpen(true); setPwError(''); }} onSignedOutEverywhere={logout} />
         )}
 
@@ -1227,7 +1243,7 @@ export default function App() {
                         <td className="p-3 font-bold text-slate-100"><span className="inline-flex items-center gap-2"><Avatar name={s.name} size={24} />{s.name}{s.hasPhoto && <Camera className="w-3 h-3 text-slate-500" title="Has a profile photo" />}</span></td>
                         <td className="p-3"><TypeBadge role={s.type || 'student'} /></td>
                         <td className="p-3 font-mono text-amber-400"><span className="inline-flex items-center gap-1">{s.email}{s.verified ? <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" title="Email confirmed" /> : <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</span></td>
-                        <td className="p-3 text-slate-300">{(s.type === 'staff' ? s.department : s.cohort) || '—'}</td>
+                        <td className="p-3 text-slate-300">{(s.type === 'staff' ? s.department : s.cohort) || '—'}{s.major && <div className="text-[11px] text-slate-500" title={(s.interests || []).length ? `Also interested in: ${s.interests.join(', ')}` : ''}>{s.major}</div>}</td>
                         <td className="p-3 text-slate-400">{s.lastLogin ? timeAgo(new Date(s.lastLogin).getTime()) : 'Never'}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
                         <td className="p-3 text-right"><button onClick={() => openStudent(s.email)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> View</button></td>
                       </tr>
@@ -1405,6 +1421,9 @@ export default function App() {
         </div>
       )}
 
+      {user && !user.mustChange && !activeBook && allCats.length > 0 && (subjectsOpen || !user.prefsSet) && (
+        <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
+      )}
       {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
       {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}

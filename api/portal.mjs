@@ -73,6 +73,7 @@ const userType = (u) => (isAdminEmail(u.email) ? 'staff' : TYPES.includes(u.type
 const publicUser = (u) => ({
   name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : userType(u), type: userType(u),
   registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '', department: u.department || '', bio: u.bio || '',
+  major: u.major || '', interests: u.interests || [], prefsSet: !!u.prefsAt,
   mode: u.mode || 'auto', verified: !!u.verified, photoV: u.photoV || 0,
   freshGoogle: Date.now() - (u.googleAt || 0) < GOOGLE_PW_WINDOW,      // just signed in with Google: may set a new password without the old one
 });
@@ -748,7 +749,7 @@ export default async function handler(req, res) {
       const [users, scores, logs, views] = await Promise.all([hgetall('users'), hgetall('scores'), redis('LRANGE', 'logs', 0, 49), hgetall('views')]);
       const students = Object.values(users).map((u) => JSON.parse(u)).filter((u) => !isAdminEmail(u.email)).map((u) => {
         const s = scores[u.email] ? JSON.parse(scores[u.email]) : { inProgress: 0, finished: 0, points: 0, seconds: 0 };
-        return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
+        return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', major: u.major || '', interests: u.interests || [], registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
       });
       return res.json({ students, logs: logs.map((l) => JSON.parse(l)), totalViews: Object.values(views).reduce((a, v) => a + Number(v), 0), adminCount: Object.keys(users).filter(isAdminEmail).length });
     }
@@ -845,6 +846,14 @@ export default async function handler(req, res) {
       if (userType(user) === 'student') user.cohort = cleanCohort(body.cohort); else user.department = str(body.department, 80);
       await redis('HSET', 'users', me, JSON.stringify(user));
       await refreshScore(user);
+      return res.json({ user: publicUser(user) });
+    }
+    // Major + interests (category names): only used to show those books first
+    if (action === 'setInterests') {
+      user.major = str(body.major, 40);
+      user.interests = [...new Set((Array.isArray(body.interests) ? body.interests : []).map((x) => str(x, 40)).filter((x) => x && x !== user.major))].slice(0, 30);
+      user.prefsAt = Date.now();
+      await redis('HSET', 'users', me, JSON.stringify(user));
       return res.json({ user: publicUser(user) });
     }
     // Profile photo: the browser crops and shrinks it to a small square JPEG before sending it

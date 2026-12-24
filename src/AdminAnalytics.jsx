@@ -118,8 +118,8 @@ export default function AdminAnalytics({ api, books, flash }) {
   const exportStudents = async () => {
     try {
       const d = await api('admin');
-      downloadCsv(`users-${dateStamp()}.csv`, ['Name', 'Email', 'Type', 'Email confirmed', 'Cohort / department', 'Registered', 'Last login', 'Logins', 'Hours read', 'Books in progress', 'Books finished', 'Points'],
-        d.students.map((s) => [s.name, s.email, s.type || 'student', s.verified ? 'yes' : 'no', (s.type === 'staff' ? s.department : s.cohort) || '', s.registeredAt, s.lastLogin ? s.lastLogin.slice(0, 10) : '', s.loginCount, +(s.seconds / 3600).toFixed(2), s.inProgress, s.finished, s.points]));
+      downloadCsv(`users-${dateStamp()}.csv`, ['Name', 'Email', 'Type', 'Email confirmed', 'Cohort / department', 'Major / field', 'Interests', 'Registered', 'Last login', 'Logins', 'Hours read', 'Books in progress', 'Books finished', 'Points'],
+        d.students.map((s) => [s.name, s.email, s.type || 'student', s.verified ? 'yes' : 'no', (s.type === 'staff' ? s.department : s.cohort) || '', s.major || '', (s.interests || []).join('; '), s.registeredAt, s.lastLogin ? s.lastLogin.slice(0, 10) : '', s.loginCount, +(s.seconds / 3600).toFixed(2), s.inProgress, s.finished, s.points]));
     } catch (e) { flash?.(e.message); }
   };
 

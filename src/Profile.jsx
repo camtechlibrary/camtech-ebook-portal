@@ -43,7 +43,7 @@ export async function photoToJpeg(file, size = 256) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export default function Profile({ api, user, setUser, photo, setPhoto, books, googleClientId, flash, onChangePassword, onSignedOutEverywhere }) {
+export default function Profile({ api, user, setUser, photo, setPhoto, books, googleClientId, flash, subjects = [], onSubjects, onChangePassword, onSignedOutEverywhere }) {
   const [data, setData] = useState(null);
   const [name, setName] = useState(user.name);
   const [group, setGroup] = useState(user.type === 'staff' ? user.department : user.cohort);
@@ -139,6 +139,10 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
           <label className="block space-y-1"><span className="text-xs font-semibold text-slate-300">About me <span className="font-normal text-slate-500">(optional)</span></span>
             <textarea className={inputCls} rows={3} value={bio} onChange={(e) => setBio(e.target.value)} maxLength={300} placeholder={isStaff ? 'What you teach or work on' : 'What you study or like to read'} />
             <span className="block text-right text-[11px] text-slate-500 font-mono">{bio.length} / 300</span></label>
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs text-slate-300"><b>My subjects</b> <span className="text-slate-500">(shown first in the catalog)</span><div className="mt-0.5 text-slate-400">{subjects.length ? subjects.join(', ') : 'Not chosen yet'}</div></div>
+            <button type="button" onClick={onSubjects} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Change</button>
+          </div>
           <div className="text-[11px] text-slate-500">Account type: <b className="text-slate-300">{user.role === 'admin' ? 'Admin (staff)' : isStaff ? 'Staff' : 'Student'}</b>. Ask the library if this is wrong.</div>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={!!busy} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm inline-flex items-center gap-2"><Check className="w-4 h-4" /> {busy === 'save' ? 'Saving...' : 'Save details'}</button>
