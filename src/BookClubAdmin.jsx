@@ -62,8 +62,8 @@ export default function BookClubAdmin({ api, flash }) {
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-bold text-slate-100">Import from the Book Club site</h3>
-            <p className="text-xs text-slate-400">Takes everyone who checked in on camtech-bookclub.vercel.app and gives them the points. Runs by itself every evening; you can also run it now. Nobody gets points twice.</p>
+            <h3 className="font-bold text-slate-100">Connected to the Book Club site</h3>
+            <p className="text-xs text-slate-400">When an organiser presses Attended on the Book Club dashboard, that person gets the points here by itself. Absent takes them back. To change someone who came from there, change it on that dashboard. Import now checks everything again.</p>
           </div>
           <button disabled={busy} onClick={async () => {
             setBusy(true);
@@ -78,8 +78,8 @@ export default function BookClubAdmin({ api, flash }) {
             {imp.unmatched.length > 0 && (
               <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-1">
                 <div className="font-semibold text-amber-300">{imp.unmatched.length} check-in(s) did not match a portal account</div>
-                <div className="text-slate-400">They may not have a portal account yet, or their name is spelled differently. Add them by hand below (edit that session), or ask them to use the same name / student ID on both sites.</div>
-                <ul className="max-h-40 overflow-y-auto list-disc pl-5">{imp.unmatched.map((u, i) => <li key={i}>{u.name}{u.memberId ? ` (ID ${u.memberId})` : ''} · {u.track} · {u.date}</li>)}</ul>
+                <div className="text-slate-400">They may not have a portal account yet, or their email is wrong. Ask them to register on the portal with the same school email, or correct the email with Edit on the Book Club dashboard. The points then arrive with the next import.</div>
+                <ul className="max-h-40 overflow-y-auto list-disc pl-5">{imp.unmatched.map((u, i) => <li key={i}>{u.name}{u.email ? ` (${u.email})` : u.memberId ? ` (ID ${u.memberId})` : ''} · {u.track} · {u.date}</li>)}</ul>
               </div>
             )}
           </div>

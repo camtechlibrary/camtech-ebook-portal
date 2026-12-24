@@ -319,10 +319,11 @@ const grams = (t) => { const s = norm(t), g = new Set(); for (let i = 0; i <= s.
 const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (const x of a) if (b.has(x)) n++; return n / (a.size + b.size - n); };
 
 // ---------- Book Club: save a session, and import check-ins from the Book Club site ----------
-async function saveBcSession({ id, date, title, note, attendees, usersRaw, by }) {
+// attendees = everyone who gets the points. auto = the ones confirmed on the Book Club dashboard (the rest were added by hand here).
+async function saveBcSession({ id, date, title, note, attendees, usersRaw, by, auto, uid }) {
   const old = id ? JSON.parse((await redis('HGET', 'bookclub', id)) || 'null') : null;
   if (!id) id = 'bc' + crypto.randomBytes(5).toString('hex');
-  const session = { id, date, title, note, attendees, by, at: Date.now() };
+  const session = { id, date, title, note, attendees, by, at: Date.now(), uid: uid ?? old?.uid, auto: (auto ?? old?.auto)?.filter((e) => attendees.includes(e)) };
   const removed = (old?.attendees || []).filter((e) => !attendees.includes(e));
   const cmds = [['HSET', 'bookclub', id, JSON.stringify(session)]];
   removed.forEach((e) => cmds.push(['HDEL', `bc:${e}`, id]));
@@ -332,45 +333,66 @@ async function saveBcSession({ id, date, title, note, attendees, usersRaw, by })
   return { session, old };
 }
 const personKey = (n) => String(n || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
-async function importBookClub(by) {
-  const url = process.env.BOOKCLUB_URL, key = process.env.BOOKCLUB_KEY;
-  if (!url || !key) return { error: 'Book Club import is not set up: add BOOKCLUB_URL and BOOKCLUB_KEY in Vercel.' };
+// Makes the points match the Book Club dashboard for one track: Attended gives them, changing to Absent takes them back.
+// People an admin added by hand on the portal are kept. A session deleted on the Book Club site keeps its points.
+async function applyBookClub({ track, sessions, checkins, by }) {
   const usersRaw = await hgetall('users');
   const users = Object.values(usersRaw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
   const byName = new Map();
   users.forEach((u) => { const k = personKey(u.name); if (k) byName.set(k, byName.has(k) ? null : u.email); });   // null = two people share the name
   const findEmail = (c) => {
+    const mail = String(c.email || '').trim().toLowerCase();
+    if (mail) return usersRaw[mail] ? mail : null;      // the school email decides; never guess someone else
     const id = String(c.memberId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (id.length >= 5) { const u = users.find((x) => x.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').includes(id)); if (u) return u.email; }
-    const raw = String(c.user || '').trim().toLowerCase();
-    if (/^[^@\s]+@camtech\.edu\.kh$/.test(raw) && usersRaw[raw]) return raw;
+    if (id.length >= 5) { const m = users.filter((x) => x.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').endsWith(id)); if (m.length === 1) return m[0].email; }
     return byName.get(personKey(c.user)) || null;
   };
+  const stored = Object.values(await hgetall('bookclub')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
   const today = localDay();
-  let sessions = 0, matched = 0; const unmatched = [];
+  const status = {}, unmatched = [];
+  let changed = 0, added = 0, removed = 0;
+  for (const s of sessions) {
+    const date = String(s?.date || ''), came = checkins.filter((c) => c && c.session === s?.session);
+    if (!DATE_RE.test(date) || date > today) { came.forEach((c) => { status[c.id] = 'later'; }); continue; }
+    const found = [];
+    came.forEach((c) => {
+      const e = findEmail(c);
+      status[c.id] = e ? 'ok' : 'none';
+      if (e) found.push(e); else unmatched.push({ name: str(c.user, 80), memberId: str(c.memberId, 30), email: str(c.email, 100), track, date });
+    });
+    const uid = `${track}:${str(s.createdAt, 40) || str(s.session, 60)}`;
+    // same session as before; else one saved earlier for that day (by hand or by the old import), so nobody is paid twice
+    let old = stored.find((x) => x.uid === uid);
+    if (!old) { old = stored.find((x) => !x.uid && x.date === date); if (old) old.uid = uid; }
+    if (!old && !found.length) continue;
+    const auto = [...new Set(found)];
+    const byHand = (old?.attendees || []).filter((e) => !(old.auto || []).includes(e) && !auto.includes(e));
+    const attendees = [...auto, ...byHand];
+    const title = str(s.title || s.session, 120);
+    const before = old?.attendees || [];
+    const plus = attendees.filter((e) => !before.includes(e)).length, minus = before.filter((e) => !attendees.includes(e)).length;
+    if (old?.auto && !plus && !minus && old.date === date && old.title === title && old.auto.length === auto.length) continue;
+    await saveBcSession({ id: old?.id, date, title, note: old?.note || `From the Book Club site (${track} reading)`, attendees, usersRaw, by, auto, uid });
+    changed++; added += plus; removed += minus;
+  }
+  if (added || removed) await log(by, `Book Club (${track}): ${added} attendance(s) added, ${removed} removed`, unmatched.length ? `${unmatched.length} without a portal account` : '');
+  return { sessions: changed, matched: added, removed, unmatched: unmatched.slice(0, 200), status };
+}
+async function importBookClub(by) {
+  const url = process.env.BOOKCLUB_URL, key = process.env.BOOKCLUB_KEY;
+  if (!url || !key) return { error: 'Book Club import is not set up: add BOOKCLUB_URL and BOOKCLUB_KEY in Vercel.' };
+  const out = { sessions: 0, matched: 0, removed: 0, unmatched: [] };
   for (const track of ['student', 'staff']) {
     let j;
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'list', track, key }), redirect: 'follow' });
       j = await r.json();
     } catch { return { error: 'Could not reach the Book Club site. Check BOOKCLUB_URL.' }; }
-    if (!j || j.ok === false) return { error: 'Book Club site said: ' + String(j?.error || 'unknown error').slice(0, 120) };
-    for (const s of j.sessions || []) {
-      if (!DATE_RE.test(String(s.date || '')) || s.date > today) continue;
-      const came = (j.checkins || []).filter((c) => c.session === s.session);
-      if (!came.length) continue;
-      const found = [];
-      came.forEach((c) => { const e = findEmail(c); if (e) found.push(e); else unmatched.push({ name: str(c.user, 80), memberId: str(c.memberId, 30), track, date: s.date }); });
-      const id = 'bc' + crypto.createHash('sha1').update(`${track}:${s.session}`).digest('hex').slice(0, 14);
-      const old = JSON.parse((await redis('HGET', 'bookclub', id)) || 'null');
-      const attendees = [...new Set([...(old?.attendees || []), ...found])];   // keeps anyone an admin added by hand
-      if (old && attendees.length === old.attendees.length) continue;            // nothing new
-      await saveBcSession({ id, date: s.date, title: str(s.title || s.session, 120), note: `Imported from the Book Club site (${track} reading)`, attendees, usersRaw, by });
-      sessions++; matched += attendees.length - (old?.attendees.length || 0);
-    }
+    if (!j || j.ok !== true) return { error: 'Book Club site said: ' + String(j?.error || 'unknown error').slice(0, 120) };
+    const r = await applyBookClub({ track, sessions: j.sessions || [], checkins: j.checkins || [], by });
+    out.sessions += r.sessions; out.matched += r.matched; out.removed += r.removed; out.unmatched.push(...r.unmatched);
   }
-  await log(by, `Book Club import: ${matched} attendance(s) added in ${sessions} session(s)`, unmatched.length ? `${unmatched.length} not matched` : '');
-  return { sessions, matched, unmatched: unmatched.slice(0, 200) };
+  return out;
 }
 
 // ---------- Handler ----------
@@ -387,6 +409,18 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const { action } = body;
+
+    // ----- Book Club dashboard -> portal: sent by the Book Club Apps Script right after an organiser confirms attendance -----
+    if (action === 'bcPush') {
+      const want = process.env.BOOKCLUB_KEY, ip = clientIp(req);
+      if (!want) return fail(503, 'BOOKCLUB_KEY is not set in the portal (Vercel).');
+      if (await overLimit(`rl:bcpush:${ip}`, LIMITS.ipFails)) return tooMany(res);
+      const h = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+      if (!crypto.timingSafeEqual(h(body.key), h(want))) { await bump(`rl:bcpush:${ip}`, LIMITS.window); return fail(401, 'BOOKCLUB_KEY in Vercel is not the same as ADMIN_KEY in the Book Club script.'); }
+      if (!['student', 'staff'].includes(body.track) || !Array.isArray(body.sessions) || !Array.isArray(body.checkins)) return fail(400, 'Bad Book Club data.');
+      const r = await applyBookClub({ track: body.track, sessions: body.sessions.slice(0, 500), checkins: body.checkins.slice(0, 20000), by: 'Book Club dashboard' });
+      return res.json({ ok: true, points: CH.BOOK_CLUB_PTS, ...r });
+    }
 
     // ----- create an account: the person first proves the school email is theirs with Google sign-in -----
     if (action === 'register') {
