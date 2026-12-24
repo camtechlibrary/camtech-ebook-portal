@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { openPdf } from './pdfjs.js';
+import pdfjsLib, { openPdf } from './pdfjs.js';
+import BookSearch, { norm } from './BookSearch.jsx';
 import { loadBook } from './bookCache.js';
 import { Plus, Minus, RefreshCw } from 'lucide-react';
 
 
 // In-site PDF reader: knows the real page number, restores the last page, renders only pages near the screen.
-export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError }) {
+export default function PdfViewer({ url, startPage = 1, goTo, onLive, onSave, onError }) {
   const wrapRef = useRef(null);
   const pagesRef = useRef([]);
   const pdfRef = useRef(null);
@@ -16,6 +17,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
   const [current, setCurrent] = useState(startPage);
   const [jump, setJump] = useState(String(startPage));
   const [loading, setLoading] = useState(true);
+  const queryRef = useRef('');           // words searched for: marked on the page
   const [dl, setDl] = useState(null);   // { loaded, total } bytes while downloading
 
   const currentRef = useRef(startPage);
@@ -69,6 +71,13 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
 
   const scale = base && width ? Math.min(2.2, Math.max(0.3, (width - 24) / base.w)) * zoom : 0;
 
+  const markHits = (layer) => {
+    const q = queryRef.current;
+    layer.querySelectorAll('span').forEach((el) => el.classList.toggle('hit', !!q && norm(el.textContent).includes(q)));
+  };
+  const getText = async (n) => (await (await pdfRef.current.getPage(n)).getTextContent()).items.map((i) => i.str + (i.hasEOL ? ' ' : '')).join('');
+  const setQuery = (q) => { queryRef.current = q; wrapRef.current?.querySelectorAll('.textLayer').forEach(markHits); };
+
   const scrollToPage = (n) => {
     const el = pagesRef.current[n - 1];
     if (el && wrapRef.current) wrapRef.current.scrollTop = el.offsetTop - 8;
@@ -84,6 +93,8 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
     if (savedRef.current === 0) savedRef.current = target;
     cb.current.onLive?.(target, numPages);
   }, [numPages, scale]);
+
+  useEffect(() => { if (goTo && numPages && scale) scrollToPage(Math.min(numPages, goTo.page)); }, [goTo]);
 
   // ---- render only pages near the viewport ----
   useEffect(() => {
@@ -105,14 +116,22 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
         holder.style.width = `${vp.width}px`; holder.style.height = `${vp.height}px`;
         entry.task = page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null });
         await entry.task.promise;
-        if (live.has(n)) holder.appendChild(canvas);
+        if (!live.has(n)) return;
+        holder.appendChild(canvas);
+        // invisible text over the picture: lets people select and copy words, and marks search results
+        const layer = document.createElement('div'); layer.className = 'textLayer'; layer.style.setProperty('--scale-factor', String(scale));
+        entry.layer = layer; holder.appendChild(layer);
+        entry.words = new pdfjsLib.TextLayer({ textContentSource: await page.getTextContent(), container: layer, viewport: vp });
+        await entry.words.render();
+        markHits(layer);
       } catch { /* cancelled renders are normal */ }
     };
     const drop = (n) => {
       const e = live.get(n);
       if (!e) return;
       try { e.task?.cancel(); } catch {}
-      e.canvas.remove(); live.delete(n);
+      try { e.words?.cancel(); } catch {}
+      e.layer?.remove(); e.canvas.remove(); live.delete(n);
     };
     const io = new IntersectionObserver((entries) => {
       for (const en of entries) {
@@ -166,6 +185,7 @@ export default function PdfViewer({ url, startPage = 1, onLive, onSave, onError 
         <button onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))} className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700"><Minus className="w-4 h-4" /></button>
         <span className="font-mono w-10 text-center">{Math.round(zoom * 100)}%</span>
         <button onClick={() => setZoom((z) => Math.min(2.5, +(z + 0.15).toFixed(2)))} className="p-1.5 rounded-md bg-slate-800 hover:bg-slate-700"><Plus className="w-4 h-4" /></button>
+        <BookSearch total={numPages} unit="Page" getText={getText} onGo={scrollToPage} onQuery={setQuery} />
       </div>
       <div ref={wrapRef} onScroll={onScroll} className="flex-1 overflow-y-auto overflow-x-auto relative py-3">
         {loading && <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> {dl && dl.loaded ? `Downloading book… ${(dl.loaded / 1048576).toFixed(1)}${dl.total ? ` / ${(dl.total / 1048576).toFixed(1)} MB (${Math.round((dl.loaded / dl.total) * 100)}%)` : ' MB'}` : 'Opening book...'}</div>}

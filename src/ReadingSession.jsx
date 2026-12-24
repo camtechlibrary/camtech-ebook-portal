@@ -6,7 +6,7 @@ export const fmtClock = (sec) => { const s = Math.max(0, Math.floor(sec || 0)); 
 
 // Counts ACTIVE reading time for the open book: tab visible + window focused + an interaction in the last 90 s.
 // Every minute it tells the server how many active seconds it counted (the server never accepts more than real elapsed time).
-export default function ReadingSession({ api, bookId, enabled, senses, challenge, onResult, onOpenQa }) {
+export default function ReadingSession({ api, bookId, enabled, opening = false, senses, challenge, onResult, onOpenQa }) {
   const [status, setStatus] = useState('active');
   const [acc, setAcc] = useState(0);
   const lastInt = useRef(Date.now());
@@ -64,7 +64,7 @@ export default function ReadingSession({ api, bookId, enabled, senses, challenge
   const pct = (a, b) => Math.min(100, Math.round((a / b) * 100));
 
   const pill = !enabled
-    ? { cls: 'bg-slate-800 text-slate-400', Icon: EyeOff, text: 'Time counts only while a book is open in the portal viewer' }
+    ? { cls: 'bg-slate-800 text-slate-400', Icon: EyeOff, text: opening ? 'The timer starts when the book is open' : 'Time counts only while a book is open in the portal viewer' }
     : status === 'active' ? { cls: 'bg-emerald-500/15 text-emerald-400', Icon: Timer, text: 'Counting your reading time' }
     : status === 'idle' ? { cls: 'bg-amber-500/15 text-amber-400', Icon: PauseCircle, text: senses ? 'Paused — scroll or click to continue' : 'Paused — click here to continue' }
     : { cls: 'bg-slate-700/50 text-slate-300', Icon: PauseCircle, text: 'Paused — this tab is not active' };

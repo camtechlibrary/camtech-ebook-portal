@@ -396,6 +396,41 @@ async function importBookClub(by) {
   return out;
 }
 
+// ---------- Backup: everything except passwords, photos, covers and people's private notes ----------
+const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
+const BACKUP_PERSON = ['progress', 'day', 'bc', 'saved'];
+async function backupPart(offset) {
+  const STEP = 25, emails = ((await redis('HKEYS', 'users')) || []).sort();
+  const hashes = {};
+  if (offset === 0) for (const k of BACKUP_SHARED) hashes[k] = await hgetall(k);
+  const batch = emails.slice(offset, offset + STEP);
+  const rows = batch.length ? await redis('HMGET', 'users', ...batch) : [];
+  hashes.users = {};
+  batch.forEach((e, i) => { try { const { hash: _h, salt: _s, ...u } = JSON.parse(rows[i]); hashes.users[e] = JSON.stringify(u); } catch {} });
+  await Promise.all(batch.flatMap((e) => BACKUP_PERSON.map(async (k) => { const h = await hgetall(`${k}:${e}`); if (Object.keys(h).length) hashes[`${k}:${e}`] = h; })));
+  return { hashes, next: offset + STEP < emails.length ? offset + STEP : null, people: emails.length };
+}
+const sameSecret = (a, b) => { const h = (v) => crypto.createHash('sha256').update(String(v || '')).digest(); return !!b && crypto.timingSafeEqual(h(a), h(b)); };
+
+// The next Book Club session for one track, from the Book Club site (kept 10 minutes)
+async function nextClub(track) {
+  const url = process.env.BOOKCLUB_URL;
+  if (!url) return null;
+  const key = `cache:bcnext:${track}`, kept = await redis('GET', key);
+  let s = kept ? JSON.parse(kept) : undefined;
+  if (s === undefined) {
+    try {
+      const r = await fetch(`${url}?track=${track}`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
+      const j = await r.json(), x = (j.sessions || []).find((v) => v.session === j.activeSession);
+      s = x && DATE_RE.test(x.date || '') ? { track, number: x.number, title: str(x.title, 200), author: str(x.author, 120), reading: [x.chapter, x.pages && `p. ${x.pages}`].filter(Boolean).join(', ').slice(0, 120), date: x.date, time: str(x.time, 60), location: str(x.location, 120) } : null;
+    } catch { s = null; }
+    await redis('SET', key, JSON.stringify(s), 'EX', 600);
+  }
+  return s && s.date >= localDay() ? s : null;
+}
+const REQUEST_STATUS = ['open', 'planned', 'added', 'declined'];
+const titleKey = (t) => String(t || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+
 // ---------- Handler ----------
 export default async function handler(req, res) {
   // Daily Book Club import, called by the Vercel cron in vercel.json (Vercel sends "Bearer CRON_SECRET")
@@ -421,6 +456,15 @@ export default async function handler(req, res) {
       if (!['student', 'staff'].includes(body.track) || !Array.isArray(body.sessions) || !Array.isArray(body.checkins)) return fail(400, 'Bad Book Club data.');
       const r = await applyBookClub({ track: body.track, sessions: body.sessions.slice(0, 500), checkins: body.checkins.slice(0, 20000), by: 'Book Club dashboard' });
       return res.json({ ok: true, points: CH.BOOK_CLUB_PTS, ...r });
+    }
+
+    // ----- weekly backup, asked for by the Backup Apps Script (needs BACKUP_KEY) -----
+    if (action === 'backupAuto') {
+      const ip = clientIp(req);
+      if (!process.env.BACKUP_KEY) return fail(503, 'BACKUP_KEY is not set in the portal (Vercel).');
+      if (await overLimit(`rl:backup:${ip}`, LIMITS.ipFails)) return tooMany(res);
+      if (!sameSecret(body.key, process.env.BACKUP_KEY)) { await bump(`rl:backup:${ip}`, LIMITS.window); return fail(401, 'Wrong BACKUP_KEY.'); }
+      return res.json(await backupPart(Math.max(0, parseInt(body.offset, 10) || 0)));
     }
 
     // ----- create an account: the person first proves the school email is theirs with Google sign-in -----
@@ -498,10 +542,11 @@ export default async function handler(req, res) {
       let categories = null; try { categories = catRaw ? JSON.parse(catRaw) : null; } catch {}
       let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
       const links = Object.values(await hgetall('maglinks')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+      const saved = await hgetall(`saved:${me}`);
       const week = await Promise.all([...Array(7)].map((_, i) => hgetall(`vw:${localDay(Date.now() - i * 86400000)}`).catch(() => ({}))));
       const weekViews = {};
       week.forEach((d) => { for (const [k, v] of Object.entries(d || {})) weekViews[k] = (weekViews[k] || 0) + Number(v); });
-      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, links, progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, links, saved: Object.keys(saved).sort((a, b) => saved[b] - saved[a]), progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
     }
 
     if (action === 'open') {
@@ -847,6 +892,106 @@ export default async function handler(req, res) {
       await redis('HSET', 'users', me, JSON.stringify(user));
       await refreshScore(user);
       return res.json({ user: publicUser(user) });
+    }
+    // ----- Want to read -----
+    if (action === 'save') {
+      const bookId = bookIdOf(); if (!bookId) return fail(400, 'bookId required');
+      if (body.on) await redis('HSET', `saved:${me}`, bookId, Date.now()); else await redis('HDEL', `saved:${me}`, bookId);
+      const saved = await hgetall(`saved:${me}`);
+      return res.json({ saved: Object.keys(saved).sort((a, b) => saved[b] - saved[a]) });
+    }
+    // ----- bookmarks and notes on a page: private, only the person sees them -----
+    if (action === 'notes' || action === 'noteSave' || action === 'noteDelete') {
+      const bookId = bookIdOf(); if (!bookId) return fail(400, 'bookId required');
+      const key = `notes:${me}`, all = await hgetall(key);
+      if (action === 'noteDelete') { const f = `${bookId}:${str(body.id, 20)}`; await redis('HDEL', key, f); delete all[f]; }
+      if (action === 'noteSave') {
+        const page = Math.max(1, Math.min(100000, parseInt(body.page, 10) || 1));
+        const known = /^[a-f0-9]{8}$/.test(String(body.id || '')) && all[`${bookId}:${body.id}`];
+        if (!known && Object.keys(all).length >= 2000) return fail(400, 'You have 2,000 notes. Delete some first.');
+        const id = known ? String(body.id) : crypto.randomBytes(4).toString('hex');
+        const v = JSON.stringify({ id, page, text: str(body.text, 1000), at: Date.now() });
+        await redis('HSET', key, `${bookId}:${id}`, v); all[`${bookId}:${id}`] = v;
+      }
+      const notes = Object.entries(all).filter(([k]) => k.startsWith(`${bookId}:`)).map(([, v]) => JSON.parse(v)).sort((a, b) => a.page - b.page || a.at - b.at);
+      return res.json({ notes });
+    }
+    // ----- Request a book: ask, vote, and the library answers -----
+    if (['requests', 'requestAdd', 'requestVote', 'requestStatus', 'requestDelete'].includes(action)) {
+      const all = Object.values(await hgetall('requests')).map((x) => JSON.parse(x));
+      const put = async (r) => { await redis('HSET', 'requests', r.id, JSON.stringify(r)); const i = all.findIndex((x) => x.id === r.id); if (i < 0) all.push(r); else all[i] = r; };
+      const one = all.find((x) => x.id === String(body.id || ''));
+      if (action === 'requestAdd') {
+        const title = str(body.title, 200), author = str(body.author, 120), note = str(body.note, 300);
+        if (title.length < 2) return fail(400, 'Enter the title of the book.');
+        const same = all.find((x) => titleKey(x.title) === titleKey(title));
+        if (same) { if (!same.votes.includes(me)) await put({ ...same, votes: [...same.votes, me] }); }
+        else {
+          if (!admin && all.filter((x) => x.by === me && x.status === 'open').length >= 10) return fail(400, 'You already have 10 open requests. Please wait for the library to answer some.');
+          await put({ id: 'rq' + crypto.randomBytes(5).toString('hex'), title, author, note, by: me, votes: [me], status: 'open', reply: '', at: Date.now() });
+          await log(me, 'Requested a book', title);
+        }
+      } else if (action !== 'requests') {
+        if (!one) return fail(404, 'Request not found.');
+        if (action === 'requestVote') await put({ ...one, votes: one.votes.includes(me) ? one.votes.filter((e) => e !== me) : [...one.votes, me] });
+        if (action === 'requestStatus') {
+          if (!admin) return fail(403, 'Admins only.');
+          if (!REQUEST_STATUS.includes(body.status)) return fail(400, 'Unknown status.');
+          await put({ ...one, status: body.status, reply: str(body.reply, 300) });
+        }
+        if (action === 'requestDelete') {
+          if (!admin && !(one.by === me && one.votes.every((e) => e === me))) return fail(403, 'Other people want this book too, so only the library can delete it.');
+          await redis('HDEL', 'requests', one.id); all.splice(all.indexOf(one), 1);
+        }
+      }
+      const order = { open: 0, planned: 1, added: 2, declined: 3 };
+      return res.json({ requests: all.sort((a, b) => order[a.status] - order[b.status] || b.votes.length - a.votes.length || b.at - a.at)
+        .map(({ votes, by, ...r }) => ({ ...r, votes: votes.length, voted: votes.includes(me), mine: by === me, ...(admin ? { by } : {}) })) });
+    }
+    if (action === 'nextClub') {
+      return res.json({ sessions: (await Promise.all((admin ? ['student', 'staff'] : [userType(user)]).map(nextClub))).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date)) });
+    }
+    if (action === 'backup') {
+      if (!admin) return fail(403, 'Admins only.');
+      const offset = Math.max(0, parseInt(body.offset, 10) || 0);
+      if (!offset) await log(me, 'Downloaded a backup', '');
+      return res.json(await backupPart(offset));
+    }
+    // ----- one month in numbers, for the head of library (from each person's daily reading record) -----
+    if (action === 'monthReport') {
+      if (!admin) return fail(403, 'Admins only.');
+      const month = String(body.month || '');
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return fail(400, 'Choose a month.');
+      const users = Object.values(await hgetall('users')).map((x) => JSON.parse(x)).filter((u) => !isAdminEmail(u.email));
+      const groups = { type: {}, major: {} }, books = {}, days = {};
+      let readers = 0, seconds = 0, points = 0;
+      for (let i = 0; i < users.length; i += 40) {
+        const part = users.slice(i, i + 40), recs = await Promise.all(part.map((u) => hgetall(`day:${u.email}`)));
+        part.forEach((u, k) => {
+          let mine = 0;
+          for (const [date, raw] of Object.entries(recs[k])) {
+            if (!date.startsWith(month)) continue;
+            let d; try { d = JSON.parse(raw); } catch { continue; }
+            const ev = evalDay(d);
+            if (!ev.totalSec) continue;
+            mine += ev.totalSec; points += ev.pts; (days[date] ||= { readers: 0, seconds: 0 }).readers++; days[date].seconds += ev.totalSec;
+            for (const [id, sec] of Object.entries(d.books || {})) { const b = (books[id] ||= { readers: new Set(), seconds: 0 }); b.readers.add(u.email); b.seconds += sec; }
+          }
+          for (const [g, name] of [['type', userType(u)], ['major', u.major || 'Not chosen']]) {
+            const x = (groups[g][name] ||= { name, people: 0, readers: 0, seconds: 0 }); x.people++; if (mine) { x.readers++; x.seconds += mine; }
+          }
+          if (mine) { readers++; seconds += mine; }
+        });
+      }
+      const clubs = Object.values(await hgetall('bookclub')).map((x) => JSON.parse(x)).filter((x) => x.date.startsWith(month)).sort((a, b) => a.date.localeCompare(b.date));
+      const list = (o) => Object.values(o).sort((a, b) => b.seconds - a.seconds || b.people - a.people);
+      return res.json({
+        month, accounts: users.length, newAccounts: users.filter((u) => String(u.registeredAt || '').startsWith(month)).length, readers, seconds, points,
+        days: Object.entries(days).map(([date, v]) => ({ date, ...v })).sort((a, b) => a.date.localeCompare(b.date)),
+        types: list(groups.type), majors: list(groups.major),
+        books: Object.entries(books).map(([id, b]) => ({ id, readers: b.readers.size, seconds: b.seconds })).sort((a, b) => b.readers - a.readers || b.seconds - a.seconds).slice(0, 20),
+        clubs: clubs.map((c) => ({ date: c.date, title: c.title, attended: c.attendees.length })),
+      });
     }
     // Major + interests (category names): only used to show those books first
     if (action === 'setInterests') {

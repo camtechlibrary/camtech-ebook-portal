@@ -4,6 +4,8 @@ The CamTech library e-book site for students and staff: https://camtech-ebook-po
 
 - Front end: React 19 + Vite, Tailwind CSS (built at build time).
 - Back end: one Vercel serverless function, `api/portal.mjs`, with Upstash Redis.
+- `api/catalog.mjs` scans the Drive folder and Vercel keeps the list for 15 minutes, so new books reach readers within about 15-30 minutes (admins see them at once).
+- Backup: Admin -> Analytics -> Download backup, or weekly with `apps-script/Backup.gs`. Put one back with `restore_backup.mjs`.
 - Books: PDF and EPUB files in a Google Drive folder, read in the browser. There is no download button.
 - Apps Script (Google): `apps-script/` holds copies of the scripts that import open-licence books and clean the Drive folder.
 
@@ -14,6 +16,7 @@ The CamTech library e-book site for students and staff: https://camtech-ebook-po
 | `BOOKCLUB_URL` | Optional. The Book Club Apps Script /exec link (same as SCRIPT_URL in camtech-bookclub config.js). Turns on "Import from the Book Club site". |
 | `BOOKCLUB_KEY` | Optional. The Book Club organiser password (ADMIN_KEY in that Apps Script). |
 | `CRON_SECRET` | Optional. Any long random text; lets Vercel run the Book Club import every evening (vercel.json crons). |
+| `BACKUP_KEY` | Optional. A long random password for the weekly backup (`apps-script/Backup.gs`). |
 | `ADMIN_EMAILS` | Optional. Admin emails, comma-separated. If not set, the list at the top of `api/portal.mjs` is used. |
 | `VITE_GDRIVE_API_KEY` | Google API key that reads the Drive library folder. It is public (it is in the site's JavaScript), so restrict it (see below). |
 | `VITE_GDRIVE_FOLDER_ID` | The Drive library folder. |

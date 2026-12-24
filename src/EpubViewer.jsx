@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadBook } from './bookCache.js';
+import BookSearch, { norm } from './BookSearch.jsx';
 import { unzipSync, strFromU8 } from 'fflate';
 import { ChevronLeft, ChevronRight, Plus, Minus, RefreshCw } from 'lucide-react';
 
@@ -101,7 +102,7 @@ const READER_CSS = `
   table { max-width: 100%; }
 `;
 
-export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError }) {
+export default function EpubViewer({ url, startPage = 1, goTo, onLive, onSave, onError }) {
   const frameRef = useRef(null);
   const epubRef = useRef(null);
   const blobs = useRef({});
@@ -114,6 +115,21 @@ export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError
   const savedRef = useRef(0);
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
+
+  const queryRef = useRef('');
+  const getText = async (n) => {
+    const { files, spine } = epubRef.current;
+    const d = new DOMParser().parseFromString(strFromU8(files[spine[n - 1].href]), 'text/html');
+    d.querySelectorAll('script, style, title').forEach((x) => x.remove());
+    return d.body?.textContent || '';
+  };
+  // go to the first place on this part that has the searched words
+  const showHit = () => {
+    const doc = frameRef.current?.contentDocument, q = queryRef.current;
+    if (!doc?.body || !q) return;
+    const w = doc.createTreeWalker(doc.body, 4);
+    while (w.nextNode()) if (norm(w.currentNode.data).includes(q)) { const el = w.currentNode.parentElement; el.scrollIntoView({ block: 'center' }); el.style.backgroundColor = '#fde68a'; return; }
+  };
 
   const urlFor = (path) => {
     const epub = epubRef.current;
@@ -156,6 +172,7 @@ export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError
   const onFrameLoad = () => {
     const win = frameRef.current?.contentWindow, doc = frameRef.current?.contentDocument;
     if (!win || !doc) return;
+    if (doc.body?.childNodes.length) showHit();
     const ping = () => window.dispatchEvent(new Event('pointerdown'));
     ['scroll', 'wheel', 'keydown', 'pointerdown', 'touchstart', 'touchmove'].forEach((ev) => win.addEventListener(ev, ping, { passive: true }));
     win.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
@@ -177,6 +194,8 @@ export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError
   const prev = () => setIndex((i) => Math.max(0, i - 1));
   useEffect(() => { frameRef.current?.contentWindow?.scrollTo(0, 0); }, [index]);
 
+  useEffect(() => { if (goTo && parts.length) setIndex(Math.min(parts.length, goTo.page) - 1); }, [goTo]);
+
   const btn = 'p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40';
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-950">
@@ -191,6 +210,7 @@ export default function EpubViewer({ url, startPage = 1, onLive, onSave, onError
         <button onClick={() => setZoom((z) => Math.max(0.7, +(z - 0.1).toFixed(2)))} className={btn} aria-label="Smaller text"><Minus className="w-4 h-4" /></button>
         <span className="font-mono w-10 text-center">{Math.round(zoom * 100)}%</span>
         <button onClick={() => setZoom((z) => Math.min(2, +(z + 0.1).toFixed(2)))} className={btn} aria-label="Bigger text"><Plus className="w-4 h-4" /></button>
+        <BookSearch total={parts.length} unit="Part" getText={getText} onQuery={(q) => { queryRef.current = q; }} onGo={(n) => { if (n - 1 === index) showHit(); else setIndex(n - 1); }} />
       </div>
       <div className="flex-1 relative min-h-0">
         {loading && <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Opening book...</div>}

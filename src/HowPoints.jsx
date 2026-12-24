@@ -1,0 +1,26 @@
+import React from 'react';
+import { X } from 'lucide-react';
+
+// The rules in simple words. The numbers must match CH at the top of api/portal.mjs.
+const RULES = [
+  ['Reader', '10 points', 'Read one book for 15 minutes in a day, then pass the quick check.'],
+  ['Researcher', '10 points', 'Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then pass the quick check.'],
+  ['Overtime', 'up to 10 more', 'After your daily goal: +2 for every 10 more minutes (Reader), or +2 for every 2 more books (Researcher).'],
+  ['Streak', '+5', 'For every 3 reading days in a row. You may rest up to 2 days a week without losing it.'],
+  ['All-Rounder', '+5 a week', 'Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday).'],
+  ['Book Club', '+20 a session', 'Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0.'],
+];
+export default function HowPoints({ onClose }) {
+  return (
+    <section className="bg-slate-900 border border-amber-500/40 rounded-2xl p-5 space-y-3">
+      <div className="flex items-center justify-between"><h3 className="font-bold text-slate-100 font-serif">How points work</h3><button onClick={onClose} aria-label="Close" className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button></div>
+      <dl className="divide-y divide-slate-800">
+        {RULES.map(([name, pts, text]) => (
+          <div key={name} className="py-2.5 grid sm:grid-cols-[110px_120px_1fr] gap-x-4 gap-y-0.5 text-sm">
+            <dt className="font-bold text-slate-100">{name}</dt><dd className="font-mono text-amber-400 font-semibold">{pts}</dd><dd className="text-slate-300">{text}</dd>
+          </div>))}
+      </dl>
+      <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 20 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
+    </section>
+  );
+}

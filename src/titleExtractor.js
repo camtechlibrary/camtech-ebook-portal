@@ -1,9 +1,5 @@
-export function isCodeOnlyTitle(title) {
-  const t = String(title || '').trim();
-  if (!t) return true;
-  const clean = t.replace(/\b(?:isbn|doi|pdf|epub|vol|volume|ed|edition|no|id|book|doc|part|pt|ch|chapter|v\d+)\b/gi, '').replace(/[^a-zA-Z]/g, '');
-  return clean.length < 3 && /\d{3,}/.test(t);
-}
+import { isCodeOnlyTitle } from './driveCrawl.js';
+export { isCodeOnlyTitle };
 async function lookupExternalTitle(rawName) {
   const raw = String(rawName || '').replace(/\.(pdf|epub)$/i, '').trim();
   const digits = raw.replace(/[^0-9X]/gi, '');

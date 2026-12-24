@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { RefreshCw, Download, Users, Clock, BookCheck, Activity, Search } from 'lucide-react';
+import MonthReport from './MonthReport.jsx';
 import { downloadCsv, toCsv, downloadText } from './csv.js';
 
 const hours = (sec) => (sec / 3600);
@@ -157,6 +158,8 @@ export default function AdminAnalytics({ api, books, flash }) {
         {card(BookCheck, 'Completion rate', pct(totals.completion), `${totals.finished} of ${totals.readers} reads`, 'text-emerald-400')}
         {card(Users, 'Accounts', data.students)}
       </div>
+
+      <MonthReport api={api} books={books} flash={flash} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 shadow-lg">

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Trophy, Medal, Flame, RefreshCw, Award, AlertCircle, CalendarDays, Plus, Trash2, X, Save } from 'lucide-react';
+import HowPoints from './HowPoints.jsx';
 import { LevelBadge } from './ChallengePanel.jsx';
 
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
@@ -56,6 +57,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
   const [scope, setScope] = useState('all');   // 'all' = all time, or a term id
   const [terms, setTerms] = useState([]);
   const [editing, setEditing] = useState(false);
+  const [showHow, setShowHow] = useState(false);
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
 
@@ -91,8 +93,10 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
           <button onClick={() => setScope('all')} className={tab(scope === 'all')}>All time</button>
           {terms.map((t) => <button key={t.id} onClick={() => setScope(t.id)} className={tab(scope === t.id)}>{t.name}{today >= t.start && today <= t.end ? ' •' : ''}</button>)}
         </div>
+        <button onClick={() => setShowHow(!showHow)} aria-expanded={showHow} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">How points work</button>
         {isAdmin && !editing && <button onClick={() => setEditing(true)} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Edit terms</button>}
       </div>
+      {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
       <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the challenge started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 

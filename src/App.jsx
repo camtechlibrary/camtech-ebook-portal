@@ -14,8 +14,12 @@ import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
+import NextClub from './NextClub.jsx';
+import Requests from './Requests.jsx';
+import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
+import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
 import { Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
@@ -23,7 +27,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart
 } from 'lucide-react';
 
 // ==========================================
@@ -38,37 +42,6 @@ const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Eng
 const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
-// Magazines: a top-level folder called "Magazine" (its sub-folders = one per magazine), or any folder whose name looks like a magazine
-const isMagazineName = (n) => /magazine|scientific american|science american|technology review/i.test(n);
-const cleanDriveTitle = (rawFileName) => {
-  let base = String(rawFileName || '').replace(/\.(pdf|epub)$/i, '').trim();
-  const original = base.replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  base = base.replace(/^10[\.\s_-]\d{4,9}[%\/\.\s_-]+[\d%\/\.\s_-]+(?=\S)/i, '');
-  base = base.replace(/^[\[\(]?(?:978|979)[\s_-]*\d[\d\s_-]{8,16}[\]\)]?[\s._:-]+(?=\S)/i, '');
-  base = base.replace(/^(?:isbn|doi|id|book|doc|code|no)[\s._:-]*[\dXx-]{3,}[\s._:-]+(?=\S)/i, '');
-  base = base.replace(/^(?:[\[\(]\d{1,6}[\]\)]\s*)+(?=\S)/, '');
-  while (true) {
-    const m = base.match(/^(\d+)[\s._:-]+(?=\S)/);
-    if (!m) break;
-    const numStr = m[1];
-    const num = Number(numStr);
-    const rest = base.slice(m[0].length);
-    const isLeadingZero = numStr.length > 1 && numStr.startsWith('0');
-    const is5Plus = numStr.length >= 5;
-    const isYear = num >= 1900 && num <= 2099;
-    const isQtyWord = /^(?:problems|tips|tricks|ways|rules|steps|days|ideas|projects|questions|puzzles|exercises|examples|facts|things|lessons|secrets|mistakes|words|models)\b/i.test(rest);
-    const is3or4Id = (numStr.length === 3 || numStr.length === 4) && !isYear && num !== 100 && num !== 1000 && !isQtyWord;
-    if ((isLeadingZero || is5Plus || is3or4Id) && /[a-zA-Z]/.test(rest)) {
-      base = rest;
-      continue;
-    }
-    break;
-  }
-  const cleaned = base.replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return /[a-zA-Z]/.test(cleaned) ? cleaned : original;
-};
-const COLORS = ['from-blue-700 to-indigo-900', 'from-emerald-700 to-teal-900', 'from-amber-600 to-red-800',
-  'from-purple-700 to-[#1e1b4b]', 'from-[#1e293b] to-cyan-950', 'from-rose-700 to-pink-900'];
 // ---------- Themes: Dark, Light, Engineer (blueprint). Colours live in index.html ----------
 const THEMES = [
   { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
@@ -130,7 +103,14 @@ function ThemedLogo({ src, ratio, className = '' }) {
 const Loading = () => <div className="flex-1 p-8 text-center text-slate-400 text-sm">Loading…</div>;
 const Lazy = ({ children }) => <Suspense fallback={<Loading />}>{children}</Suspense>;
 const PAGE_SIZE = 48;
-const CATALOG_CACHE = 'camtech_catalog_v1';
+// The last book list, kept in the browser's file storage (localStorage is too small for 7,000+ books)
+const CATALOG_STORE = 'camtech-catalog-v2', CATALOG_URL = `/catalog-cache/${FOLDER_ID}`;
+const saveCatalog = async (books) => {
+  try { localStorage.removeItem('camtech_catalog_v1'); const c = await caches.open(CATALOG_STORE); await c.put(CATALOG_URL, new Response(JSON.stringify(packBooks(books)))); } catch { /* private window: no saved list */ }
+};
+const readCatalog = async () => {
+  try { const c = await caches.open(CATALOG_STORE); const r = await c.match(CATALOG_URL); return r ? unpackBooks(await r.json()) : null; } catch { return null; }
+};
 
 // Must match api/portal.mjs
 const MIN_READ_SECONDS = 30 * 60;
@@ -265,6 +245,10 @@ export default function App() {
   const [catModal, setCatModal] = useState(false);
   const [advConfig, setAdvConfig] = useState({ list: [], alias: {}, hidden: [] });   // advisor buttons (editable by admins)
   const [advModal, setAdvModal] = useState(false);
+  const [saved, setSaved] = useState([]);                     // 'Want to read' (book ids, newest first)
+  const [requestOpen, setRequestOpen] = useState(null);       // null | title to start with
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [goTo, setGoTo] = useState(null);                     // jump inside the open book: { page }
   const [subjectsOpen, setSubjectsOpen] = useState(false);    // 'Your subjects' window
   const [quick, setQuick] = useState('all');                  // all | featured | required
   const [formCohort, setFormCohort] = useState('');
@@ -341,6 +325,7 @@ export default function App() {
   const [startPage, setStartPage] = useState(1);
   const [livePage, setLivePage] = useState({ page: 1, total: 0 });
   const [pdfFailed, setPdfFailed] = useState(false);
+  const [readerReady, setReaderReady] = useState(false);     // the first page is on screen: only then the reading timer starts
   const prevQa = useRef(null);
   const [toast, setToast] = useState('');
 
@@ -364,7 +349,7 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setLinks(d.links || []); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setLinks(d.links || []); setSaved(d.saved || []); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
     setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
@@ -379,87 +364,21 @@ export default function App() {
   // after sign-in and is refreshed in the background.
   useEffect(() => {
     if (!user) return;
-    try { const c = JSON.parse(localStorage.getItem(CATALOG_CACHE) || 'null'); if (c && c.folder === FOLDER_ID && Array.isArray(c.books)) setBooks(c.books); } catch { /* no cache */ }
+    readCatalog().then((kept) => { if (kept) setBooks((now) => (now.length ? now : kept)); });
   }, [user?.email]);
   const loadCatalog = useCallback(async () => {
     setCatalogLoading(true); setCatalogError('');
     if (!DRIVE_KEY) { setCatalogError('Missing VITE_GDRIVE_API_KEY in Vercel environment variables.'); setCatalogLoading(false); return; }
-    const all = [], skipped = [], errors = [];
-    const listFolder = async (folder) => {
-      const out = []; let pageToken = '';
-      do {
-        const params = new URLSearchParams({
-          q: `'${folder}' in parents and trashed=false`, pageSize: '1000', key: DRIVE_KEY,
-          fields: 'nextPageToken,files(id,name,mimeType,size,thumbnailLink,createdTime,description,originalFilename)',
-        });
-        if (pageToken) params.set('pageToken', pageToken);
-        let res, data, tries = 0;
-        for (;;) {                                                     // Google may ask us to slow down (403/429): wait and retry
-          res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`);
-          data = await res.json().catch(() => ({}));
-          if ((res.status === 429 || res.status === 403 && /rate|quota/i.test(data.error?.message || '')) && tries < 4) { tries++; await new Promise((r) => setTimeout(r, 800 * 2 ** tries)); continue; }
-          break;
-        }
-        if (!res.ok) throw new Error(data.error?.message || `Google Drive request failed (HTTP ${res.status})`);
-        out.push(...(data.files || []));
-        pageToken = data.nextPageToken || '';
-      } while (pageToken);
-      return out;
-    };
     try {
-      const queue = [{ id: FOLDER_ID, zone: 'stem', prof: '', mag: '', depth: 0, path: '', stemRoot: false, cat: '' }];
-      let active = 0, fatal = null;
-      await new Promise((resolve) => {
-        const pump = () => {
-          if (fatal || (!queue.length && !active)) { resolve(); return; }
-          while (queue.length && active < 8) {
-            const cur = queue.shift(); active++;
-            listFolder(cur.id).then((files) => {
-              for (const f of files) {
-                if (f.mimeType === 'application/vnd.google-apps.folder') {
-                  if (/^not books/i.test(f.name.trim())) continue;   // removed files waiting to be deleted: never shown
-                  let zone = cur.zone, prof = cur.prof, mag = cur.mag, stemRoot = false, cat = cur.cat;
-                  const fname = f.name.trim();
-                  // "STEM Resources / <Category> / book.pdf": the folder name is the book's category
-                  if (cur.depth === 0 && /^stem( resources)?$/i.test(fname)) stemRoot = true;
-                  else if (cur.stemRoot) cat = fname;
-                  if (cur.depth === 0 && fname.toLowerCase() === ADVISOR_FOLDER.toLowerCase()) { zone = 'advisor'; prof = ''; }
-                  else if (cur.depth === 0 && /^magazines?$/i.test(fname)) { zone = 'magazine'; prof = ''; mag = ''; }
-                  else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
-                  else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
-                  else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
-                  queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}`, stemRoot, cat }); continue;
-                }
-                if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
-                const n = f.name.toLowerCase();
-                const isPdf = f.mimeType === 'application/pdf' || n.endsWith('.pdf');
-                const isEpub = f.mimeType === 'application/epub+zip' || n.endsWith('.epub');
-                if (!isPdf && !isEpub) skipped.push({ id: f.id, title: f.name, reason: `Unsupported file type (${(n.match(/\.([a-z0-9]{1,5})$/) || [])[1] || f.mimeType})` });
-                else if (f.size === '0') skipped.push({ id: f.id, title: f.name, reason: 'Empty file (0 bytes)' });
-                if (!isPdf && !isEpub) continue;                          // only PDF and EPUB books can be read on the site
-                const category = cur.cat || guessCategory(f.name, cur.path);   // category folder first, else guessed from the file name
-                all.push({
-                  id: f.id, driveFileId: f.id,
-                  title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
-                  author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : 'EPUB',
-                  fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',
-                  thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : '',
-                  coverColor: COLORS[[...f.id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length],
-                });
-              }
-            }).catch((e) => {
-              if (cur.id === FOLDER_ID) fatal = e;                     // main folder unreadable: nothing to show
-              else errors.push(`Sub-folder ${cur.id.slice(0, 10)}…: ${e.message}`);   // keep going with the other folders
-            }).finally(() => { active--; pump(); });
-          }
-        };
-        pump();
-      });
-      if (fatal) throw fatal;
-      all.sort((a, b) => a.title.localeCompare(b.title));
+      // Readers use the list the server made (one scan shared by everyone, renewed every 15 minutes). Admins always scan Drive themselves.
+      let all, skipped = [], errors = [];
+      if (!adminRef.current) {
+        try { const r = await fetch('/api/catalog'); const d = r.ok ? await r.json() : null; if (d && Array.isArray(d.rows) && d.rows.length) all = unpackBooks(d.rows); } catch { /* not available: scan Drive below */ }
+      }
+      if (!all) ({ books: all, skipped, errors } = await crawlDrive({ driveKey: DRIVE_KEY, folderId: FOLDER_ID, advisorFolder: ADVISOR_FOLDER }));
       setBooks(all); setScanInfo({ errors, skipped, at: Date.now() });
       setLastSync(new Date().toLocaleTimeString());
-      try { localStorage.setItem(CATALOG_CACHE, JSON.stringify({ folder: FOLDER_ID, at: Date.now(), books: all })); } catch { /* browser storage full: skip the cache */ }
+      saveCatalog(all);
       if (adminRef.current) {   // admins record what the scan found (new / removed books, problem files)
         api('syncReport', { books: all.map((b) => [b.id, b.title]), skipped: skipped.slice(0, 300), errors }).then(() => setSyncStamp(Date.now())).catch(() => {});
       }
@@ -630,6 +549,7 @@ export default function App() {
   const openBook = async (book) => {
     const prev = progress[book.id];
     setActiveBook(book);
+    setNotesOpen(false); setGoTo(null); setReaderReady(false);
     setPdfFailed(false); setStartPage(prev?.page || 1); setLivePage({ page: prev?.page || 1, total: prev?.totalPages || 0 });
     if (prev?.page > 1) flash(`Continuing from ${book.format === 'EPUB' ? 'part' : 'page'} ${prev.page}`);
     try {
@@ -637,6 +557,13 @@ export default function App() {
       setViews((v) => ({ ...v, [book.id]: d.views }));
       setProgress((p) => ({ ...p, [book.id]: d.progress }));
     } catch {}
+  };
+
+  const toggleSave = async (book) => {
+    const on = !saved.includes(book.id);
+    setSaved((s) => (on ? [book.id, ...s] : s.filter((x) => x !== book.id)));
+    try { setSaved((await api('save', { bookId: book.id, on })).saved); flash(on ? 'Added to Want to read.' : 'Removed from Want to read.'); }
+    catch (e) { setSaved((s) => (on ? s.filter((x) => x !== book.id) : [book.id, ...s])); flash(e.message); }
   };
 
   const savePage = async (bookId, page, total) => {
@@ -702,10 +629,13 @@ export default function App() {
   const mySubjects = [myMajor, ...myInterests].filter((c) => allCats.includes(c));
   const mySubjectsKey = mySubjects.join('|');
   const isRequiredForMe = (b) => (b.required || []).includes('ALL') || (!!myCohort && (b.required || []).includes(myCohort));
+  // New arrivals: the 100 books added to Drive most recently
+  const newIds = useMemo(() => new Set(books.filter((b) => b.added && b.zone !== 'magazine').sort((a, b) => b.added.localeCompare(a.added)).slice(0, 100).map((b) => b.id)), [books]);
   const filteredBooks = useMemo(() => {
     const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const popular = quick === 'popular' && collection === 'all';   // "Most popular": viewed books only, most views first
-    const rank = (b) => (popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
+    const newest = quick === 'new' && collection === 'all';
+    const rank = (b) => (newest ? (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0) : popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
     return books.filter((b) => {
       const t = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
@@ -714,19 +644,19 @@ export default function App() {
         && (collection !== 'stem' || selectedCategory === 'All' || b.category === selectedCategory)
         && (collection !== 'advisor' || professor === 'All' || (b.advisors || []).includes(professor))
         && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
-        && (quick === 'all' || (quick === 'popular' && (collection !== 'all' || (views[b.id] || 0) > 0)) || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
+        && (quick === 'all' || (quick === 'popular' && (collection !== 'all' || (views[b.id] || 0) > 0)) || (quick === 'new' && (collection !== 'all' || newIds.has(b.id))) || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
     }).map((b, i) => [b, i])
       // pinned (featured / required) first, then the person's major, then their interests; inside each: the most viewed books, then A-Z
-      .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
-  }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort, mySubjectsKey]);
+      .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || (newest ? (c.added || '').localeCompare(a.added || '') : 0) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
+  }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort, mySubjectsKey, newIds]);
   const featuredCount = books.filter((b) => b.featured).length;
   const requiredCount = books.filter(isRequiredForMe).length;
   useEffect(() => {
     if (!user) return;
     const ids = filteredBooks.slice(0, visibleCount).filter((b) => !b.thumbnail).map((b) => b.id);
-    const shelf = Object.keys(progress).map((id) => books.find((b) => b.id === id)).filter((b) => b && !b.thumbnail).map((b) => b.id);
+    const shelf = [...Object.keys(progress), ...saved].map((id) => books.find((b) => b.id === id)).filter((b) => b && !b.thumbnail).map((b) => b.id);
     loadCovers([...ids, ...shelf]);
-  }, [filteredBooks, visibleCount, progress, books, user?.email, loadCovers]);
+  }, [filteredBooks, visibleCount, progress, saved, books, user?.email, loadCovers]);
   const adminStudents = useMemo(() => {
     const q = adminQuery.trim().toLowerCase();
     return (adminData?.students || []).filter((x) => (adminType === 'all' || (x.type || 'student') === adminType)
@@ -886,7 +816,7 @@ export default function App() {
           <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('catalog')}>
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
-              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">e-Book Portal</span></div>
+              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">e-Book Portal</span></div>
               <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
@@ -976,6 +906,7 @@ export default function App() {
             <p className="px-4 sm:px-8 mt-2 text-[11px] text-slate-500">Some CamTech Advisor picks are also STEM books, so the cards add up to more than Total books.</p>
             </div>
 
+            <NextClub api={api} />
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
@@ -985,12 +916,13 @@ export default function App() {
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
                 {(collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : collection === 'stem' ? ['All', ...allCats] : ['All']).map((cat) => {
-                  const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat && !(collection === 'all' && quick === 'popular');
+                  const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat && !(collection === 'all' && ['popular', 'new'].includes(quick));
                   return (
-                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : (setSelectedCategory(cat), quick === 'popular' && setQuick('all')))}
+                    <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : (setSelectedCategory(cat), ['popular', 'new'].includes(quick) && setQuick('all')))}
                       className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
                   );
                 })}
+                {collection === 'all' && <button onClick={() => setQuick(quick === 'new' ? 'all' : 'new')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'new' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' : 'bg-slate-900 border border-emerald-500/40 text-emerald-400 hover:bg-slate-800'}`}><Sparkles className="w-3.5 h-3.5" /> New arrivals</button>}
                 {collection === 'all' && <button onClick={() => setQuick(quick === 'popular' ? 'all' : 'popular')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'popular' ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20' : 'bg-slate-900 border border-rose-500/40 text-rose-400 hover:bg-slate-800'}`}><Flame className="w-3.5 h-3.5" /> Most popular</button>}
                 {isAdmin && collection === 'advisor' && <button onClick={() => setAdvModal(true)} title="Add, rename, reorder or remove advisors" className="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Pencil className="w-3.5 h-3.5" /> Edit advisors</button>}
                 {isAdmin && collection === 'stem' && <button onClick={() => { setPicking(!picking); setPicked(new Set()); }} title="Tick books, then move them all to one category" className={`px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-dashed ${picking ? 'bg-amber-500 text-[#020617] border-amber-500' : 'border-amber-500/50 text-amber-400 hover:bg-amber-500/10'}`}><CheckSquare className="w-3.5 h-3.5" /> {picking ? 'Done sorting' : 'Sort books'}</button>}
@@ -999,6 +931,7 @@ export default function App() {
                 <button onClick={() => scrollChips(1)} aria-label="Scroll right" className="hidden sm:flex shrink-0 p-1.5 rounded-full bg-slate-900 border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/50 transition"><ChevronRight className="w-4 h-4" /></button>
               </div>
               <div className="flex items-center gap-4 shrink-0">
+                <button onClick={() => setRequestOpen('')} className="text-xs font-semibold text-amber-400 hover:underline whitespace-nowrap">Request a book</button>
                 <span className="text-xs text-slate-400">Showing <strong className="text-slate-100">{filteredBooks.length}</strong> books</span>
                 <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
                   <button onClick={() => setViewMode('grid')} className={`p-1.5 rounded-md ${viewMode === 'grid' ? 'bg-slate-800 text-amber-400' : 'text-slate-500'}`}><Grid className="w-4 h-4" /></button>
@@ -1127,6 +1060,7 @@ export default function App() {
                       <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />
                       <div className="mt-3 flex items-center gap-2">
                         <button onClick={() => openBook(book)} className="flex-1 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition"><BookOpen className="w-3.5 h-3.5" /> {p?.isFinished ? 'Re-open' : p ? 'Resume' : 'Read'}</button>
+                        <button onClick={() => toggleSave(book)} aria-pressed={saved.includes(book.id)} title={saved.includes(book.id) ? 'Remove from Want to read' : 'Add to Want to read'} aria-label="Want to read" className={`p-2 rounded-xl border transition ${saved.includes(book.id) ? 'bg-rose-500/20 border-rose-500/40 text-rose-400' : 'bg-slate-800 border-slate-700 text-slate-500 hover:text-rose-400'}`}><Heart className="w-4 h-4" fill={saved.includes(book.id) ? 'currentColor' : 'none'} /></button>
                         {!p?.isFinished && (
                           <button onClick={() => requestFinish(book)} title="Finish book & answer 10 questions" className={`p-2 rounded-xl border transition ${(p?.seconds || 0) >= MIN_READ_SECONDS ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400' : 'bg-slate-800 border-slate-700 text-slate-500'}`}>
                             {(p?.seconds || 0) >= MIN_READ_SECONDS ? <CheckCircle className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
@@ -1161,7 +1095,7 @@ export default function App() {
               </div>
             )}
             {!firstLoad && filteredBooks.length > visibleCount && <div className="text-center"><button onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold">Show more ({filteredBooks.length - visibleCount} remaining)</button></div>}
-            {!firstLoad && !catalogError && filteredBooks.length === 0 && <div className="text-center text-slate-500 text-sm py-10">No books match your search.</div>}
+            {!firstLoad && !catalogError && filteredBooks.length === 0 && <div className="text-center text-slate-400 text-sm py-10 space-y-3"><p>No books match your search.</p><button onClick={() => setRequestOpen(searchQuery.trim())} className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Request this book</button></div>}
           </div>
         )}
 
@@ -1175,6 +1109,22 @@ export default function App() {
         {activeTab === 'bookshelf' && (
           <div className="space-y-8">
             <div className="border-b border-slate-800 pb-5"><h2 className="text-2xl font-bold text-slate-100 font-serif">My Bookshelf</h2><p className="text-slate-400 text-sm">Only you can see this page.</p></div>
+            {(() => {
+              const want = saved.map((id) => books.find((b) => b.id === id)).filter(Boolean);
+              return (
+                <div className="space-y-4">
+                  <h3 className="font-bold text-lg flex items-center gap-2 text-rose-400"><Heart className="w-5 h-5" /> Want to read ({want.length})</h3>
+                  {want.length === 0 && <div className="bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl p-6 text-center text-slate-500 text-sm">Press the heart on a book in the Catalog to keep it here.</div>}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {want.map((book) => (
+                      <div key={book.id} className="space-y-2">
+                        <button onClick={() => openBook(book)} title={`Read ${book.title}`} className="block w-full"><BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl" /></button>
+                        <p className="text-xs font-semibold text-slate-200 line-clamp-2">{book.title}</p>
+                        <button onClick={() => toggleSave(book)} className="text-[11px] text-slate-400 hover:text-rose-400">Remove</button>
+                      </div>))}
+                  </div>
+                </div>);
+            })()}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {[{ title: 'In-Progress Reading', Icon: Clock, color: 'text-amber-400', fin: false }, { title: 'Completed Books', Icon: CheckCircle, color: 'text-emerald-400', fin: true }].map(({ title, Icon, color, fin }) => {
                 const rows = myEntries.filter(([, p]) => !!p.isFinished === fin && (fin || (p.seconds || 0) > 0)).map(([id, p]) => ({ p, book: books.find((b) => b.id === id) })).filter((r) => r.book);
@@ -1424,6 +1374,7 @@ export default function App() {
       {user && !user.mustChange && !activeBook && allCats.length > 0 && (subjectsOpen || !user.prefsSet) && (
         <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
       )}
+      {user && requestOpen !== null && <Requests api={api} isAdmin={isAdmin} startTitle={requestOpen} flash={flash} onClose={() => setRequestOpen(null)} onFind={(t) => { setRequestOpen(null); setCollection('all'); setQuick('all'); setSearchQuery(t); }} />}
       {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
       {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}
@@ -1456,19 +1407,22 @@ export default function App() {
             </div>
             <div className="flex items-center gap-3">
               {!pdfFailed && livePage.total > 0 && <div className="hidden sm:block bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100">{activeBook.format === 'EPUB' ? 'Part' : 'Page'} {livePage.page} / {livePage.total}</div>}
-              <div className="flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-amber-400"><Timer className="w-4 h-4" />{fmtTime(progress[activeBook.id]?.seconds)} read</div>
+              <div className="hidden sm:flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-amber-400"><Timer className="w-4 h-4" />{fmtTime(progress[activeBook.id]?.seconds)} read</div>
+              {!pdfFailed && <button onClick={() => setNotesOpen(!notesOpen)} aria-expanded={notesOpen} title="Bookmarks and notes" aria-label="Bookmarks and notes" className={`p-2 rounded-lg ${notesOpen ? 'bg-amber-500 text-[#020617]' : 'bg-slate-800 text-slate-300 hover:text-amber-400'}`}><BookMarked className="w-4 h-4" /></button>}
               {!activeFinished && <button onClick={() => requestFinish(activeBook)} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 ${(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'}`}>{(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? <CheckCircle className="w-4 h-4" /> : <Lock className="w-4 h-4" />} Finish</button>}
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
-          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF' || (activeBook.format === 'EPUB' && !pdfFailed)} senses={!pdfFailed || activeBook.format === 'PDF'}
+          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF' ? readerReady || pdfFailed : readerReady && !pdfFailed} opening={!readerReady && !pdfFailed} senses={!pdfFailed || activeBook.format === 'PDF'}
             challenge={challenge} onResult={(d) => onReadResult(activeBook.id, d)} onOpenQa={() => setQaOpen(true)} />
+          <div className="flex-1 min-h-0 flex flex-col relative">
+          {notesOpen && !pdfFailed && <BookNotes api={api} bookId={activeBook.id} page={livePage.page} unit={activeBook.format === 'EPUB' ? 'Part' : 'Page'} onGo={(page) => setGoTo({ page })} onClose={() => setNotesOpen(false)} />}
           <Lazy>
           {activeBook.format === 'EPUB' ? (pdfFailed ? (
             <div className="flex-1 flex items-center justify-center p-6"><p className="text-slate-300 text-sm text-center max-w-md">This EPUB file could not be opened. It may be damaged. Please tell the library so they can replace it.</p></div>
           ) : (
             <EpubViewer key={activeBook.id} url={`https://www.googleapis.com/drive/v3/files/${activeBook.driveFileId}?alt=media&key=${DRIVE_KEY}`}
-              startPage={startPage} onLive={(page, total) => setLivePage({ page, total })}
+              startPage={startPage} goTo={goTo} onLive={(page, total) => { setLivePage({ page, total }); setReaderReady(true); }}
               onSave={(page, total) => savePage(activeBook.id, page, total)} onError={() => setPdfFailed(true)} />
           )) : pdfFailed ? (
             <>
@@ -1477,10 +1431,11 @@ export default function App() {
             </>
           ) : (
             <PdfViewer key={activeBook.id} url={`https://www.googleapis.com/drive/v3/files/${activeBook.driveFileId}?alt=media&key=${DRIVE_KEY}`}
-              startPage={startPage} onLive={(page, total) => setLivePage({ page, total })}
+              startPage={startPage} goTo={goTo} onLive={(page, total) => { setLivePage({ page, total }); setReaderReady(true); }}
               onSave={(page, total) => savePage(activeBook.id, page, total)} onError={() => setPdfFailed(true)} />
           )}
           </Lazy>
+          </div>
         </div>
       )}
 
