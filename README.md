@@ -61,10 +61,11 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - **Active reading time** counts only while the reader is open, the tab is visible and focused, and the person scrolled, clicked, pressed a key or changed page in the last 90 seconds. The server never accepts more than the real time that passed, and at most 3 hours per book per day (the day resets at midnight Cambodia time).
 
 ## Reading Challenge, terms and leaderboards
+- **The Leaderboard page is the CamTech Reading Challenge ranking.** Name, dates and form links: `src/ReadingChallenge.jsx`. For a board with only the challenge days, add a term with those dates (Edit terms).
 - **Reader track:** 15 active minutes on 1 book -> quick check ("one key idea") -> +10.
 - **Researcher track:** 3+ different books, 2+ active minutes each, 12+ active minutes in total -> quick check (pick 2 sources + what you found) -> +10.
 - **Overtime (after the base):** Reader +2 per 10 more active minutes; Researcher +2 per 2 more books. Max +10, so **20 points per day**.
-- **Streak:** +5 for every 3 valid days (up to 2 rest days per week, never more than 2 days in a row). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +5 and a badge. **Levels:** Bronze 10, Silver 30, Gold 60, Platinum 100 valid days.
+- **Streak:** +5 for every 3 valid days (up to 2 rest days per week, never more than 2 days in a row). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +5 and a badge. **Levels:** Starter 10, Regular 30, Devoted 60, Master 100 valid days.
 - **Boards:** Overall, Top Readers, Top Researchers; for All / Students / Staff.
 - **All time:** every point since the challenge started. It never resets (not at the end of a term or year).
 - **Terms (admin):** Leaderboard -> "Edit terms": add each term's name, first day and last day. Each term gets its own board with only the points earned inside it. Saving recalculates everyone's term points (a progress bar shows it). Students and staff see their all-time points and every term's points on their Profile.

@@ -4,8 +4,8 @@ import { Flame, Trophy, ChevronDown, ChevronUp, CheckCircle, BookOpen, Search, H
 const fmtMin = (sec) => `${Math.floor((sec || 0) / 60)}:${String(Math.floor((sec || 0) % 60)).padStart(2, '0')}`;
 const pct = (a, b) => Math.min(100, Math.round(((a || 0) / b) * 100));
 export const LEVEL_STYLE = {
-  Bronze: 'bg-orange-700/25 text-orange-300 border-orange-600/40', Silver: 'bg-slate-400/20 text-slate-200 border-slate-400/40',
-  Gold: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40', Platinum: 'bg-cyan-400/20 text-cyan-300 border-cyan-400/40',
+  Starter: 'bg-orange-700/25 text-orange-300 border-orange-600/40', Regular: 'bg-slate-400/20 text-slate-200 border-slate-400/40',
+  Devoted: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40', Master: 'bg-cyan-400/20 text-cyan-300 border-cyan-400/40',
 };
 export const LevelBadge = ({ name, small }) => name ? <span className={`inline-flex items-center gap-1 border rounded-full font-bold ${small ? 'px-2 py-0.5 text-[10px]' : 'px-3 py-1 text-xs'} ${LEVEL_STYLE[name] || ''}`}><Award className={small ? 'w-3 h-3' : 'w-3.5 h-3.5'} />{name}</span> : null;
 

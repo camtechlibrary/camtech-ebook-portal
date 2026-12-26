@@ -28,7 +28,7 @@ const CH = {
   STREAK_EVERY: 3, STREAK_BONUS: 5,  // +5 for every 3 valid days in a streak
   MAX_REST_PER_WEEK: 2, MAX_GAP_DAYS: 2,   // streak forgiveness: up to 2 rest days per week, never more than 2 days in a row
   ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 5,   // 2 Reader days + 2 Researcher days in one week
-  LEVELS: [['Bronze', 10], ['Silver', 30], ['Gold', 60], ['Platinum', 100]],   // total valid reading days
+  LEVELS: [['Starter', 10], ['Regular', 30], ['Devoted', 60], ['Master', 100]],   // total valid reading days (Bronze to Platinum are the challenge awards for books)
   FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
   BOOK_CLUB_PTS: 20,                 // points for attending one in-person Book Club session (added to Overall only)

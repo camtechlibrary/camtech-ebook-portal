@@ -15,6 +15,7 @@ import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
 import NextClub from './NextClub.jsx';
+import ReadingChallenge, { challengeOn } from './ReadingChallenge.jsx';
 import Requests from './Requests.jsx';
 import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
@@ -820,10 +821,10 @@ export default function App() {
               <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
-          <nav className="hidden md:flex items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
+          <nav className="hidden xl:flex items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
             {navBtn('catalog', `Catalog (${books.length})`, Grid)}
             {navBtn('bookshelf', 'My Bookshelf', BookMarked)}
-            {navBtn('leaderboard', 'Leaderboard', Trophy)}
+            {navBtn('leaderboard', challengeOn() ? 'Reading Challenge' : 'Leaderboard', Trophy)}
             {navBtn('profile', 'Profile', UserCircle)}
             {isAdmin && adminNavBtn('Admin')}
           </nav>
@@ -837,8 +838,8 @@ export default function App() {
             <button onClick={logout} className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-700/50 rounded-lg transition" title="Sign out"><LogOut className="w-4 h-4" /></button>
           </div>
         </div>
-        <div className="md:hidden flex gap-1 overflow-x-auto px-3 pb-3">
-          {navBtn('catalog', 'Catalog', Grid)}{navBtn('bookshelf', 'Bookshelf', BookMarked)}{navBtn('leaderboard', 'Leaderboard', Trophy)}{navBtn('profile', 'Profile', UserCircle)}
+        <div className="xl:hidden flex gap-1 overflow-x-auto px-3 pb-3">
+          {navBtn('catalog', 'Catalog', Grid)}{navBtn('bookshelf', 'Bookshelf', BookMarked)}{navBtn('leaderboard', challengeOn() ? 'Reading Challenge' : 'Leaderboard', Trophy)}{navBtn('profile', 'Profile', UserCircle)}
           {isAdmin && adminNavBtn('Admin')}
         </div>
       </header>
@@ -906,6 +907,7 @@ export default function App() {
             <p className="px-4 sm:px-8 mt-2 text-[11px] text-slate-500">Some CamTech Advisor picks are also STEM books, so the cards add up to more than Total books.</p>
             </div>
 
+            <ReadingChallenge onLeaderboard={() => { setActiveTab('leaderboard'); window.scrollTo(0, 0); }} />
             <NextClub api={api} />
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
 
@@ -1155,8 +1157,8 @@ export default function App() {
         {/* ================= LEADERBOARD ================= */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
-            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} defaultOpen />}
             <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} />
+            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
           </div>
         )}
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Trophy, Medal, Flame, RefreshCw, Award, AlertCircle, CalendarDays, Plus, Trash2, X, Save } from 'lucide-react';
 import HowPoints from './HowPoints.jsx';
+import { RC, challengeOn, challengeDates, ChallengeLinks } from './ReadingChallenge.jsx';
 import { LevelBadge } from './ChallengePanel.jsx';
 
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
@@ -80,8 +81,10 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
     <div className="space-y-6">
       <div className="border-b border-slate-800 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400" /> Leaderboards</h2>
-          <p className="text-slate-400 text-sm">Points come from the Daily Reading Challenge: up to 20 a day, plus streak and All-Rounder bonuses.</p>
+          <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
+          {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. {challengeDates()}</p>}
+          <p className="text-slate-400 text-sm">Reading gives up to 20 points a day, plus streak and All-Rounder bonuses.</p>
+          {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">{[['all', 'All'], ['student', 'Students'], ['staff', 'Staff']].map(([id, t]) => <button key={id} onClick={() => setGroup(id)} className={tab(group === id)}>{t}</button>)}</div>
@@ -98,7 +101,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
       </div>
       {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the challenge started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
