@@ -1,4 +1,4 @@
-import { isCodeOnlyTitle } from './driveCrawl.js';
+import { isCodeOnlyTitle, repeatedHalf } from './driveCrawl.js';
 export { isCodeOnlyTitle };
 async function lookupExternalTitle(rawName) {
   const raw = String(rawName || '').replace(/\.(pdf|epub)$/i, '').trim();
@@ -36,13 +36,22 @@ async function extractPdfCoverPageTitle(url) {
     const mt = String(meta?.info?.Title || '').trim();
     if (mt.length >= 4 && mt.length <= 160 && !isCodeOnlyTitle(mt) && !/^(untitled|microsoft word|adobe|document|book|cover|page|doi|10\.\d+|\d+[-_\s]*\d+)/i.test(mt)) return mt.replace(/\s+/g, ' ').trim();
     const skip = /^(https?:\/\/|www\.|isbn|doi|copyright|all rights reserved|springer|elsevier|wiley|palgrave|cambridge university press|oxford university press|pearson|mcgraw|oreilly|o'reilly|apress|packt|manning|crc press|routledge|volume|vol\.|edition|issn|printed in|library of congress|editorial|preface|contents|table of contents|first published|british library)/i;
+    let series = '';
     for (let p = 1; p <= Math.min(pdf.numPages || 1, 5); p++) {
       const page = await pdf.getPage(p);
       const tc = await page.getTextContent();
       const items = (tc.items || []).map((it) => ({ str: String(it.str || '').replace(/\s+/g, ' ').trim(), fs: Math.abs(it.transform?.[0] || it.height || 0), y: it.transform?.[5] || 0 })).filter((it) => it.str.length >= 2 && /[a-zA-Z]{2,}/.test(it.str) && !skip.test(it.str));
       if (!items.length) continue;
-      const maxFs = Math.max(...items.map((i) => i.fs));
-      const joined = items.filter((i) => i.fs >= maxFs * 0.65).sort((a, b) => b.y - a.y).map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim().slice(0, 150);
+      const read = (list) => { const maxFs = Math.max(...list.map((i) => i.fs)); return list.filter((i) => i.fs >= maxFs * 0.65).sort((a, b) => b.y - a.y).map((i) => i.str).join(' ').replace(/\s+/g, ' ').trim().slice(0, 150); };
+      let joined = read(items);
+      const half = repeatedHalf(joined);
+      if (half) {                                                     // a series name printed twice: read the rest of the page without it
+        series = half;
+        const rest = items.filter((i) => !half.toLowerCase().includes(i.str.toLowerCase()));
+        if (!rest.length) continue;
+        joined = read(rest);
+      }
+      if (series && joined.toLowerCase() === series.toLowerCase()) continue;
       if (joined.length >= 4 && !isCodeOnlyTitle(joined)) return joined;
     }
   } finally { await pdf.destroy().catch(() => {}); }

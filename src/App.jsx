@@ -171,13 +171,16 @@ const fmtTime = (sec = 0) => {
 function BookCover({ book, cover, className = '' }) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
+  const [tries, setTries] = useState(0);              // Google sometimes refuses pictures when many load at once: ask again, a little smaller
+  const wait = useRef(0);
+  useEffect(() => () => clearTimeout(wait.current), []);
   const useThumb = !!book.thumbnail && !thumbFailed;
-  const src = useThumb ? book.thumbnail : (!coverFailed && cover) || null;
+  const src = useThumb ? (tries ? book.thumbnail.replace(/=s\d+$/, `=s${tries === 1 ? 400 : 320}`) : book.thumbnail) : (!coverFailed && cover) || null;
   return (
     <div className={`relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${src ? '' : 'cover-fallback'} ${className}`} data-motif={src ? undefined : motifFor(book.category)}>
       {src ? (
         <img src={src} alt={`Cover of ${book.title}`} loading="lazy" referrerPolicy="no-referrer"
-          onError={() => (useThumb ? setThumbFailed(true) : setCoverFailed(true))} className="absolute inset-0 w-full h-full object-cover object-top" />
+          onError={() => { if (!useThumb) setCoverFailed(true); else if (tries < 2 && /=s\d+$/.test(book.thumbnail)) { clearTimeout(wait.current); wait.current = setTimeout(() => setTries((n) => n + 1), 2000 + Math.random() * 4000); } else setThumbFailed(true); }} className="absolute inset-0 w-full h-full object-cover object-top" />
       ) : (
         <div className="absolute inset-0 p-4 flex flex-col justify-end">
           <Motif kind={motifFor(book.category)} className="cover-motif absolute top-[14%] left-1/2 -translate-x-1/2 w-[58%] max-w-[120px] text-white/35" />

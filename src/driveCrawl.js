@@ -2,9 +2,17 @@
 // (admins, and as a fallback when the server list is not available).
 import { guessCategory } from './categorize.js';
 
+// "Advances in applied mathematics Advances in applied mathematics" -> the half that repeats, otherwise ''.
+// It is a series name printed twice, not the title of the book.
+export function repeatedHalf(title) {
+  const w = String(title || '').trim().split(/\s+/), n = w.length / 2;
+  if (w.length < 4 || w.length % 2) return '';
+  const a = w.slice(0, n).join(' ');
+  return a.toLowerCase() === w.slice(n).join(' ').toLowerCase() ? a : '';
+}
 export function isCodeOnlyTitle(title) {
   const t = String(title || '').trim();
-  if (!t) return true;
+  if (!t || repeatedHalf(t)) return true;
   const bare = t.replace(/[\s_-]/g, '');
   if (/^[0-9a-f]{16,}$/i.test(bare) && /\d.*\d.*\d/.test(bare)) return true;                                 // file codes: 0391EAD2 B545 43AE 9A81EE2BBF706696
   if (!/\s/.test(t) && bare.length >= 20 && /\d.*\d.*\d/.test(bare) && /[a-z][A-Z0-9]+[a-z]/.test(bare) && !/[a-z]{6}/i.test(bare.replace(/\d+/g, ' '))) return true;   // random file names
