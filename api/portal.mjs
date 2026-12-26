@@ -323,7 +323,7 @@ const jaccard = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; for (co
 // attendees = everyone who gets the points. auto = the ones confirmed on the Book Club dashboard (the rest were added by hand here).
 async function saveBcSession({ id, date, title, note, attendees, usersRaw, by, auto, uid }) {
   const old = id ? JSON.parse((await redis('HGET', 'bookclub', id)) || 'null') : null;
-  if (!id) id = 'bc' + crypto.randomBytes(5).toString('hex');
+  if (!id) id = 'bc' + (uid ? crypto.createHash('sha256').update(uid).digest('hex').slice(0, 10) : crypto.randomBytes(5).toString('hex'));   // same Book Club session = same id
   const session = { id, date, title, note, attendees, by, at: Date.now(), uid: uid ?? old?.uid, auto: (auto ?? old?.auto)?.filter((e) => attendees.includes(e)) };
   const removed = (old?.attendees || []).filter((e) => !attendees.includes(e));
   const cmds = [['HSET', 'bookclub', id, JSON.stringify(session)]];
@@ -339,7 +339,30 @@ const personKey = (n) => nameWords(n).join('');
 const anyOrderKey = (n) => nameWords(n).sort().join(' ');
 // Makes the points match the Book Club dashboard for one track: Attended gives them, changing to Absent takes them back.
 // People an admin added by hand on the portal are kept. A session deleted on the Book Club site keeps its points.
-async function applyBookClub({ track, sessions, checkins, by }) {
+// Only one update at a time, and an older list never replaces a newer one (two admins, the daily import and "Import now" can overlap).
+const bcListKey = (track) => `bclast:${track}`;
+async function applyBookClub(data) {
+  const lock = 'lock:bookclub', mine = crypto.randomBytes(8).toString('hex');
+  let got = false;
+  for (let i = 0; i < 20 && !got; i++) { got = !!(await redis('SET', lock, mine, 'NX', 'EX', 30)); if (!got) await new Promise((r) => setTimeout(r, 300)); }
+  try {
+    const raw = await redis('GET', bcListKey(data.track));
+    let last = null; try { last = JSON.parse(raw || 'null'); } catch {}
+    const at = Number(data.at) || Date.now();
+    const use = last && last.at > at ? { ...last, by: data.by } : { ...data, at };
+    const out = await applyBookClubList(use);
+    if (use.at === at) await redis('SET', bcListKey(data.track), JSON.stringify({ track: data.track, at, sessions: data.sessions, checkins: data.checkins })).catch(() => {});
+    return out;
+  } finally { if (got && (await redis('GET', lock)) === mine) await redis('DEL', lock); }
+}
+// Someone who came to the Book Club before making a portal account gets the points as soon as they register.
+async function claimBookClub(user) {
+  for (const track of ['student', 'staff']) {
+    let last = null; try { last = JSON.parse((await redis('GET', bcListKey(track))) || 'null'); } catch {}
+    if (last?.checkins?.some((c) => { const m = String(c?.email || '').trim().toLowerCase(); return m ? m === user.email : true; })) await applyBookClub({ ...last, by: 'New account' });
+  }
+}
+async function applyBookClubList({ track, sessions, checkins, by }) {
   const usersRaw = await hgetall('users');
   const users = Object.values(usersRaw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
   const byName = new Map(), byWords = new Map();         // null = two people share the name, so nobody is guessed
@@ -389,12 +412,13 @@ async function importBookClub(by) {
   const out = { sessions: 0, matched: 0, removed: 0, unmatched: [] };
   for (const track of ['student', 'staff']) {
     let j;
+    const at = Date.now();
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'list', track, key }), redirect: 'follow' });
       j = await r.json();
     } catch { return { error: 'Could not reach the Book Club site. Check BOOKCLUB_URL.' }; }
     if (!j || j.ok !== true) return { error: 'Book Club site said: ' + String(j?.error || 'unknown error').slice(0, 120) };
-    const r = await applyBookClub({ track, sessions: j.sessions || [], checkins: j.checkins || [], by });
+    const r = await applyBookClub({ track, at, sessions: j.sessions || [], checkins: j.checkins || [], by });
     out.sessions += r.sessions; out.matched += r.matched; out.removed += r.removed; out.unmatched.push(...r.unmatched);
   }
   return out;
@@ -421,14 +445,14 @@ async function nextClub(track) {
   const url = process.env.BOOKCLUB_URL;
   if (!url) return null;
   const key = `cache:bcnext:${track}`, kept = await redis('GET', key);
-  let s = kept ? JSON.parse(kept) : undefined;
+  let s = kept ? JSON.parse(kept) : undefined, keep = 600;
   if (s === undefined) {
     try {
       const r = await fetch(`${url}?track=${track}`, { redirect: 'follow', signal: AbortSignal.timeout(8000) });
       const j = await r.json(), x = (j.sessions || []).find((v) => v.session === j.activeSession);
       s = x && DATE_RE.test(x.date || '') ? { track, number: x.number, title: str(x.title, 200), author: str(x.author, 120), reading: [x.chapter, x.pages && `p. ${x.pages}`].filter(Boolean).join(', ').slice(0, 120), date: x.date, time: str(x.time, 60), location: str(x.location, 120) } : null;
-    } catch { s = null; }
-    await redis('SET', key, JSON.stringify(s), 'EX', 600);
+    } catch { s = null; keep = 60; }          // no answer: try again in a minute
+    await redis('SET', key, JSON.stringify(s), 'EX', keep);
   }
   return s && s.date >= localDay() ? s : null;
 }
@@ -458,7 +482,8 @@ export default async function handler(req, res) {
       const h = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
       if (!crypto.timingSafeEqual(h(body.key), h(want))) { await bump(`rl:bcpush:${ip}`, LIMITS.window); return fail(401, 'BOOKCLUB_KEY in Vercel is not the same as ADMIN_KEY in the Book Club script.'); }
       if (!['student', 'staff'].includes(body.track) || !Array.isArray(body.sessions) || !Array.isArray(body.checkins)) return fail(400, 'Bad Book Club data.');
-      const r = await applyBookClub({ track: body.track, sessions: body.sessions.slice(0, 500), checkins: body.checkins.slice(0, 20000), by: 'Book Club dashboard' });
+      const r = await applyBookClub({ track: body.track, at: Math.min(Number(body.at) || Date.now(), Date.now()), sessions: body.sessions.slice(0, 500), checkins: body.checkins.slice(0, 20000), by: 'Book Club dashboard' });
+      await redis('DEL', `cache:bcnext:${body.track}`);          // a new or changed session shows on the home page at once
       return res.json({ ok: true, points: CH.BOOK_CLUB_PTS, ...r });
     }
 
@@ -490,6 +515,7 @@ export default async function handler(req, res) {
       };
       await redis('HSET', 'users', email, JSON.stringify(user));
       await refreshScore(user);
+      try { await claimBookClub(user); } catch (e) { console.error('book club claim', e); }
       await log(email, `Registered ${type} account`, 'Account Setup');
       return res.json({ token: makeToken(user), user: publicUser(user) });
     }

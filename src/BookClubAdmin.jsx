@@ -78,7 +78,7 @@ export default function BookClubAdmin({ api, flash }) {
             {imp.unmatched.length > 0 && (
               <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 space-y-1">
                 <div className="font-semibold text-amber-300">{imp.unmatched.length} check-in(s) did not match a portal account</div>
-                <div className="text-slate-400">They may not have a portal account yet, or their email is wrong. Ask them to register on the portal with the same school email, or correct the email with Edit on the Book Club dashboard. The points then arrive with the next import.</div>
+                <div className="text-slate-400">They may not have a portal account yet, or their email is wrong. Ask them to register on the portal with the same school email, or correct the email with Edit on the Book Club dashboard. The points then arrive by themselves.</div>
                 <ul className="max-h-40 overflow-y-auto list-disc pl-5">{imp.unmatched.map((u, i) => <li key={i}>{u.name}{u.email ? ` (${u.email})` : u.memberId ? ` (ID ${u.memberId})` : ''} · {u.track} · {u.date}</li>)}</ul>
               </div>
             )}
