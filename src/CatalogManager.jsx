@@ -128,10 +128,10 @@ export default function CatalogManager({ books, views = {}, categories, cohorts,
   const list = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return books.filter((b) => {
-      const hay = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
+      const hay = `${b.title} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       return (!words.length || words.every((w) => hay.includes(w)))
         && (cat === 'All' || b.category === cat)
-        && (flag === 'all' || (flag === 'codeonly' && isCodeOnlyTitle(b.title)) || (flag === 'hidden' && b.hidden) || (flag === 'noauthor' && !b.author) || (flag === 'edited' && b.edited) || (flag === 'featured' && b.featured) || (flag === 'required' && (b.required || []).length) || (flag === 'advisor' && (b.advisors || []).length));
+        && (flag === 'all' || (flag === 'codeonly' && isCodeOnlyTitle(b.title)) || (flag === 'hidden' && b.hidden) || (flag === 'edited' && b.edited) || (flag === 'featured' && b.featured) || (flag === 'required' && (b.required || []).length) || (flag === 'advisor' && (b.advisors || []).length));
     });
   }, [books, q, cat, flag]);
 
@@ -140,7 +140,7 @@ export default function CatalogManager({ books, views = {}, categories, cohorts,
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Pencil className="w-6 h-6 text-amber-400" /> Catalog Manager</h2>
-        <p className="text-slate-400 text-sm">Fix titles, authors and categories, add tags, pin featured books and mark course-required reading — no need to re-upload to Google Drive.</p>
+        <p className="text-slate-400 text-sm">Fix titles and categories, add tags, pin featured books and mark course-required reading — no need to re-upload to Google Drive.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {onEditCategories && <button onClick={onEditCategories} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5"><Tag className="w-3.5 h-3.5 text-amber-400" /> Add / rename / remove categories</button>}
           {!fixingTitles.running ? (
@@ -165,22 +165,22 @@ export default function CatalogManager({ books, views = {}, categories, cohorts,
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[200px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => { setQ(e.target.value); setShow(50); }} placeholder="Search title, author or tag..." className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" /></div>
+            <input value={q} onChange={(e) => { setQ(e.target.value); setShow(50); }} placeholder="Search by title or tag..." className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" /></div>
           <select value={cat} onChange={(e) => { setCat(e.target.value); setShow(50); }} className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-300 text-sm"><option>All</option>{categories.map((c) => <option key={c}>{c}</option>)}</select>
           <select value={flag} onChange={(e) => { setFlag(e.target.value); setShow(50); }} className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-300 text-sm">
-            <option value="all">All books</option><option value="codeonly">Number / code-only titles</option><option value="noauthor">No author</option><option value="hidden">Hidden copies</option><option value="edited">Edited only</option><option value="featured">Featured only</option><option value="required">Required reading only</option><option value="advisor">CamTech Advisor only</option></select>
+            <option value="all">All books</option><option value="codeonly">Number / code-only titles</option><option value="hidden">Hidden copies</option><option value="edited">Edited only</option><option value="featured">Featured only</option><option value="required">Required reading only</option><option value="advisor">CamTech Advisor only</option></select>
         </div>
         <p className="text-[11px] text-slate-500">{list.length} book(s)</p>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className={th}>Title</th><th className={th}>Author</th><th className={th}>Category</th><th className={th}>Collection</th><th className={th}>Tags</th><th className={th}>Status</th><th className={`${th} text-right`}>Action</th></tr></thead>
+            <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className={th}>Title</th><th className={th}>Category</th><th className={th}>Collection</th><th className={th}>Tags</th><th className={th}>Status</th><th className={`${th} text-right`}>Action</th></tr></thead>
             <tbody className="divide-y divide-slate-800">
               {list.slice(0, show).map((b) => (
                 <tr key={b.id} className="hover:bg-slate-800/50">
-                  <td className="py-3 px-3 font-bold text-slate-100 max-w-[280px] truncate" title={b.title}>{b.title}</td>
-                  <td className="px-3 text-slate-400 max-w-[160px] truncate">{b.author}</td><td className="px-3 text-slate-300">{b.category}</td>
+                  <td className="py-3 px-3 font-bold text-slate-100 max-w-[440px] truncate" title={b.title}>{b.title}</td>
+                  <td className="px-3 text-slate-300">{b.category}</td>
                   <td className="px-3"><div className="flex flex-wrap gap-1">
-                    {b.zone !== 'advisor' && <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">STEM</span>}
+                    {b.zone === 'magazine' ? <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px]">{b.magazine || 'Magazine'}</span> : b.zone !== 'advisor' && <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">STEM</span>}
                     {(b.advisors || []).length > 0 && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-semibold" title={b.advisors.join(', ')}>Advisor: {b.advisors.join(', ')}</span>}</div></td>
                   <td className="px-3"><div className="flex flex-wrap gap-1">{(b.tags || []).map((t) => <span key={t} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] inline-flex items-center gap-1"><Tag className="w-2.5 h-2.5" />{t}</span>)}</div></td>
                   <td className="px-3"><div className="flex flex-wrap gap-1">
@@ -191,7 +191,7 @@ export default function CatalogManager({ books, views = {}, categories, cohorts,
                   <td className="px-3 text-right"><button onClick={() => setEdit(b)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1"><Pencil className="w-3 h-3" /> Edit</button></td>
                 </tr>
               ))}
-              {!list.length && <tr><td colSpan={7} className="p-6 text-center text-slate-500">No books match.</td></tr>}
+              {!list.length && <tr><td colSpan={6} className="p-6 text-center text-slate-500">No books match.</td></tr>}
             </tbody>
           </table>
         </div>

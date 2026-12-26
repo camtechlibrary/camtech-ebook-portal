@@ -642,7 +642,7 @@ export default function App() {
     const newest = quick === 'new' && collection === 'all';
     const rank = (b) => (newest ? (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0) : popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
     return books.filter((b) => {
-      const t = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
+      const t = `${b.title} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
       return inCollection
         && (!words.length || words.every((w) => t.includes(w) || b.category.toLowerCase().includes(w)))
@@ -878,7 +878,7 @@ export default function App() {
                 <form onSubmit={(e) => { e.preventDefault(); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
                   className="hero-search flex items-center bg-slate-900 border border-slate-700 rounded-2xl shadow-lg p-1.5 gap-1">
                   <Search className="w-5 h-5 ml-3 text-slate-400 shrink-0" />
-                  <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search for books, e-resources..."
+                  <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search by book title..."
                     className="flex-1 min-w-0 px-2 py-2.5 bg-transparent text-slate-100 placeholder-slate-400 focus:outline-none text-sm" />
                   {searchQuery && <button type="button" onClick={() => setSearchQuery('')} className="p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>}
                   <select value={collection} onChange={(e) => setCollection(e.target.value)} aria-label="Collection" className="bg-transparent border-l border-slate-700 pl-3 pr-1 py-2 text-slate-300 text-xs sm:text-sm font-semibold focus:outline-none max-w-[38%]">

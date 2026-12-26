@@ -5,6 +5,9 @@ import { guessCategory } from './categorize.js';
 export function isCodeOnlyTitle(title) {
   const t = String(title || '').trim();
   if (!t) return true;
+  const bare = t.replace(/[\s_-]/g, '');
+  if (/^[0-9a-f]{16,}$/i.test(bare) && /\d.*\d.*\d/.test(bare)) return true;                                 // file codes: 0391EAD2 B545 43AE 9A81EE2BBF706696
+  if (!/\s/.test(t) && bare.length >= 20 && /\d.*\d.*\d/.test(bare) && /[a-z][A-Z0-9]+[a-z]/.test(bare) && !/[a-z]{6}/i.test(bare.replace(/\d+/g, ' '))) return true;   // random file names
   const clean = t.replace(/\b(?:isbn|doi|pdf|epub|vol|volume|ed|edition|no|id|book|doc|part|pt|ch|chapter|v\d+)\b/gi, '').replace(/[^a-zA-Z]/g, '');
   return clean.length < 3 && /\d{3,}/.test(t);
 }
