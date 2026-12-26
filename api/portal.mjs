@@ -74,7 +74,7 @@ const publicUser = (u) => ({
   name: u.name, email: u.email, role: isAdminEmail(u.email) ? 'admin' : userType(u), type: userType(u),
   registeredAt: u.registeredAt, mustChange: !!u.mustChange, cohort: u.cohort || '', department: u.department || '', bio: u.bio || '',
   major: u.major || '', interests: u.interests || [], prefsSet: !!u.prefsAt,
-  mode: u.mode || 'auto', verified: !!u.verified, photoV: u.photoV || 0,
+  mode: u.mode || 'auto', verified: !!u.verified, photoV: u.photoV || 0, showMe: !!u.showMe,
   freshGoogle: Date.now() - (u.googleAt || 0) < GOOGLE_PW_WINDOW,      // just signed in with Google: may set a new password without the old one
 });
 const GOOGLE_PW_WINDOW = 15 * 60 * 1000;
@@ -224,12 +224,16 @@ async function refreshScore(user) {
   base.points = overallOf(ch.all) + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
-// Names of other students are masked (S••• C•••); admins and the student themself see the full name.
+// Names of other people are masked (S••• C•••) unless they chose to show their profile; admins and the person themself see everything.
+const readerId = (email) => crypto.createHmac('sha256', String(SECRET)).update('reader:' + email).digest('hex').slice(0, 20);     // stands for a person without giving away the email
+const parseUsers = (raw) => Object.values(raw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+const canSee = (u, me, asAdmin) => asAdmin || u.email === me || !!u.showMe;
 const maskName = (n) => n.trim().split(/\s+/).map((w) => w[0] + '•'.repeat(Math.min(3, w.length - 1))).join(' ');
 // board: reader | researcher | overall      scope: all (all-time, never resets) | a term id
 // group: student | staff | all (all = students and staff together on one board)
 async function leaderboard(me, asAdmin, board, scope, group, terms) {
-  const raw = await hgetall('scores');
+  const [raw, usersRaw] = await Promise.all([hgetall('scores'), hgetall('users')]);
+  const people = new Map(parseUsers(usersRaw).map((u) => [u.email, u]));
   const today = localDay();
   const rows = [];
   for (const r of Object.values(raw)) {
@@ -251,8 +255,8 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
   return rows.map((x, i) => {
     if (x.points !== last) { rank = i + 1; last = x.points; }          // equal points share a rank
     const mine = x.email === me;
-    const { email: _email, ...rest } = x;
-    return { rank, ...rest, name: asAdmin || mine ? x.name : maskName(x.name), isMe: mine };
+    const { email: _email, ...rest } = x, u = people.get(x.email), open = !!u && canSee(u, me, asAdmin);
+    return { rank, ...rest, name: open || mine ? x.name : maskName(x.name), isMe: mine, ...(open ? { id: readerId(x.email), photoV: u.photoV || 0 } : {}) };
   });
 }
 
@@ -816,6 +820,27 @@ export default async function handler(req, res) {
       const scope = terms.some((t) => t.id === body.scope) ? body.scope : 'all';
       const rows = await leaderboard(me, admin, board, scope, group, terms);
       return res.json({ leaderboard: rows, board, scope, group, terms, current: currentTerm(terms)?.id || '' });
+    }
+
+    // Photos and profile of people on the leaderboard: only those who chose to show them (admins see everyone)
+    if (action === 'lbPhotos') {
+      const ids = new Set((Array.isArray(body.ids) ? body.ids : []).slice(0, 24).map(String));
+      const list = parseUsers(await hgetall('users')).filter((u) => u.photoV && canSee(u, me, admin) && ids.has(readerId(u.email)));
+      const pics = list.length ? await redis('HMGET', 'photos', ...list.map((u) => u.email)) : [];
+      return res.json({ photos: Object.fromEntries(list.map((u, i) => [readerId(u.email), pics[i] || '']).filter(([, x]) => x)) });
+    }
+    if (action === 'lbProfile') {
+      const id = String(body.id || ''), u = parseUsers(await hgetall('users')).find((x) => readerId(x.email) === id);
+      if (!u || !canSee(u, me, admin)) return fail(404, 'This person does not show a profile.');
+      const [photo, sc] = await Promise.all([u.photoV ? redis('HGET', 'photos', u.email) : '', redis('HGET', 'scores', u.email)]);
+      const rec = sc ? JSON.parse(sc) : {}, all = rec.ch?.all || {};
+      return res.json({ profile: { photo: photo || '', group: (userType(u) === 'staff' ? u.department : u.cohort) || '', bio: u.bio || '', points: rec.ch ? overallOf(all) : 0, days: all.days || 0, best: all.best || 0,
+        level: levelOf(all.days || 0).name, allRounderWeeks: all.weeks || 0, bcSessions: all.bcSessions || 0, finished: rec.finished || 0 } });
+    }
+    if (action === 'setShowMe') {
+      user.showMe = body.on === true;
+      await redis('HSET', 'users', me, JSON.stringify(user));
+      return res.json({ user: publicUser(user) });
     }
 
     // ----- admin only (enforced here on the server) -----

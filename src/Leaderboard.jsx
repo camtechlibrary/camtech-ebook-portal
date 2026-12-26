@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Trophy, Medal, Flame, RefreshCw, Award, AlertCircle, CalendarDays, Plus, Trash2, X, Save } from 'lucide-react';
 import HowPoints from './HowPoints.jsx';
+import ReaderCard from './ReaderCard.jsx';
+import { Avatar } from './Profile.jsx';
 import { RC, challengeOn, challengeDates, ChallengeLinks } from './ReadingChallenge.jsx';
 import { LevelBadge } from './ChallengePanel.jsx';
 
@@ -52,7 +54,7 @@ function TermEditor({ api, terms, onClose, onSaved, flash }) {
 }
 
 // Three boards (Overall / Readers / Researchers), for All time (never resets) or one term
-export default function Leaderboard({ api, isAdmin, myType = 'student', flash }) {
+export default function Leaderboard({ api, isAdmin, myType = 'student', flash, user, setUser }) {
   const [board, setBoard] = useState('overall');   // opens on Overall
   const [group, setGroup] = useState('all');   // opens on All (students and staff together)
   const [scope, setScope] = useState('all');   // 'all' = all time, or a term id
@@ -60,6 +62,10 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
   const [editing, setEditing] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const [rows, setRows] = useState(null);
+  const [photos, setPhotos] = useState({});          // reader id + photo version -> picture
+  const [card, setCard] = useState(null);            // the reader whose profile is open
+  const [sharing, setSharing] = useState(false);
+  const asked = useRef(new Set());
   const [err, setErr] = useState('');
 
   const load = useCallback(async () => {
@@ -70,6 +76,27 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
     } catch (e) { setErr(e.message); }
   }, [api, board, scope, group]);
   useEffect(() => { setRows(null); load(); }, [load]);
+  const picKey = (r) => `${r.id}:${r.photoV}`;
+  // Photos come after the ranking, 24 at a time, so the board itself opens fast
+  useEffect(() => {
+    const need = (rows || []).filter((r) => r.id && r.photoV && !asked.current.has(picKey(r))).slice(0, 240);
+    if (!need.length) return;
+    need.forEach((r) => asked.current.add(picKey(r)));
+    (async () => {
+      for (let i = 0; i < need.length; i += 24) {
+        const part = need.slice(i, i + 24);
+        try { const d = await api('lbPhotos', { ids: part.map((r) => r.id) }); setPhotos((p) => ({ ...p, ...Object.fromEntries(part.filter((r) => d.photos[r.id]).map((r) => [picKey(r), d.photos[r.id]])) })); }
+        catch { part.forEach((r) => asked.current.delete(picKey(r))); return; }
+      }
+    })();
+  }, [rows, api]);
+  const photoOf = (r) => (r.id ? photos[picKey(r)] || '' : '');
+  const closeCard = useCallback(() => setCard(null), []);
+  const share = async (on) => {
+    setSharing(true);
+    try { const d = await api('setShowMe', { on }); setUser?.(d.user); flash?.(on ? 'Your profile is now shown on the leaderboard.' : 'Your profile is hidden again.'); await load(); } catch (e) { flash?.(e.message); }
+    setSharing(false);
+  };
 
   const me = rows?.find((r) => r.isMe);
   const tab = (active) => `px-4 py-2 rounded-lg text-xs font-bold transition ${active ? 'bg-amber-500 text-[#020617]' : 'text-slate-400 hover:text-slate-100'}`;
@@ -121,12 +148,19 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
         </div>
       )}
 
+      {rows && !isAdmin && user && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4">
+          <p className="text-sm text-slate-300 flex-1 basis-64">{user.showMe ? 'Other readers can see your name, photo, class or department, About me and reading totals.' : 'Your profile is hidden: other readers see only a short form of your name. You can show your name, photo, class or department, About me and reading totals.'}</p>
+          <button onClick={() => share(!user.showMe)} disabled={sharing} className={`px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-60 ${user.showMe ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-amber-500 hover:bg-amber-400 text-[#020617]'}`}>{user.showMe ? 'Hide my profile' : 'Show my profile'}</button>
+        </div>
+      )}
+
       {rows && rows.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {rows.slice(0, 3).map((r) => (
             <div key={r.rank + r.name} className={`rounded-2xl border p-5 text-center space-y-1 ${r.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
-              <div className="flex justify-center"><Medal className={`w-7 h-7 ${medal[Math.min(r.rank, 3) - 1]}`} /></div>
-              <div className="font-bold text-slate-100 truncate">{r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
+              <div className="relative w-fit mx-auto mb-2"><Avatar name={r.name} photo={photoOf(r)} size={72} /><span className="absolute -bottom-1 -right-2 p-1 rounded-full bg-slate-900 border border-slate-700"><Medal className={`w-5 h-5 ${medal[Math.min(r.rank, 3) - 1]}`} /></span></div>
+              <div className="font-bold text-slate-100 truncate">{r.id ? <button onClick={() => setCard(r)} className="hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
               <div className="text-2xl font-extrabold font-mono text-amber-400">{r.points}</div>
               <div className="text-[11px] text-slate-400">{r.days} valid days · 🔥 {r.streak}</div>
               <div className="flex justify-center gap-1.5 pt-1"><LevelBadge name={r.level} small />{r.allRounderWeeks > 0 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{r.allRounderWeeks}</span>}</div>
@@ -136,7 +170,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
 
       {rows && (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[860px] text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
               <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / Book Club / All-Rounder</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
@@ -144,7 +178,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
               {rows.map((r, i) => (
                 <tr key={i} className={r.isMe ? 'bg-amber-500/10' : 'hover:bg-slate-800/50'}>
                   <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
-                  <td className="p-3 font-bold text-slate-100">{r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
+                  <td className="p-3 font-bold text-slate-100 whitespace-nowrap"><Avatar name={r.name} photo={photoOf(r)} size={32} className="!inline-flex align-middle mr-3" />{r.id ? <button onClick={() => setCard(r)} title={`See the profile of ${r.name}`} className="hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
                   <td className="p-3 font-mono font-bold text-amber-400 text-sm">{r.points}</td>
                   {board === 'overall' && <td className="p-3 font-mono text-slate-300">{r.reader} / {r.researcher} / {r.bookclub || 0} / {r.allRounderWeeks * 5}</td>}
                   <td className="p-3 font-mono">{r.days}</td>
@@ -157,6 +191,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash })
           </table>
         </div>
       )}
+      {card && <ReaderCard api={api} row={card} photo={photoOf(card)} onClose={closeCard} />}
     </div>
   );
 }

@@ -74,6 +74,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Data in Redis: `day:<email>` (one record per day), `scores` (totals per person), `settings.terms`.
 
 ## Profiles
+- **On the leaderboard** names are masked and photos hidden until the person chooses "Show my profile" (`user.showMe`). Admins see everyone. `public/privacy.html` says the same: change both together.
 Every student and staff member has a **Profile** page (nav bar, or click your picture): photo, name, cohort or department, "About me", reading summary with all-time and per-term points, change password, sign out everywhere. Photos are cropped to a square and shrunk to a small JPEG in the browser and stored in Redis (`photos`). Leaderboards show masked names to other students and no photos. Admins can remove an unsuitable photo.
 
 ## Admin pages

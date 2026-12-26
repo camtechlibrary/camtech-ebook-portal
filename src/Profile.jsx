@@ -94,7 +94,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="border-b border-slate-800 pb-5"><h2 className="text-2xl font-bold text-slate-100 font-serif">My Profile</h2><p className="text-slate-400 text-sm">Your photo and details are seen by you and the library admins.</p></div>
+      <div className="border-b border-slate-800 pb-5"><h2 className="text-2xl font-bold text-slate-100 font-serif">My Profile</h2><p className="text-slate-400 text-sm">{user.showMe ? 'Other readers can open your profile from the leaderboard. They never see your email or which books you read.' : 'Your photo and details are seen by you and the library admins only.'}</p></div>
       {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -143,6 +143,10 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
             <div className="text-xs text-slate-300"><b>My subjects</b> <span className="text-slate-500">(shown first in the catalog)</span><div className="mt-0.5 text-slate-400">{subjects.length ? subjects.join(', ') : 'Not chosen yet'}</div></div>
             <button type="button" onClick={onSubjects} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Change</button>
           </div>
+          {user.role !== 'admin' && <label className="flex items-start gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer">
+            <input type="checkbox" checked={!!user.showMe} disabled={!!busy} onChange={async (e) => { const on = e.target.checked; setBusy('show'); try { const d = await api('setShowMe', { on }); setUser({ ...user, showMe: d.user.showMe }); flash(on ? 'Your profile is now shown on the leaderboard.' : 'Your profile is hidden again.'); } catch (x) { setError(x.message); } setBusy(''); }} className="mt-0.5 w-4 h-4 accent-amber-500" />
+            <span className="text-xs text-slate-300"><b>Show my profile on the leaderboard</b><span className="block text-slate-400">Other readers see your name, photo, class or department, About me and reading totals.</span></span>
+          </label>}
           <div className="text-[11px] text-slate-500">Account type: <b className="text-slate-300">{user.role === 'admin' ? 'Admin (staff)' : isStaff ? 'Staff' : 'Student'}</b>. Ask the library if this is wrong.</div>
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={!!busy} className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm inline-flex items-center gap-2"><Check className="w-4 h-4" /> {busy === 'save' ? 'Saving...' : 'Save details'}</button>

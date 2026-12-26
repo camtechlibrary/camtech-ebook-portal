@@ -1157,7 +1157,7 @@ export default function App() {
         {/* ================= LEADERBOARD ================= */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
-            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} />
+            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} user={user} setUser={setUser} />
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
           </div>
         )}
