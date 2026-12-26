@@ -333,20 +333,24 @@ async function saveBcSession({ id, date, title, note, attendees, usersRaw, by, a
   await Promise.all([...new Set([...removed, ...attendees])].filter((e) => usersRaw[e]).map((e) => refreshScore(JSON.parse(usersRaw[e]))));
   return { session, old };
 }
-const personKey = (n) => String(n || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, '');
+const nameWords = (n) => String(n || '').toLowerCase().normalize('NFKC').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+const personKey = (n) => nameWords(n).join('');
+// Cambodian names are often written surname first, the portal usually has the surname last: "Taing Kimhak" = "Kimhak Taing".
+const anyOrderKey = (n) => nameWords(n).sort().join(' ');
 // Makes the points match the Book Club dashboard for one track: Attended gives them, changing to Absent takes them back.
 // People an admin added by hand on the portal are kept. A session deleted on the Book Club site keeps its points.
 async function applyBookClub({ track, sessions, checkins, by }) {
   const usersRaw = await hgetall('users');
   const users = Object.values(usersRaw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
-  const byName = new Map();
-  users.forEach((u) => { const k = personKey(u.name); if (k) byName.set(k, byName.has(k) ? null : u.email); });   // null = two people share the name
+  const byName = new Map(), byWords = new Map();         // null = two people share the name, so nobody is guessed
+  users.forEach((u) => [[byName, personKey(u.name)], [byWords, anyOrderKey(u.name)]].forEach(([m, k]) => { if (k) m.set(k, m.has(k) ? null : u.email); }));
   const findEmail = (c) => {
     const mail = String(c.email || '').trim().toLowerCase();
     if (mail) return usersRaw[mail] ? mail : null;      // the school email decides; never guess someone else
     const id = String(c.memberId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (id.length >= 5) { const m = users.filter((x) => x.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '').endsWith(id)); if (m.length === 1) return m[0].email; }
-    return byName.get(personKey(c.user)) || null;
+    const words = anyOrderKey(c.user);
+    return (byWords.has(words) ? byWords.get(words) : byName.get(personKey(c.user))) || null;
   };
   const stored = Object.values(await hgetall('bookclub')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
   const today = localDay();
