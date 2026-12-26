@@ -1392,7 +1392,7 @@ export default function App() {
         <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
       )}
       {user && requestOpen !== null && <Requests api={api} isAdmin={isAdmin} startTitle={requestOpen} flash={flash} onClose={() => setRequestOpen(null)} onFind={(t) => { setRequestOpen(null); setCollection('all'); setQuick('all'); setSearchQuery(t); }} />}
-      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email }} />}
+      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email, keepCategories: async (updates) => { const d = await api('bulkSetMeta', { updates }); setMeta((prev) => ({ ...prev, ...d.meta })); } }} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
       {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}
 

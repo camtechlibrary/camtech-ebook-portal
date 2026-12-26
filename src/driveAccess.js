@@ -56,17 +56,67 @@ const same = (s) => String(s).trim().replace(/\s+/g, ' ').toLowerCase();
 // Which advisor names have no folder yet? A folder that was only renamed on the portal (alias) counts as existing.
 export async function missingAdvisorFolders(token, rootFolderId, advisorFolderName, names, alias = {}) {
   const top = (await folderNames(token, rootFolderId)).find((f) => same(f.name) === same(advisorFolderName));
-  const have = new Set();
+  const have = new Set(), folders = {};                      // folders: advisor name -> Drive folder id
   if (top) {
     const subs = await folderNames(token, top.id);
     const all = subs.map((f) => f.name.trim());
     for (const g of subs.filter((f) => /^professors?$/i.test(f.name.trim()))) (await folderNames(token, g.id)).forEach((f) => all.push(`Professor: ${f.name.trim()}`, f.name.trim()));
+    subs.forEach((f) => { folders[same(f.name)] = f.id; });
+    subs.forEach((f) => Object.keys(alias).forEach((k) => { if (same(k) === same(f.name) && !folders[same(alias[k])]) folders[same(alias[k])] = f.id; }));
     all.forEach((n) => { have.add(same(n)); Object.keys(alias).forEach((k) => { if (same(k) === same(n)) have.add(same(alias[k])); }); });
   }
-  return { parentId: top?.id || '', missing: names.filter((n) => n.trim() && !/^professor: /i.test(n) && !have.has(same(n))) };
+  return { parentId: top?.id || '', folders, missing: names.filter((n) => n.trim() && n !== 'Unassigned' && !/^professor: /i.test(n) && !have.has(same(n))) };
 }
 
 export async function createAdvisorFolders(token, rootFolderId, advisorFolderName, parentId, names) {
   const parent = parentId || await ensureFolder(token, rootFolderId, advisorFolderName);
   for (const n of names) await ensureFolder(token, parent, n.trim());
+}
+
+// Books given to an advisor with the Edit button whose file is still outside the advisor's folder.
+// A file has one place in Drive, so a book with two advisors goes to the first one. Magazines stay where they are.
+export function booksToMove(books, folders) {
+  return books.filter((b) => b.zone === 'stem' || (b.zone === 'advisor' && b.folderProf === 'Unassigned')).map((b) => {
+    const to = (b.advisors || []).find((a) => a !== b.folderAdv && a !== 'Unassigned' && folders[same(a)]);
+    return to ? { id: b.driveFileId || b.id, bookId: b.id, title: b.title, category: b.category, to, toId: folders[same(to)] } : null;
+  }).filter(Boolean);
+}
+
+const moveFile = (token, id, from, to) => driveJson(token, `${API}/${id}?addParents=${to}&removeParents=${from}&supportsAllDrives=true&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+
+// Moves one by one. A file that is already in the folder as an exact copy is left where it is. Nothing is renamed or deleted.
+export async function moveBooks(token, list, onProgress) {
+  const moved = [], copies = [], failed = [], inFolder = {};
+  for (const [i, b] of list.entries()) {
+    onProgress?.(i, list.length);
+    try {
+      if (!inFolder[b.toId]) {
+        const sums = new Set(); let page = '';
+        const queue = [b.toId];                              // the folder and its sub-folders
+        while (queue.length) {
+          const id = queue.shift(); page = '';
+          do {
+            const d = await driveJson(token, `${API}?q=${encodeURIComponent(`'${id}' in parents and trashed=false`)}&fields=nextPageToken,files(id,mimeType,md5Checksum)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
+            (d.files || []).forEach((f) => { if (f.mimeType === FOLDER_MIME) queue.push(f.id); else if (f.md5Checksum) sums.add(f.md5Checksum); });
+            page = d.nextPageToken || '';
+          } while (page);
+        }
+        inFolder[b.toId] = sums;
+      }
+      const f = await driveJson(token, `${API}/${b.id}?fields=id,parents,md5Checksum,capabilities(canMoveItemWithinDrive)&supportsAllDrives=true`);
+      const from = (f.parents || [])[0];
+      if (from === b.toId) continue;
+      if (f.md5Checksum && inFolder[b.toId].has(f.md5Checksum)) { copies.push(b); continue; }
+      if (!from || f.capabilities?.canMoveItemWithinDrive === false) throw new Error('this Google account may not move it');
+      await moveFile(token, b.id, from, b.toId);
+      if (f.md5Checksum) inFolder[b.toId].add(f.md5Checksum);
+      moved.push({ ...b, from });
+    } catch (e) { failed.push({ ...b, error: e.message }); }
+  }
+  return { moved, copies, failed };
+}
+export async function undoMoves(token, moved) {
+  const left = [];
+  for (const b of moved) { try { await moveFile(token, b.id, b.toId, b.from); } catch { left.push(b); } }
+  return left;
 }
