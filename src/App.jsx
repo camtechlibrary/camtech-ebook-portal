@@ -7,6 +7,7 @@ const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
 const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
 const SyncPanel = lazy(() => import('./SyncPanel.jsx'));
 const UploadBooks = lazy(() => import('./UploadBooks.jsx'));
+const Help = lazy(() => import('./Help.jsx'));
 const BookClubAdmin = lazy(() => import('./BookClubAdmin.jsx'));
 import CategoryManager from './CategoryManager.jsx';
 import ReadingSession from './ReadingSession.jsx';
@@ -15,6 +16,7 @@ import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
 import NextClub from './NextClub.jsx';
+import StartGuide from './StartGuide.jsx';
 import ReadingChallenge, { challengeOn } from './ReadingChallenge.jsx';
 import Requests from './Requests.jsx';
 import BookNotes from './BookNotes.jsx';
@@ -28,7 +30,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
 } from 'lucide-react';
 
 // ==========================================
@@ -286,15 +288,17 @@ export default function App() {
   // advisor names: follow renames/merges; a removed advisor resolves to '' (book leaves the advisor list)
   const resolveAdv = (name) => { let n = name, i = 0; while (advConfig.alias[n] && i++ < 8) n = advConfig.alias[n]; return advConfig.hidden.includes(n) ? '' : n; };
   const resolveCat = (name) => { let n = name, i = 0; while (catConfig.alias[n] && i++ < 8) n = catConfig.alias[n]; return n; };
-  const books = useMemo(() => rawBooks.map((b) => {
+  const allBooks = useMemo(() => rawBooks.map((b) => {
     const m = meta[b.id];
     const orig = { title: b.title, author: b.author === '' ? '' : b.author, category: resolveCat(b.category) };
     const metaAdvisors = m?.advisors || [];
     const advisors = [...new Set([...(b.folderProf ? [b.folderProf] : []), ...metaAdvisors].map(resolveAdv).filter(Boolean))];
     const folderAdv = b.folderProf ? resolveAdv(b.folderProf) : '';
     if (!m) return { ...b, category: orig.category, orig, tags: [], featured: false, required: [], advisors, metaAdvisors, folderAdv, edited: false };
-    return { ...b, orig, folderAdv, title: m.title || b.title, author: m.author || b.author, category: resolveCat(m.category || b.category), tags: m.tags || [], featured: !!m.featured, required: m.required || [], advisors, metaAdvisors, edited: true };
+    return { ...b, orig, folderAdv, title: m.title || b.title, author: m.author || b.author, category: resolveCat(m.category || b.category), tags: m.tags || [], featured: !!m.featured, required: m.required || [], advisors, metaAdvisors, hidden: !!m.hidden, edited: true };
   }), [rawBooks, meta, catConfig, advConfig]);
+  // Second copies hidden by an admin are not shown, except to someone who already started reading that copy
+  const books = useMemo(() => allBooks.filter((b) => !b.hidden || progress[b.id]), [allBooks, progress]);
   const allCats = useMemo(() => {
     const extra = [...new Set(books.map((b) => b.category))].filter((c) => !catConfig.list.includes(c)).sort();
     return [...catConfig.list, ...extra];
@@ -833,6 +837,7 @@ export default function App() {
               <Avatar name={user.name} photo={photo} size={34} />
               <div className="hidden 2xl:block"><div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">{user.name}{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
             </button>
+            <button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Help" aria-label="Help"><HelpCircle className="w-4 h-4" /></button>
             <ThemePicker theme={theme} setTheme={setTheme} />
             <button onClick={() => { setPwOpen(true); setPwError(''); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Change password"><KeyRound className="w-4 h-4" /></button>
             <button onClick={logout} className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-700/50 rounded-lg transition" title="Sign out"><LogOut className="w-4 h-4" /></button>
@@ -907,6 +912,9 @@ export default function App() {
             <p className="px-4 sm:px-8 mt-2 text-[11px] text-slate-500">Some CamTech Advisor picks are also STEM books, so the cards add up to more than Total books.</p>
             </div>
 
+            {!isAdmin && <StartGuide user={user} challenge={challenge} opened={Object.keys(progress).length > 0} onHelp={() => { setActiveTab('help'); window.scrollTo(0, 0); }} onQa={() => setQaOpen(true)}
+              onBrowse={() => chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              onContinue={() => { const last = Object.entries(progress).sort((a, b) => String(b[1].lastRead || '').localeCompare(String(a[1].lastRead || '')))[0], b = last && books.find((x) => x.id === last[0]); if (b) openBook(b); }} />}
             <ReadingChallenge onLeaderboard={() => { setActiveTab('leaderboard'); window.scrollTo(0, 0); }} />
             <NextClub api={api} />
             {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
@@ -1154,6 +1162,8 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'help' && <Lazy><Help isAdmin={isAdmin} /></Lazy>}
+
         {/* ================= LEADERBOARD ================= */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
@@ -1226,7 +1236,7 @@ export default function App() {
           <div className="space-y-6"><AdminNav /><Lazy><BookClubAdmin api={api} flash={flash} /></Lazy></div>
         )}
         {isAdmin && activeTab === 'manager' && (
-          <div className="space-y-6"><AdminNav /><Lazy><CatalogManager books={books} categories={allCats} cohorts={knownCohorts} professors={professors} onEditCategories={() => setCatModal(true)} api={api} flash={flash} onSaved={saveMeta} /></Lazy></div>
+          <div className="space-y-6"><AdminNav /><Lazy><CatalogManager books={allBooks} views={views} categories={allCats} cohorts={knownCohorts} professors={professors} onEditCategories={() => setCatModal(true)} api={api} flash={flash} onSaved={saveMeta} /></Lazy></div>
         )}
 
         {isAdmin && activeTab === 'upload' && (
@@ -1306,7 +1316,7 @@ export default function App() {
             {inspect.challenge && (
               <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs text-slate-300 flex flex-wrap gap-x-5 gap-y-1">
                 <b className="text-slate-100">Reading Challenge</b>
-                <span>{inspect.challenge.days} valid days{inspect.challenge.level ? ` · ${inspect.challenge.level}` : ''}</span>
+                <span>{inspect.challenge.days} reading days{inspect.challenge.level ? ` · ${inspect.challenge.level}` : ''}</span>
                 <span>Reader {inspect.challenge.reader} pts ({inspect.challenge.readerDays} days)</span>
                 <span>Researcher {inspect.challenge.researcher} pts ({inspect.challenge.researcherDays} days)</span>
                 <span>Best streak {inspect.challenge.best}</span>
@@ -1471,7 +1481,7 @@ export default function App() {
 
       {toast && <div className="fixed bottom-6 right-6 z-[70] bg-slate-900 border border-amber-500/40 text-amber-300 px-4 py-3 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-xs"><Check className="w-4 h-4 shrink-0" /> {toast}</div>}
 
-      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500"><p>© 2026 CamTech University Digital Library • {books.length} books{isAdmin && ` • Active Folder: ${FOLDER_ID.slice(0, 10)}...`}</p></footer>
+      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500"><p className="mb-1"><button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="text-slate-400 hover:text-amber-400 hover:underline">Help</button></p><p>© 2026 CamTech University Digital Library • {books.length} books{isAdmin && ` • Active Folder: ${FOLDER_ID.slice(0, 10)}...`}</p></footer>
     </div>
   );
 }

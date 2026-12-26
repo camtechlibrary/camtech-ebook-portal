@@ -110,8 +110,8 @@ export default function AdminAnalytics({ api, books, flash }) {
       const tot = (x) => x.reader + x.researcher + x.allr + (x.bookclub || 0);
       const ranked = rows.slice().sort((a, b) => tot(b.all) - tot(a.all) || a.name.localeCompare(b.name));
       downloadCsv(`leaderboard-${dateStamp()}.csv`,
-        ['All-time rank', 'Name', 'Email', 'Type', 'Cohort', 'All-time Reader pts', 'All-time Researcher pts', 'All-time All-Rounder pts', 'Book Club sessions', 'Book Club pts', 'All-time total', 'Total valid days',
-          ...terms.flatMap((t) => [`${t.name} total`, `${t.name} valid days`]), 'Level', 'Current streak', 'Hours read'],
+        ['All-time rank', 'Name', 'Email', 'Type', 'Cohort', 'All-time Reader pts', 'All-time Researcher pts', 'All-time All-Rounder pts', 'Book Club sessions', 'Book Club pts', 'All-time total', 'Total reading days',
+          ...terms.flatMap((t) => [`${t.name} total`, `${t.name} reading days`]), 'Level', 'Current streak', 'Hours read'],
         ranked.map((r, i) => [i + 1, r.name, r.email, r.type || 'student', r.cohort, r.all.reader, r.all.researcher, r.all.allr, r.all.bcSessions || 0, r.all.bookclub || 0, tot(r.all), r.totalDays,
           ...r.terms.flatMap((x) => [tot(x), x.days]), r.level, r.streak, +(r.seconds / 3600).toFixed(2)]));
     } catch (e) { flash?.(e.message); }

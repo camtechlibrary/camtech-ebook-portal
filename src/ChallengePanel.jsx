@@ -55,30 +55,30 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
               {[['auto', 'Auto-detect'], ['reader', 'Reader'], ['researcher', 'Researcher']].map(([id, label]) => (
                 <button key={id} onClick={() => onMode?.(id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${c.mode === id ? 'bg-amber-500 text-[#020617]' : 'text-slate-400 hover:text-slate-100'}`}>{label}</button>))}
             </div>
-            <span className="text-[11px] text-slate-500">Time counts only while the tab is open and you scroll, click or turn pages (paused after 90 s idle).</span>
+            <span className="text-[11px] text-slate-500">Time counts only while the tab is open and you scroll, click or turn pages (it pauses after 90 seconds without activity).</span>
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
-            {goalCard('reader', BookOpen, 'Reader — deep read', `15 active minutes on 1 book, then a quick check.`, (
+            {goalCard('reader', BookOpen, 'Reader: one book', 'Read 1 book for 15 minutes, then answer the quick check.', (
               <div className="space-y-1.5">
                 <Bar value={c.reader.bestSec} max={c.reader.targetSec} color="bg-blue-500" />
                 <div className="flex justify-between text-[11px] text-slate-400"><span>{c.reader.bestSec ? `Best: ${title(c.reader.bestBookId)}` : 'Open a book to start'}</span><b className="font-mono text-slate-200">{fmtMin(c.reader.bestSec)} / {fmtMin(c.reader.targetSec)}</b></div>
               </div>), readerDone)}
-            {goalCard('researcher', Search, 'Researcher — quick research', `3+ different books, at least 2 active minutes each, 12 minutes in total.`, (
+            {goalCard('researcher', Search, 'Researcher: many books', 'Read 3 different books, at least 2 minutes each and 12 minutes in total, then answer the quick check.', (
               <div className="space-y-2">
-                <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Books read 2+ min</span><b className="font-mono text-slate-200">{Math.min(c.researcher.qualified, c.researcher.needBooks)} / {c.researcher.needBooks}</b></div><Bar value={c.researcher.qualified} max={c.researcher.needBooks} color="bg-purple-500" h="h-1.5" /></div>
-                <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Active minutes (qualifying books)</span><b className="font-mono text-slate-200">{fmtMin(c.researcher.qualSec)} / {fmtMin(c.researcher.targetSec)}</b></div><Bar value={c.researcher.qualSec} max={c.researcher.targetSec} color="bg-purple-500" h="h-1.5" /></div>
-                <div className="text-[10px] text-slate-500">A book read for under 2 minutes counts as 0.</div>
+                <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Books read for 2 minutes</span><b className="font-mono text-slate-200">{Math.min(c.researcher.qualified, c.researcher.needBooks)} / {c.researcher.needBooks}</b></div><Bar value={c.researcher.qualified} max={c.researcher.needBooks} color="bg-purple-500" h="h-1.5" /></div>
+                <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Reading minutes in those books</span><b className="font-mono text-slate-200">{fmtMin(c.researcher.qualSec)} / {fmtMin(c.researcher.targetSec)}</b></div><Bar value={c.researcher.qualSec} max={c.researcher.targetSec} color="bg-purple-500" h="h-1.5" /></div>
+                <div className="text-[10px] text-slate-500">A book read for less than 2 minutes does not count.</div>
               </div>), resDone)}
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
             <div className="flex items-center justify-between"><div className="text-sm font-bold text-slate-100">Today's points</div><div className="font-mono font-extrabold text-amber-400 text-lg">{c.pts} <span className="text-slate-500 text-sm">/ {c.cap}</span></div></div>
             <div className="grid sm:grid-cols-2 gap-4">
-              <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Base — goal + quick check</span><b className="font-mono text-slate-200">{c.basePts} / {c.baseMax}</b></div><Bar value={c.basePts} max={c.baseMax} color="bg-emerald-500" />
-                <div className="text-[10px] text-slate-500 mt-1">{c.baseDone ? 'Base points earned.' : c.qaReady ? 'Target reached — answer the quick check to earn them.' : 'Reach a goal above, then pass the quick check.'}</div></div>
-              <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Overtime (+{c.overtime.pts} per block)</span><b className="font-mono text-slate-200">{c.overtimePts} / {c.overtimeMax}</b></div><Bar value={c.overtimePts} max={c.overtimeMax} color="bg-amber-500" />
-                <div className="text-[10px] text-slate-500 mt-1">{!c.baseDone ? 'Starts after the base is earned.' : c.pts >= c.cap ? 'Daily cap reached — see you tomorrow!' : c.track === 'reader' ? `Next +${c.overtime.pts}: ${fmtMin(c.overtime.readerSec)} / ${fmtMin(c.overtime.readerBlockSec)} more active minutes` : `Next +${c.overtime.pts}: ${c.overtime.researcherExtra} / ${c.overtime.researcherPerBlock} more books (2 min each)`}</div></div>
+              <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Daily goal and quick check</span><b className="font-mono text-slate-200">{c.basePts} / {c.baseMax}</b></div><Bar value={c.basePts} max={c.baseMax} color="bg-emerald-500" />
+                <div className="text-[10px] text-slate-500 mt-1">{c.baseDone ? 'You have these points.' : c.qaReady ? 'You reached the goal. Answer the quick check to get these points.' : 'Reach a goal above, then answer the quick check.'}</div></div>
+              <div><div className="flex justify-between text-[11px] text-slate-400 mb-1"><span>Extra points (+{c.overtime.pts} each time)</span><b className="font-mono text-slate-200">{c.overtimePts} / {c.overtimeMax}</b></div><Bar value={c.overtimePts} max={c.overtimeMax} color="bg-amber-500" />
+                <div className="text-[10px] text-slate-500 mt-1">{!c.baseDone ? 'Starts after your daily goal.' : c.pts >= c.cap ? 'You have all points for today. See you tomorrow!' : c.track === 'reader' ? `Next +${c.overtime.pts}: ${fmtMin(c.overtime.readerSec)} / ${fmtMin(c.overtime.readerBlockSec)} more minutes` : `Next +${c.overtime.pts}: ${c.overtime.researcherExtra} / ${c.overtime.researcherPerBlock} more books (2 min each)`}</div></div>
             </div>
             {c.qaReady && <button onClick={onOpenQa} className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><HelpCircle className="w-4 h-4" /> Answer the quick check (+{c.baseMax})</button>}
           </div>
@@ -87,14 +87,14 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-1"><div className="text-[11px] text-slate-400 flex items-center gap-1.5"><Flame className="w-3.5 h-3.5 text-orange-400" /> Streak</div>
                 <div className="text-2xl font-extrabold font-mono text-slate-100">{st.streak.current} <span className="text-xs text-slate-500 font-sans">day{st.streak.current === 1 ? '' : 's'}</span></div>
-                <div className="text-[10px] text-slate-500">+{st.streak.bonus} bonus in {st.streak.nextBonusIn} valid day{st.streak.nextBonusIn === 1 ? '' : 's'} · best {st.streak.best}. Up to 2 rest days a week are forgiven.</div></div>
+                <div className="text-[10px] text-slate-500">+{st.streak.bonus} bonus in {st.streak.nextBonusIn} more day{st.streak.nextBonusIn === 1 ? '' : 's'} · best {st.streak.best}. You can rest up to 2 days a week.</div></div>
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-1.5"><div className="text-[11px] text-slate-400 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-blue-400" /> This week · All-Rounder</div>
                 <div className="flex items-center gap-2 text-xs text-slate-300"><span className="w-20">Reader days</span><Bar value={st.week.readerDays} max={st.week.need} color="bg-blue-500" h="h-1.5" /><b className="font-mono w-8 text-right">{Math.min(st.week.readerDays, st.week.need)}/{st.week.need}</b></div>
                 <div className="flex items-center gap-2 text-xs text-slate-300"><span className="w-20">Researcher</span><Bar value={st.week.researcherDays} max={st.week.need} color="bg-purple-500" h="h-1.5" /><b className="font-mono w-8 text-right">{Math.min(st.week.researcherDays, st.week.need)}/{st.week.need}</b></div>
                 <div className="text-[10px] text-slate-500">{st.week.done ? `All-Rounder earned this week (+${st.week.bonus})!` : `Do both to earn +${st.week.bonus} and the All-Rounder badge.`}{st.allRounderWeeks > 0 ? ` Badges so far: ${st.allRounderWeeks}.` : ''}</div></div>
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-1.5"><div className="text-[11px] text-slate-400 flex items-center gap-1.5"><Trophy className="w-3.5 h-3.5 text-amber-400" /> Level</div>
-                <div className="flex items-center gap-2"><LevelBadge name={st.level.name} />{!st.level.name && <span className="text-xs text-slate-400">No level yet</span>}<span className="text-xs text-slate-400 font-mono">{st.totalDays} valid days</span></div>
-                {st.level.nextName ? <><Bar value={st.totalDays} max={st.level.nextAt} color="bg-yellow-500" h="h-1.5" /><div className="text-[10px] text-slate-500">{st.level.nextAt - st.totalDays} more valid day(s) to {st.level.nextName}</div></> : <div className="text-[10px] text-emerald-400">Top level reached!</div>}</div>
+                <div className="flex items-center gap-2"><LevelBadge name={st.level.name} />{!st.level.name && <span className="text-xs text-slate-400">No level yet</span>}<span className="text-xs text-slate-400 font-mono">{st.totalDays} reading days</span></div>
+                {st.level.nextName ? <><Bar value={st.totalDays} max={st.level.nextAt} color="bg-yellow-500" h="h-1.5" /><div className="text-[10px] text-slate-500">{st.level.nextAt - st.totalDays} more reading day(s) to {st.level.nextName}</div></> : <div className="text-[10px] text-emerald-400">Top level reached!</div>}</div>
             </div>
           )}
           {st && <div className="text-[11px] text-slate-400 flex flex-wrap gap-x-6 gap-y-1"><span>All time: <b className="text-slate-200 font-mono">{st.allTime?.total ?? 0}</b> pts</span>{(st.terms || []).filter((t) => t.current).map((t) => <span key={t.id}>{t.name}: <b className="text-slate-200 font-mono">{t.total}</b> pts</span>)}</div>}

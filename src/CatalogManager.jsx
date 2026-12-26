@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
+import BookCleanup from './BookCleanup.jsx';
 import { Pencil, Search, Star, GraduationCap, Tag, X, Check, AlertCircle, UserCheck } from 'lucide-react';
 
 const inputCls = 'w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
@@ -32,7 +33,7 @@ export function BookEditor({ book, categories, cohorts, professors = [], api, on
       title: title.trim() && title.trim() !== o.title ? title.trim() : '',
       author: author.trim() && author.trim() !== o.author ? author.trim() : '',
       category: category.trim() && category.trim() !== o.category ? category.trim() : '',
-      tags: split(tags), featured, required: split(required), advisors: split(advisors),
+      tags: split(tags), featured, required: split(required), advisors: split(advisors), hidden: !!book.hidden,
     });
   };
   const label = 'text-xs font-semibold text-slate-300';
@@ -74,7 +75,7 @@ export function BookEditor({ book, categories, cohorts, professors = [], api, on
   );
 }
 
-export default function CatalogManager({ books, categories, cohorts, professors = [], driveKey = "", onEditCategories, api, onSaved, onBulkSaved, flash }) {
+export default function CatalogManager({ books, views = {}, categories, cohorts, professors = [], driveKey = "", onEditCategories, api, onSaved, onBulkSaved, flash }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('All');
   const [flag, setFlag] = useState('all');
@@ -130,7 +131,7 @@ export default function CatalogManager({ books, categories, cohorts, professors 
       const hay = `${b.title} ${b.author} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       return (!words.length || words.every((w) => hay.includes(w)))
         && (cat === 'All' || b.category === cat)
-        && (flag === 'all' || (flag === 'codeonly' && isCodeOnlyTitle(b.title)) || (flag === 'edited' && b.edited) || (flag === 'featured' && b.featured) || (flag === 'required' && (b.required || []).length) || (flag === 'advisor' && (b.advisors || []).length));
+        && (flag === 'all' || (flag === 'codeonly' && isCodeOnlyTitle(b.title)) || (flag === 'hidden' && b.hidden) || (flag === 'noauthor' && !b.author) || (flag === 'edited' && b.edited) || (flag === 'featured' && b.featured) || (flag === 'required' && (b.required || []).length) || (flag === 'advisor' && (b.advisors || []).length));
     });
   }, [books, q, cat, flag]);
 
@@ -160,13 +161,14 @@ export default function CatalogManager({ books, categories, cohorts, professors 
         {[['Edited', counts.edited, 'text-amber-400'], ['Featured', counts.featured, 'text-amber-400'], ['Required reading', counts.required, 'text-blue-400'], ['CamTech Advisor', counts.advisor, 'text-amber-400']].map(([l, v, c]) => (
           <div key={l} className="bg-slate-900 border border-slate-800 rounded-2xl p-4"><div className="text-[10px] uppercase font-bold text-slate-400">{l}</div><div className={`text-2xl font-extrabold font-mono ${c}`}>{v}</div></div>))}
       </div>
+      <BookCleanup books={books} views={views} api={api} onSaved={onSaved} flash={flash} />
       <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 shadow-lg">
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[200px]"><Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input value={q} onChange={(e) => { setQ(e.target.value); setShow(50); }} placeholder="Search title, author or tag..." className="w-full pl-9 pr-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" /></div>
           <select value={cat} onChange={(e) => { setCat(e.target.value); setShow(50); }} className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-300 text-sm"><option>All</option>{categories.map((c) => <option key={c}>{c}</option>)}</select>
           <select value={flag} onChange={(e) => { setFlag(e.target.value); setShow(50); }} className="px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-300 text-sm">
-            <option value="all">All books</option><option value="codeonly">Number / code-only titles</option><option value="edited">Edited only</option><option value="featured">Featured only</option><option value="required">Required reading only</option><option value="advisor">CamTech Advisor only</option></select>
+            <option value="all">All books</option><option value="codeonly">Number / code-only titles</option><option value="noauthor">No author</option><option value="hidden">Hidden copies</option><option value="edited">Edited only</option><option value="featured">Featured only</option><option value="required">Required reading only</option><option value="advisor">CamTech Advisor only</option></select>
         </div>
         <p className="text-[11px] text-slate-500">{list.length} book(s)</p>
         <div className="overflow-x-auto">
@@ -182,6 +184,7 @@ export default function CatalogManager({ books, categories, cohorts, professors 
                     {(b.advisors || []).length > 0 && <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-semibold" title={b.advisors.join(', ')}>Advisor: {b.advisors.join(', ')}</span>}</div></td>
                   <td className="px-3"><div className="flex flex-wrap gap-1">{(b.tags || []).map((t) => <span key={t} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] inline-flex items-center gap-1"><Tag className="w-2.5 h-2.5" />{t}</span>)}</div></td>
                   <td className="px-3"><div className="flex flex-wrap gap-1">
+                    {b.hidden && <span className="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 text-[10px] font-bold">HIDDEN COPY</span>}
                     {b.featured && <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[10px] font-bold">FEATURED</span>}
                     {(b.required || []).length > 0 && <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[10px] font-bold" title={b.required.join(', ')}>REQUIRED: {b.required.join(', ')}</span>}
                     {b.edited && <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">edited</span>}</div></td>

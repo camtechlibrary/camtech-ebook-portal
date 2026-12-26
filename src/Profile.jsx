@@ -163,7 +163,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
           <>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               {[['Read time', fmtTime(totalSec), Clock, 'text-amber-400'], ['Books opened', vals.length, BookOpen, 'text-slate-100'], ['Finished', finished.length, CheckCircle, 'text-emerald-400'],
-                ['Valid days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['All-time points', st?.allTime?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
+                ['Reading days', st?.totalDays ?? 0, CalendarDays, 'text-slate-100'], ['Streak', `${st?.streak?.current ?? 0} (best ${st?.streak?.best ?? 0})`, Flame, 'text-orange-400'], ['All-time points', st?.allTime?.total ?? 0, Award, 'text-amber-400']].map(([l, v, Icon, c]) => (
                 <div key={l} className="bg-slate-950 border border-slate-800 rounded-xl p-3"><div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1"><Icon className="w-3 h-3" />{l}</div><div className={`text-lg font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
@@ -178,8 +178,8 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
                     <div className="text-[10px] text-slate-500 font-mono">{t.start} → {t.end}</div>
                   </div>))}</div>
               </div>)}
-            {st?.level?.name ? <div className="flex items-center gap-2 text-xs text-slate-300"><LevelBadge name={st.level.name} /> {st.level.nextName ? `${st.level.nextAt - st.totalDays} more valid days to ${st.level.nextName}` : 'Top level reached'}</div>
-              : <div className="text-xs text-slate-400">{st?.level?.nextName ? `${st.level.nextAt - (st.totalDays || 0)} valid reading days to reach ${st.level.nextName}.` : ''}</div>}
+            {st?.level?.name ? <div className="flex items-center gap-2 text-xs text-slate-300"><LevelBadge name={st.level.name} /> {st.level.nextName ? `${st.level.nextAt - st.totalDays} more reading days to ${st.level.nextName}` : 'Top level reached'}</div>
+              : <div className="text-xs text-slate-400">{st?.level?.nextName ? `${st.level.nextAt - (st.totalDays || 0)} reading days to reach ${st.level.nextName}.` : ''}</div>}
             <div>
               <div className="text-xs font-semibold text-slate-300 mb-2">Recently finished</div>
               {finished.length === 0 ? <p className="text-xs text-slate-500">No finished books yet.</p> : (

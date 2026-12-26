@@ -66,8 +66,8 @@ export default function ReadingSession({ api, bookId, enabled, opening = false, 
   const pill = !enabled
     ? { cls: 'bg-slate-800 text-slate-400', Icon: EyeOff, text: opening ? 'The timer starts when the book is open' : 'Time counts only while a book is open in the portal viewer' }
     : status === 'active' ? { cls: 'bg-emerald-500/15 text-emerald-400', Icon: Timer, text: 'Counting your reading time' }
-    : status === 'idle' ? { cls: 'bg-amber-500/15 text-amber-400', Icon: PauseCircle, text: senses ? 'Paused — scroll or click to continue' : 'Paused — click here to continue' }
-    : { cls: 'bg-slate-700/50 text-slate-300', Icon: PauseCircle, text: 'Paused — this tab is not active' };
+    : status === 'idle' ? { cls: 'bg-amber-500/15 text-amber-400', Icon: PauseCircle, text: senses ? 'Paused: scroll or click to continue' : 'Paused: click here to continue' }
+    : { cls: 'bg-slate-700/50 text-slate-300', Icon: PauseCircle, text: 'Paused: this tab is not active' };
   const Bar = ({ value, max, color }) => <div className="w-24 sm:w-32 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className={`h-full ${color}`} style={{ width: `${pct(value, max)}%` }} /></div>;
 
   return (
@@ -80,9 +80,9 @@ export default function ReadingSession({ api, bookId, enabled, opening = false, 
         <span className="font-mono text-slate-300">This book today: <b className="text-slate-100">{fmtClock(cur)}</b></span>
         <span className="flex items-center gap-2 text-slate-400">Reader <Bar value={readerBest} max={c.reader.targetSec} color="bg-blue-500" /> <b className="font-mono text-slate-200">{fmtClock(readerBest)}/{fmtClock(c.reader.targetSec)}</b></span>
         <span className="flex items-center gap-2 text-slate-400">Researcher <Bar value={Math.min(resQual, 3) + Math.min(resSec / c.researcher.targetSec, 1)} max={4} color="bg-purple-500" /> <b className="font-mono text-slate-200">{Math.min(resQual, 3)}/3 books · {Math.floor(resSec / 60)}/{c.researcher.targetSec / 60} min</b></span>
-        <span className="flex items-center gap-1.5 text-slate-400">Today <b className="font-mono text-slate-100">{c.pts}/{c.cap} pts</b> <span className="text-slate-500">(base {c.basePts}/{c.baseMax} · overtime {c.overtimePts}/{c.overtimeMax})</span></span>
+        <span className="flex items-center gap-1.5 text-slate-400">Today <b className="font-mono text-slate-100">{c.pts}/{c.cap} pts</b> <span className="text-slate-500">(goal {c.basePts}/{c.baseMax}, extra {c.overtimePts}/{c.overtimeMax})</span></span>
         {c.baseDone && <span className="flex items-center gap-1 text-emerald-400 font-semibold"><CheckCircle className="w-3.5 h-3.5" /> {c.track === 'reader' ? 'Reader' : 'Researcher'} goal complete</span>}
-        {c.qaReady && <button onClick={onOpenQa} className="ml-auto px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready — earn +{c.baseMax}</button>}
+        {c.qaReady && <button onClick={onOpenQa} className="ml-auto px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready: get +{c.baseMax}</button>}
       </>)}
     </div>
   );

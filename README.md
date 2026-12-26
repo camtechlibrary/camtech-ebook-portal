@@ -73,6 +73,11 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - All numbers live in `CH` at the top of `api/portal.mjs`. Finishing a book + 10 answers records completion for the bookshelf and analytics but gives no points (`CH.FINISH_BONUS = 0`).
 - Data in Redis: `day:<email>` (one record per day), `scores` (totals per person), `settings.terms`.
 
+## Help for new people
+- `src/StartGuide.jsx`: three steps on the home page until the first reading day. `src/Help.jsx`: questions and answers, plus an admin guide only admins see.
+- Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
+- Catalog Manager: `src/BookCleanup.jsx` finds author names (file names, Open Library) and hides second copies (`meta.hidden`). Drive files are not changed.
+
 ## Profiles
 - **On the leaderboard** names are masked and photos hidden until the person chooses "Show my profile" (`user.showMe`). Admins see everyone. `public/privacy.html` says the same: change both together.
 Every student and staff member has a **Profile** page (nav bar, or click your picture): photo, name, cohort or department, "About me", reading summary with all-time and per-term points, change password, sign out everywhere. Photos are cropped to a square and shrunk to a small JPEG in the browser and stored in Redis (`photos`). Leaderboards show masked names to other students and no photos. Admins can remove an unsuitable photo.

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Trophy, Medal, Flame, RefreshCw, Award, AlertCircle, CalendarDays, Plus, Trash2, X, Save } from 'lucide-react';
 import HowPoints from './HowPoints.jsx';
 import ReaderCard from './ReaderCard.jsx';
+import Winners from './Winners.jsx';
 import { Avatar } from './Profile.jsx';
 import { RC, challengeOn, challengeDates, ChallengeLinks } from './ReadingChallenge.jsx';
 import { LevelBadge } from './ChallengePanel.jsx';
@@ -63,6 +64,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
   const [terms, setTerms] = useState([]);
   const [editing, setEditing] = useState(false);
   const [showHow, setShowHow] = useState(false);
+  const [winners, setWinners] = useState(false);
   const [rows, setRows] = useState(null);
   const [photos, setPhotos] = useState({});          // reader id + photo version -> picture
   const [card, setCard] = useState(null);            // the reader whose profile is open
@@ -78,6 +80,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
     } catch (e) { setErr(e.message); }
   }, [api, board, scope, group]);
   useEffect(() => { setRows(null); load(); }, [load]);
+  const phone = typeof window !== 'undefined' && window.innerWidth < 640;
   const picKey = (r) => `${r.id}:${r.photoV}`;
   // Photos come after the ranking, 24 at a time, so the board itself opens fast
   useEffect(() => {
@@ -112,7 +115,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         <div>
           <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
           {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. {challengeDates()}</p>}
-          <p className="text-slate-400 text-sm">Reading gives up to 20 points a day, plus streak and All-Rounder bonuses.</p>
+          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 20 points a day, plus streak and All-Rounder bonuses.</p>
           {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -126,11 +129,13 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
           {terms.map((t) => <button key={t.id} onClick={() => setScope(t.id)} className={tab(scope === t.id)}>{t.name}{today >= t.start && today <= t.end ? ' •' : ''}</button>)}
         </div>
         <button onClick={() => setShowHow(!showHow)} aria-expanded={showHow} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">How points work</button>
+        {isAdmin && !winners && <button onClick={() => setWinners(true)} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Medal className="w-3.5 h-3.5" /> Winners</button>}
         {isAdmin && !editing && <button onClick={() => setEditing(true)} className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Edit terms</button>}
       </div>
+      {winners && isAdmin && <Winners api={api} flash={flash} onClose={() => setWinners(false)} />}
       {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
@@ -142,7 +147,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
             <div><div className="text-xs text-slate-400">Your rank · {label}</div><div className="text-3xl font-extrabold text-amber-400 font-mono">#{me.rank}</div></div>
             <div className="flex gap-6 text-center font-mono flex-wrap">
               <div><div className="text-xl font-bold text-slate-100">{me.points}</div><div className="text-[11px] text-slate-400">points</div></div>
-              <div><div className="text-xl font-bold text-slate-100">{me.days}</div><div className="text-[11px] text-slate-400">valid days</div></div>
+              <div><div className="text-xl font-bold text-slate-100">{me.days}</div><div className="text-[11px] text-slate-400">reading days</div></div>
               <div><div className="text-xl font-bold text-orange-400 flex items-center justify-center gap-1"><Flame className="w-4 h-4" />{me.streak}</div><div className="text-[11px] text-slate-400">streak</div></div>
             </div>
             <div className="flex items-center gap-2"><LevelBadge name={me.level} />{me.allRounderWeeks > 0 && <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{me.allRounderWeeks}</span>}</div>
@@ -158,14 +163,14 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       )}
 
       {rows && rows.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           {rows.slice(0, 3).map((r) => (
-            <div key={r.rank + r.name} className={`rounded-2xl border p-5 text-center space-y-1 ${r.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
-              <div className="relative w-fit mx-auto mb-2"><Avatar name={r.name} photo={photoOf(r)} size={72} /><span className="absolute -bottom-1 -right-2 p-1 rounded-full bg-slate-900 border border-slate-700"><Medal className={`w-5 h-5 ${medal[Math.min(r.rank, 3) - 1]}`} /></span></div>
-              <div className="font-bold text-slate-100 truncate">{r.id ? <button onClick={() => setCard(r)} className="hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
-              <div className="text-2xl font-extrabold font-mono text-amber-400">{r.points}</div>
-              <div className="text-[11px] text-slate-400">{r.days} valid days · 🔥 {r.streak}</div>
-              <div className="flex justify-center gap-1.5 pt-1"><LevelBadge name={r.level} small />{r.allRounderWeeks > 0 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{r.allRounderWeeks}</span>}</div>
+            <div key={r.rank + r.name} className={`min-w-0 rounded-2xl border p-3 sm:p-5 text-center space-y-1 ${r.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
+              <div className="relative w-fit mx-auto mb-2"><Avatar name={r.name} photo={photoOf(r)} size={phone ? 48 : 72} /><span className="absolute -bottom-1 -right-2 p-0.5 sm:p-1 rounded-full bg-slate-900 border border-slate-700"><Medal className={`w-5 h-5 ${medal[Math.min(r.rank, 3) - 1]}`} /></span></div>
+              <div className="font-bold text-slate-100 text-xs sm:text-base truncate">{r.id ? <button onClick={() => setCard(r)} className="max-w-full truncate align-bottom hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
+              <div className="text-xl sm:text-2xl font-extrabold font-mono text-amber-400">{r.points}</div>
+              <div className="hidden sm:block text-[11px] text-slate-400">{r.days} reading days · 🔥 {r.streak}</div>
+              <div className="hidden sm:flex justify-center gap-1.5 pt-1"><LevelBadge name={r.level} small />{r.allRounderWeeks > 0 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{r.allRounderWeeks}</span>}</div>
             </div>))}
         </div>
       )}
@@ -174,7 +179,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
           <table className="w-full min-w-[980px] text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
-              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && PARTS.map(([t]) => <th key={t} className="p-3 text-center whitespace-nowrap">{t}</th>)}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
+              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && PARTS.map(([t]) => <th key={t} className="p-3 text-center whitespace-nowrap">{t}</th>)}<th className="p-3">{board === 'overall' ? 'Reading days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {rows.map((r, i) => (

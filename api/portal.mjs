@@ -843,6 +843,28 @@ export default async function handler(req, res) {
       return res.json({ user: publicUser(user) });
     }
 
+    // Top 3 students and top 3 staff between two dates (all points earned on those days)
+    if (action === 'winners') {
+      if (!admin) return fail(403, 'Admins only.');
+      const from = str(body.from, 10), to = str(body.to, 10);
+      if (!DATE_RE.test(from) || !DATE_RE.test(to) || from > to) return fail(400, 'Choose a first day and a last day.');
+      const span = [{ id: 'w', start: from, end: to }], users = parseUsers(await hgetall('users')).filter((u) => !isAdminEmail(u.email)), out = { student: [], staff: [] };
+      for (let i = 0; i < users.length; i += 30) {
+        await Promise.all(users.slice(i, i + 30).map(async (u) => {
+          const [days, bc] = await Promise.all([hgetall(`day:${u.email}`), hgetall(`bc:${u.email}`)]);
+          const points = overallOf(buildCh(validDaysFrom(days), span, bcDatesFrom(bc)).terms.w), type = userType(u);
+          if (points > 0) out[type].push({ email: u.email, name: u.name, points, group: (type === 'staff' ? u.department : u.cohort) || '', photoV: u.photoV || 0 });
+        }));
+      }
+      for (const k of Object.keys(out)) {
+        const l = out[k].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
+        out[k] = l.map((x) => ({ ...x, rank: 1 + l.filter((y) => y.points > x.points).length })).filter((x) => x.rank <= 3).slice(0, 12);
+        const pics = await Promise.all(out[k].map((x) => (x.photoV ? redis('HGET', 'photos', x.email) : '')));
+        out[k] = out[k].map(({ photoV: _v, ...x }, i) => ({ ...x, photo: pics[i] || '' }));
+      }
+      return res.json(out);
+    }
+
     // ----- admin only (enforced here on the server) -----
     if (action === 'admin') {
       if (!admin) return fail(403, 'Admins only.');
@@ -1156,6 +1178,7 @@ export default async function handler(req, res) {
       if (required.length) clean.required = required;
       const advisors = [...new Set((Array.isArray(m.advisors) ? m.advisors : []).map((t) => str(t, 60)).filter(Boolean))].slice(0, 10);
       if (advisors.length) clean.advisors = advisors;
+      if (m.hidden) clean.hidden = true;                       // a second copy of the same book: not shown in the catalog
       if (Object.keys(clean).length) await redis('HSET', 'meta', bookId, JSON.stringify(clean));
       else await redis('HDEL', 'meta', bookId);
       await log(me, 'Edited catalogue details', str(body.title, 120) || bookId);
@@ -1173,13 +1196,15 @@ export default async function handler(req, res) {
       updates.forEach((u, idx) => {
         const id = str(u.bookId, 100);
         const title = str(u.title, 200), category = str(u.category, 40);
-        if (!id || (!title && !category)) return;
+        const author = str(u.author, 120), hide = typeof u.hidden === 'boolean';
+        if (!id || (!title && !category && !author && !hide)) return;
         let prev = {};
         try { if (existingRaw[idx]) prev = JSON.parse(existingRaw[idx]); } catch {}
         const next = { ...prev };
         if (title) next.title = title;
         if (category) next.category = category;   // bulk "Move to category" from the catalog
-        if (str(u.author, 120) && !next.author) next.author = str(u.author, 120);
+        if (author && !next.author) next.author = author;
+        if (hide) { if (u.hidden) next.hidden = true; else delete next.hidden; }
         savedMeta[id] = next;
         cmds.push(['HSET', 'meta', id, JSON.stringify(next)]);
       });
