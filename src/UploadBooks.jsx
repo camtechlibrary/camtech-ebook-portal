@@ -1,31 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { loadGsi } from './googleId.jsx';
+import { connectDrive, ensureFolder } from './driveAccess.js';
 import { UploadCloud, FileText, CheckCircle, AlertCircle, X, RefreshCw, Link2, GraduationCap, Star } from 'lucide-react';
 
-const SCOPE = 'https://www.googleapis.com/auth/drive';
 const MAX_MB = 300;
-const FOLDER_MIME = 'application/vnd.google-apps.folder';
 const inputCls = 'w-full px-3 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
 const fmtMB = (b) => `${(b / 1048576).toFixed(1)} MB`;
 const split = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 const cleanTitle = (n) => n.replace(/\.(pdf|epub)$/i, '').replace(/[_.-]+/g, ' ').replace(/\s+/g, ' ').trim();
-const q = (s) => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-async function driveJson(token, url, init = {}) {
-  const r = await fetch(url, { ...init, headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) } });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error?.message || `Google Drive error (HTTP ${r.status})`);
-  return j;
-}
-// find a sub-folder by name, or create it
-async function ensureFolder(token, parentId, name) {
-  const list = await driveJson(token, `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${parentId}' in parents and name='${q(name)}' and mimeType='${FOLDER_MIME}' and trashed=false`)}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`);
-  if (list.files?.length) return list.files[0].id;
-  const made = await driveJson(token, 'https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER_MIME, parents: [parentId] }),
-  });
-  return made.id;
-}
 function xhrSend(method, url, headers, body, onProgress) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
@@ -77,21 +59,7 @@ export default function UploadBooks({ clientId, rootFolderId, advisorFolderName,
   const connect = async () => {
     setAuthErr(''); setConnecting(true);
     try {
-      await loadGsi();
-      const resp = await new Promise((resolve, reject) => {
-        const client = window.google.accounts.oauth2.initTokenClient({
-          client_id: clientId, scope: SCOPE, hint: userEmail,
-          callback: (r) => (r.error ? reject(new Error(r.error_description || r.error)) : resolve(r)),
-          error_callback: (e) => reject(new Error(e?.message || e?.type || 'Google sign-in was closed')),
-        });
-        client.requestAccessToken({ prompt: '' });
-      });
-      const token = resp.access_token;
-      const about = await driveJson(token, 'https://www.googleapis.com/drive/v3/about?fields=user(emailAddress,displayName)');
-      const folder = await driveJson(token, `https://www.googleapis.com/drive/v3/files/${rootFolderId}?fields=id,name,capabilities(canAddChildren)&supportsAllDrives=true`).catch(() => null);
-      if (!folder) throw new Error(`${about.user.emailAddress} cannot open the library folder. Sign in with the library account, or share the folder with this account as an Editor.`);
-      if (!folder.capabilities?.canAddChildren) throw new Error(`${about.user.emailAddress} can only view the library folder. Share it with this account as an Editor.`);
-      setAuth({ token, expires: Date.now() + (Number(resp.expires_in) || 3600) * 1000, email: about.user.emailAddress, name: about.user.displayName });
+      setAuth(await connectDrive({ clientId, rootFolderId, userEmail }));
     } catch (e) { setAuthErr(e.message); }
     setConnecting(false);
   };
@@ -119,7 +87,8 @@ export default function UploadBooks({ clientId, rootFolderId, advisorFolderName,
       let parentId = rootFolderId;
       if (dest === 'advisor') {
         const advId = await ensureFolder(token, rootFolderId, advisorFolderName);
-        parentId = await ensureFolder(token, advId, prof.trim());
+        const inGroup = prof.trim().match(/^Professor: (.+)$/);            // the button "Professor: BI" is the folder Professor / BI
+        parentId = inGroup ? await ensureFolder(token, await ensureFolder(token, advId, 'Professor'), inGroup[1]) : await ensureFolder(token, advId, prof.trim());
       }
       let okCount = 0;
       for (const it of items) {

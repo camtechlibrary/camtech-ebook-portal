@@ -49,10 +49,10 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Only PDF and EPUB files are listed. Other files (Word, images…) are listed for admins in Drive Sync as "Skipped file".
 - Folders whose name starts with **Not books** are never shown (files waiting to be deleted).
 - **Collections** (search bar): All Books / STEM Resources / CamTech Advisor / Magazines.
-  - `<library folder>/CamTech Advisor/<Professor name>/book.pdf` -> CamTech Advisor, one chip per professor. The folder name can be changed with `VITE_ADVISOR_FOLDER_NAME`.
+  - `<library folder>/CamTech Advisor/<Professor name>/book.pdf` -> CamTech Advisor, one chip per professor. A folder called `Professor` only groups others: `Professor/BI` becomes the chip "Professor: BI". Chips without books are not shown. The folder name can be changed with `VITE_ADVISOR_FOLDER_NAME`.
   - A top-level folder called `Magazine(s)` (one sub-folder per magazine), or any folder named like a magazine (MIT Technology Review, Scientific American…) -> Magazines.
 - **Categories:** each book is sorted from its file name, then from its folder name (`src/categorize.js`), into: General Education, Engineering, Data Science & AI Engineering, Robotic Engineering, Cybersecurity, Software Engineering, Business Intelligence, Architecture, Khmer. Pure maths and science go to General Education. Admins can move any book with its Edit button, and add, rename or remove categories with "Edit categories" (saved in Redis, `settings.categories`).
-- **Advisors (admin):** Catalog -> CamTech Advisor -> "Edit advisors": rename, add, reorder or remove professor buttons (saved in Redis, `settings.advisors`; Drive folders are not renamed).
+- **Advisors (admin):** Catalog -> CamTech Advisor -> "Edit advisors": rename, add, reorder or remove professor buttons (saved in Redis, `settings.advisors`; Drive folders are not renamed). "Check Drive folders" lists saved advisors without a folder and creates the ones you tick.
 - **Views:** one view per person per book per day. Books are listed most-viewed first (featured / required books are pinned above that).
 
 ## Reading

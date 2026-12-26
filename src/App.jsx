@@ -312,6 +312,8 @@ export default function App() {
     const listed = advConfig.list.filter((n) => !advConfig.hidden.includes(n));
     return [...listed, ...[...found].filter((n) => !listed.includes(n)).sort((a, b) => a.localeCompare(b))];
   }, [books, advConfig]);
+  // Readers see only the buttons that have books. Names without books stay in "Edit advisors".
+  const advisorsShown = useMemo(() => { const has = new Set(books.flatMap((b) => b.advisors || [])); return professors.filter((n) => has.has(n)); }, [books, professors]);
   const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone === 'stem').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length, magazine: books.filter((b) => b.zone === 'magazine').length }), [books]);
   const trending = useMemo(() => {
     // STEM subjects read most in the last 7 days (falls back to all-time views until there is a week of data)
@@ -323,7 +325,7 @@ export default function App() {
   const magazines = useMemo(() => [...new Set([...books.filter((b) => b.zone === 'magazine').map((b) => b.magazine), ...links.map((l) => l.magazine)])].filter(Boolean).sort((a, b) => a.localeCompare(b)), [books, links]);
   const knownCohorts = useMemo(() => [...new Set(books.flatMap((b) => b.required || []))].filter((c) => c !== 'ALL').sort(), [books]);
   useEffect(() => { if (selectedCategory !== 'All' && !allCats.includes(selectedCategory)) setSelectedCategory('All'); }, [allCats, selectedCategory]);
-  useEffect(() => { if (professor !== 'All' && !professors.includes(professor)) setProfessor('All'); }, [professors, professor]);
+  useEffect(() => { if (professor !== 'All' && !advisorsShown.includes(professor)) setProfessor('All'); }, [advisorsShown, professor]);
   const saveAdvisors = async (config) => { const d = await api('setAdvisors', config); setAdvConfig({ list: d.config.list, alias: d.config.alias || {}, hidden: d.config.hidden || [] }); flash('Advisors saved.'); };
   const saveCategories = async (config) => { const d = await api('setCategories', config); setCatConfig(d.config); flash('Categories saved.'); };
   const saveMeta = (id, m) => setMeta((prev) => { const n = { ...prev }; if (m) n[id] = m; else delete n[id]; return n; });
@@ -928,7 +930,7 @@ export default function App() {
                 <div ref={chipRef} className="chip-scroll flex items-center gap-2 overflow-x-auto min-w-0 flex-1">
                 {featuredCount > 0 && <button onClick={() => setQuick(quick === 'featured' ? 'all' : 'featured')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'featured' ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-amber-500/40 text-amber-400 hover:bg-slate-800'}`}><Star className="w-3.5 h-3.5" /> Featured ({featuredCount})</button>}
                 {requiredCount > 0 && <button onClick={() => setQuick(quick === 'required' ? 'all' : 'required')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'required' ? 'bg-blue-600 text-white' : 'bg-slate-900 border border-blue-500/40 text-blue-400 hover:bg-slate-800'}`}><GraduationCap className="w-3.5 h-3.5" /> {isAdmin ? 'Required reading' : 'Required for me'} ({requiredCount})</button>}
-                {(collection === 'advisor' ? ['All', ...professors] : collection === 'magazine' ? ['All', ...magazines] : collection === 'stem' ? ['All', ...allCats] : ['All']).map((cat) => {
+                {(collection === 'advisor' ? ['All', ...advisorsShown] : collection === 'magazine' ? ['All', ...magazines] : collection === 'stem' ? ['All', ...allCats] : ['All']).map((cat) => {
                   const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat && !(collection === 'all' && ['popular', 'new'].includes(quick));
                   return (
                     <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : (setSelectedCategory(cat), ['popular', 'new'].includes(quick) && setQuick('all')))}
@@ -1390,7 +1392,7 @@ export default function App() {
         <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
       )}
       {user && requestOpen !== null && <Requests api={api} isAdmin={isAdmin} startTitle={requestOpen} flash={flash} onClose={() => setRequestOpen(null)} onFind={(t) => { setRequestOpen(null); setCollection('all'); setQuick('all'); setSearchQuery(t); }} />}
-      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} />}
+      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email }} />}
       {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
       {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { X, Plus, Trash2, ArrowUp, ArrowDown, Check, AlertCircle, Undo2, Tag, GraduationCap } from 'lucide-react';
+import { X, Plus, Trash2, ArrowUp, ArrowDown, Check, AlertCircle, Undo2, Tag, GraduationCap, FolderPlus } from 'lucide-react';
 
 const inputCls = 'w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
 
@@ -7,7 +7,7 @@ const NONE = '__none__';
 
 // Add / rename / remove / reorder a list of buttons (categories, or advisors in "CamTech Advisor").
 // names = the buttons shown now, counts = books per name. With allowNone, a removed name can also be taken off every book.
-function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [], onSave, onClose, allowNone = false, minOne = true, maxLen = 40, text }) {
+function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [], onSave, onClose, allowNone = false, minOne = true, maxLen = 40, text, extra = null }) {
   const [rows, setRows] = useState(() => names.map((n, i) => ({ key: `r${i}`, orig: n, name: n, removed: false, moveKey: '' })));
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -99,6 +99,7 @@ function NameListManager({ names, counts, alias: oldAlias, hidden: oldHidden = [
         </div>
         <p className="text-[10px] text-slate-500">{text.foot}</p>
 
+        {extra}
         {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {error}</div>}
         <div className="flex gap-2">
           <button onClick={save} disabled={busy} className="flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /> {busy ? 'Saving...' : text.save}</button>
@@ -119,10 +120,45 @@ export default function CategoryManager({ config, books, onSave, onClose }) {
   }} />;
 }
 
+// Makes a Google Drive folder for every saved advisor who does not have one. It shows the list first and never changes or deletes a folder.
+function DriveFolders({ names, alias, drive }) {
+  const [state, setState] = useState({ step: 'start' });   // start | busy | ready | done
+  const [err, setErr] = useState('');
+  const [off, setOff] = useState(() => new Set());
+  const run = async (fn) => { setErr(''); const before = state; setState({ step: 'busy' }); try { setState(await fn(before)); } catch (e) { setErr(e.message); setState(before.step === 'ready' ? before : { step: 'start' }); } };
+  const check = () => run(async () => {
+    const { connectDrive, missingAdvisorFolders } = await import('./driveAccess.js');
+    const auth = await connectDrive(drive); setOff(new Set());
+    return { step: 'ready', token: auth.token, ...(await missingAdvisorFolders(auth.token, drive.rootFolderId, drive.advisorFolderName, names, alias)) };
+  });
+  const picked = (state.missing || []).filter((n) => !off.has(n));
+  const create = () => run(async (s) => {
+    const { createAdvisorFolders } = await import('./driveAccess.js');
+    await createAdvisorFolders(s.token, drive.rootFolderId, drive.advisorFolderName, s.parentId, picked);
+    return { step: 'done', made: picked };
+  });
+  const btn = 'px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-100 text-xs font-bold flex items-center gap-1.5';
+  return (
+    <div className="rounded-xl border border-slate-800 p-3 space-y-2 text-xs text-slate-300">
+      <p className="font-semibold text-slate-100">Google Drive folders</p>
+      {state.step === 'start' && <><p>Make a folder in {drive.advisorFolderName} for each saved advisor who does not have one. Save new names first.</p>
+        <button type="button" onClick={check} className={btn}><FolderPlus className="w-4 h-4" /> Check Drive folders</button></>}
+      {state.step === 'busy' && <p>Working with Google Drive...</p>}
+      {state.step === 'ready' && (state.missing.length === 0 ? <p>Every advisor already has a folder.</p> : <>
+        <p>These advisors have no folder. Untick a name to skip it.</p>
+        <div className="space-y-1 max-h-40 overflow-y-auto">{state.missing.map((n) => (
+          <label key={n} className="flex items-center gap-2"><input type="checkbox" checked={!off.has(n)} onChange={() => setOff((cur) => { const x = new Set(cur); if (x.has(n)) x.delete(n); else x.add(n); return x; })} /> {n}</label>))}</div>
+        <button type="button" onClick={create} disabled={!picked.length} className={btn}><FolderPlus className="w-4 h-4" /> Create {picked.length} {picked.length === 1 ? 'folder' : 'folders'}</button></>)}
+      {state.step === 'done' && <p>Done. {state.made.length} {state.made.length === 1 ? 'folder' : 'folders'} created: {state.made.join(', ')}. Now put each advisor's books in their folder.</p>}
+      {err && <p className="text-rose-400">{err}</p>}
+    </div>
+  );
+}
+
 // Advisor (professor) buttons in the "CamTech Advisor" collection. names = the advisors shown now, in order.
-export function AdvisorManager({ config, names, books, onSave, onClose }) {
+export function AdvisorManager({ config, names, books, onSave, onClose, drive }) {
   const counts = useMemo(() => { const m = {}; books.forEach((b) => (b.advisors || []).forEach((a) => { const k = String(a).trim().toLowerCase(); m[k] = (m[k] || 0) + 1; })); return m; }, [books]);
-  return <NameListManager names={names} counts={counts} alias={config.alias} hidden={config.hidden} onSave={onSave} onClose={onClose} allowNone minOne={false} maxLen={60} text={{
+  return <NameListManager names={names} counts={counts} alias={config.alias} hidden={config.hidden} onSave={onSave} onClose={onClose} extra={drive?.clientId ? <DriveFolders names={names} alias={config.alias} drive={drive} /> : null} allowNone minOne={false} maxLen={60} text={{
     noun: 'advisor', icon: <GraduationCap className="w-5 h-5 text-amber-400" />, title: 'Manage advisors', save: 'Save advisors', noneLabel: 'no advisor (remove from CamTech Advisor)',
     intro: 'These are the professor buttons in "CamTech Advisor". Rename an advisor (for example fix a spelling), add one, change the order, or remove one: move their books to another advisor, or take the books out of the advisor list.',
     foot: 'Names come from the sub-folders of the CamTech Advisor folder in Google Drive. Changes here only change what the portal shows; Drive folders are not renamed. To add a single book to an advisor, use the book\'s Edit button.',

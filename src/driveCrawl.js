@@ -98,6 +98,7 @@ export async function crawlDrive({ driveKey, folderId, advisorFolder = 'CamTech 
                 else if (cur.zone === 'magazine' && !cur.mag) mag = fname;
                 else if ((cur.depth === 0 || (cur.zone === 'advisor' && cur.depth === 1)) && isMagazineName(fname)) { zone = 'magazine'; prof = ''; mag = fname; }
                 else if (cur.zone === 'advisor' && cur.depth === 1) prof = fname;
+                else if (cur.zone === 'advisor' && cur.depth === 2 && /^professors?$/i.test(cur.prof)) prof = `Professor: ${fname}`;   // "Professor" only groups folders: its sub-folders are the buttons
                 queue.push({ id: f.id, zone, prof, mag, depth: cur.depth + 1, path: `${cur.path} / ${f.name}`, stemRoot, cat }); continue;
               }
               if (f.mimeType.startsWith('application/vnd.google-apps')) continue;
