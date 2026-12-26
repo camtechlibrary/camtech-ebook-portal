@@ -7,6 +7,8 @@ import { RC, challengeOn, challengeDates, ChallengeLinks } from './ReadingChalle
 import { LevelBadge } from './ChallengePanel.jsx';
 
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
+// Where the Overall points come from: one column each
+const PARTS = [['Reader', (r) => r.reader || 0], ['Researcher', (r) => r.researcher || 0], ['Book Club', (r) => r.bookclub || 0], ['All-Rounder', (r) => (r.allRounderWeeks || 0) * 5]];
 const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
 
 const fmtDate = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
@@ -170,9 +172,9 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
 
       {rows && (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
-          <table className="w-full min-w-[860px] text-left text-xs">
+          <table className="w-full min-w-[980px] text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
-              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && <th className="p-3">Reader / Researcher / Book Club / All-Rounder</th>}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
+              <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && PARTS.map(([t]) => <th key={t} className="p-3 text-center whitespace-nowrap">{t}</th>)}<th className="p-3">{board === 'overall' ? 'Valid days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-800">
               {rows.map((r, i) => (
@@ -180,13 +182,13 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
                   <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
                   <td className="p-3 font-bold text-slate-100 whitespace-nowrap"><Avatar name={r.name} photo={photoOf(r)} size={32} className="!inline-flex align-middle mr-3" />{r.id ? <button onClick={() => setCard(r)} title={`See the profile of ${r.name}`} className="hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
                   <td className="p-3 font-mono font-bold text-amber-400 text-sm">{r.points}</td>
-                  {board === 'overall' && <td className="p-3 font-mono text-slate-300">{r.reader} / {r.researcher} / {r.bookclub || 0} / {r.allRounderWeeks * 5}</td>}
+                  {board === 'overall' && PARTS.map(([t, get]) => { const v = get(r); return <td key={t} className={`p-3 text-center font-mono ${v ? 'text-slate-100' : 'text-slate-500'}`}>{v}</td>; })}
                   <td className="p-3 font-mono">{r.days}</td>
                   <td className="p-3 font-mono text-orange-400">{r.streak ? `🔥 ${r.streak}` : '—'}</td>
                   <td className="p-3"><LevelBadge name={r.level} small />{!r.level && <span className="text-slate-500">—</span>}</td>
                   <td className="p-3">{r.allRounderWeeks > 0 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 inline-flex items-center gap-1"><Award className="w-3 h-3" />All-Rounder ×{r.allRounderWeeks}</span> : <span className="text-slate-500">—</span>}</td>
                 </tr>))}
-              {!rows.length && <tr><td colSpan={8} className="p-8 text-center text-slate-500">No one on this board yet. Finish a daily goal to get on it.</td></tr>}
+              {!rows.length && <tr><td colSpan={11} className="p-8 text-center text-slate-500">No one on this board yet. Finish a daily goal to get on it.</td></tr>}
             </tbody>
           </table>
         </div>
