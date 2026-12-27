@@ -89,8 +89,8 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
           {st && (
             <div className="grid sm:grid-cols-3 gap-4">
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-1"><div className="text-[11px] text-slate-400 flex items-center gap-1.5"><Flame className="w-3.5 h-3.5 text-orange-400" /> Streak</div>
-                <div className="text-2xl font-extrabold font-mono text-slate-100">{st.streak.current} <span className="text-xs text-slate-500 font-sans">day{st.streak.current === 1 ? '' : 's'}</span></div>
-                <div className="text-[10px] text-slate-500">+{st.streak.bonus} bonus in {st.streak.nextBonusIn} more day{st.streak.nextBonusIn === 1 ? '' : 's'} · best {st.streak.best}. You can rest up to 2 days a week.</div></div>
+                <div className="text-2xl font-extrabold font-mono text-slate-100">{st.streak.current} <span className="text-xs text-slate-500 font-sans">{st.streak.current === 1 ? 'day' : 'days'}</span></div>
+                <div className="text-[10px] text-slate-500">+{st.streak.bonus} bonus in {st.streak.nextBonusIn} {st.streak.nextBonusIn === 1 ? 'more day' : 'more days'} · best {st.streak.best}. You can rest up to 2 days a week.</div></div>
               <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-1.5"><div className="text-[11px] text-slate-400 flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-blue-400" /> This week · All-Rounder</div>
                 <div className="flex items-center gap-2 text-xs text-slate-300"><span className="w-20">Reader days</span><Bar value={st.week.readerDays} max={st.week.need} color="bg-blue-500" h="h-1.5" /><b className="font-mono w-8 text-right">{Math.min(st.week.readerDays, st.week.need)}/{st.week.need}</b></div>
                 <div className="flex items-center gap-2 text-xs text-slate-300"><span className="w-20">Researcher</span><Bar value={st.week.researcherDays} max={st.week.need} color="bg-purple-500" h="h-1.5" /><b className="font-mono w-8 text-right">{Math.min(st.week.researcherDays, st.week.need)}/{st.week.need}</b></div>

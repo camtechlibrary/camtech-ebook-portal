@@ -174,7 +174,7 @@ function BookCover({ book, cover, className = '' }) {
         <div className="absolute inset-0 p-4 flex flex-col justify-end">
           <Motif kind={motifFor(book.category)} className="cover-motif absolute top-[14%] left-1/2 -translate-x-1/2 w-[58%] max-w-[120px] text-white/35" />
           <p className="cover-cat text-[10px] text-[#fcd34d] font-bold uppercase tracking-wider">{book.category}</p>
-          <h3 className="cover-title text-[#ffffff] font-bold text-sm line-clamp-3 leading-snug relative">{book.title}</h3>
+          <h3 translate="no" className="cover-title text-[#ffffff] font-bold text-sm line-clamp-3 leading-snug relative">{book.title}</h3>
         </div>
       )}
     </div>
@@ -1053,7 +1053,7 @@ export default function App() {
                         <div key={l.id} className="group relative bg-slate-900 border border-slate-800 hover:border-blue-500/60 rounded-2xl p-4 transition">
                           <a href={l.url} target="_blank" rel="noopener noreferrer" className="block space-y-1.5">
                             <div className="flex items-center gap-2 text-[11px] font-semibold text-blue-400 uppercase tracking-wide"><ExternalLink className="w-3.5 h-3.5" /> {l.magazine}</div>
-                            <div className="font-bold text-slate-100 leading-snug group-hover:text-blue-300">{l.title}</div>
+                            <div translate="no" className="font-bold text-slate-100 leading-snug group-hover:text-blue-300">{l.title}</div>
                             {l.note && <div className="text-xs text-slate-400 line-clamp-2">{l.note}</div>}
                             <div className="text-[11px] text-slate-500">{host(l.url)} · opens in a new tab</div>
                           </a>
@@ -1091,7 +1091,7 @@ export default function App() {
                         {p?.isFinished && <span className="absolute bottom-2 right-2 bg-emerald-500 text-[#020617] p-1 rounded-full shadow-lg"><CheckCircle className="w-4 h-4" /></span>}
                       </div>
                       <div className="mt-3 flex-1 space-y-1">
-                        <h4 className="font-bold text-slate-100 text-sm line-clamp-2 group-hover:text-amber-400 transition-colors">{book.title}</h4>
+                        <h4 translate="no" className="font-bold text-slate-100 text-sm line-clamp-2 group-hover:text-amber-400 transition-colors">{book.title}</h4>
                         <p className="text-xs text-slate-400 line-clamp-1">{book.author}</p>
                         {book.advisors.length > 0 && <p className="text-[11px] text-amber-400 line-clamp-1" title={book.advisors.join(', ')}>Recommended by {book.advisors.join(', ')}</p>}
                         <p className="text-[11px] text-slate-500"><span className="book-cat" data-major={motifFor(book.category)}>{book.category}</span>{book.fileSize ? ` • ${book.fileSize}` : ''}</p>
@@ -1122,7 +1122,7 @@ export default function App() {
                       const p = progress[book.id];
                       return (
                         <tr key={book.id} className="hover:bg-slate-800/50">
-                          <td className="py-3 px-4"><div className="flex items-center gap-3"><BookCover book={book} cover={covers[book.id]} className="w-9 h-12 rounded shrink-0" /><span className="font-bold text-slate-100">{book.title}{book.featured && <Star className="inline w-3.5 h-3.5 text-amber-400 ml-1.5 -mt-0.5" />}{(isAdmin ? (book.required || []).length > 0 : isRequiredForMe(book)) && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold align-middle">Required</span>}</span></div></td>
+                          <td className="py-3 px-4"><div className="flex items-center gap-3"><BookCover book={book} cover={covers[book.id]} className="w-9 h-12 rounded shrink-0" /><span translate="no" className="font-bold text-slate-100">{book.title}{book.featured && <Star className="inline w-3.5 h-3.5 text-amber-400 ml-1.5 -mt-0.5" />}{(isAdmin ? (book.required || []).length > 0 : isRequiredForMe(book)) && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold align-middle">Required</span>}</span></div></td>
                           <td className="py-3 px-4 text-slate-400">{book.category}</td><td className="py-3 px-4 font-mono">{book.format}</td>
                           <td className="py-3 px-4 font-mono text-blue-300">{views[book.id] || 0}</td>
                           <td className="py-3 px-4 font-mono text-amber-400">{p ? (p.isFinished ? 'Completed' : fmtTime(p.seconds)) : '—'}</td>
@@ -1159,7 +1159,7 @@ export default function App() {
                     {want.map((book) => (
                       <div key={book.id} className="space-y-2">
                         <button onClick={() => openBook(book)} title={`Read ${book.title}`} className="block w-full"><BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl" /></button>
-                        <p className="text-xs font-semibold text-slate-200 line-clamp-2">{book.title}</p>
+                        <p translate="no" className="text-xs font-semibold text-slate-200 line-clamp-2">{book.title}</p>
                         <button onClick={() => toggleSave(book)} className="text-[11px] text-slate-400 hover:text-rose-400">Remove</button>
                       </div>))}
                   </div>
@@ -1176,7 +1176,7 @@ export default function App() {
                       <div key={book.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-4">
                         <BookCover book={book} cover={covers[book.id]} className="w-16 aspect-[3/4] rounded-lg shrink-0" />
                         <div className="flex-1 min-w-0 space-y-1">
-                          <h4 className="font-bold text-slate-100 text-sm line-clamp-2">{book.title}</h4>
+                          <h4 translate="no" className="font-bold text-slate-100 text-sm line-clamp-2">{book.title}</h4>
                           <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />
                           <div className="flex gap-2 pt-2">
                             <button onClick={() => openBook(book)} className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">{fin ? 'Re-open' : 'Resume'}</button>
@@ -1409,13 +1409,13 @@ export default function App() {
               const book = b || { id, title: `Book ${id}` };
               return (
                 <div key={id} className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-                  <div className="flex justify-between gap-3"><h5 className="font-bold text-slate-100 text-sm">{book.title}</h5>
+                  <div className="flex justify-between gap-3"><h5 translate="no" className="font-bold text-slate-100 text-sm">{book.title}</h5>
                     <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${p.isFinished ? 'bg-emerald-500/20 text-emerald-400' : p.quiz?.revoked ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}`}>{p.isFinished ? 'Completed' : p.quiz?.revoked ? 'Rejected' : 'In progress'}</span></div>
                   <div className="text-[11px] text-slate-400 flex justify-between"><span>Read time {fmtTime(p.seconds)}{p.page ? ` • page ${p.page}/${p.totalPages}` : ''} • opened {p.opens || 0}×</span><span>{p.lastRead ? new Date(p.lastRead).toLocaleDateString() : ''}</span></div>
                   {p.quiz?.answers && (
                     <details className="text-xs">
                       <summary className="cursor-pointer text-amber-400 font-semibold">Read the student's 10 answers</summary>
-                      <div className="mt-2 space-y-2">{p.quiz.answers.map((a, i) => <div key={i}><div className="text-slate-500 text-[11px]">{i + 1}. {QUESTIONS[i]}</div><div className="text-slate-200 whitespace-pre-wrap">{a}</div></div>)}</div>
+                      <div className="mt-2 space-y-2">{p.quiz.answers.map((a, i) => <div key={i}><div className="text-slate-500 text-[11px]">{i + 1}. {QUESTIONS[i]}</div><div translate="no" className="text-slate-200 whitespace-pre-wrap">{a}</div></div>)}</div>
                     </details>
                   )}
                   {p.isFinished && p.quiz && !p.quiz.revoked && (
@@ -1468,7 +1468,7 @@ export default function App() {
           <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 overflow-hidden">
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"><ChevronLeft className="w-5 h-5" /></button>
-              <div className="min-w-0"><h3 className="font-bold text-slate-100 text-sm line-clamp-1">{activeBook.title}</h3><p className="text-xs text-slate-400">{activeBook.format}{activeBook.fileSize ? ` • ${activeBook.fileSize}` : ''}</p></div>
+              <div className="min-w-0"><h3 translate="no" className="font-bold text-slate-100 text-sm line-clamp-1">{activeBook.title}</h3><p className="text-xs text-slate-400">{activeBook.format}{activeBook.fileSize ? ` • ${activeBook.fileSize}` : ''}</p></div>
             </div>
             <div className="flex items-center gap-3">
               {!pdfFailed && livePage.total > 0 && <div className="hidden sm:block bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100">{activeBook.format === 'EPUB' ? 'Part' : 'Page'} {livePage.page} / {livePage.total}</div>}

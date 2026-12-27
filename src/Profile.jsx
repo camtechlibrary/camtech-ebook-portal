@@ -167,7 +167,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
                 <div key={l} className="bg-slate-950 border border-slate-800 rounded-xl p-3"><div className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1"><Icon className="w-3 h-3" />{l}</div><div className={`text-lg font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
-            {st?.allTime?.bcSessions > 0 && <div className="text-xs text-slate-300 flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Book Club</span> Attended {st.allTime.bcSessions} session{st.allTime.bcSessions > 1 ? 's' : ''} in person: +{st.allTime.bookclub} points</div>}
+            {st?.allTime?.bcSessions > 0 && <div className="text-xs text-slate-300 flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Book Club</span> Attended {st.allTime.bcSessions} {st.allTime.bcSessions > 1 ? 'sessions' : 'session'} in person: +{st.allTime.bookclub} points</div>}
             {st?.terms?.length > 0 && (
               <div>
                 <div className="text-xs font-semibold text-slate-300 mb-2">Points by term</div>

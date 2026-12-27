@@ -257,7 +257,7 @@ export function ThemeBanners({ categories = [], selected = '', onPick }) {
       <p className="theme-only theme-christmas xmas-note">Merry Christmas and happy reading!</p>
       <div className="theme-only theme-khmer khmer-sub items-center gap-3 pt-1">
         <span className="kbach-dot" aria-hidden="true" />
-        <span lang="km">បណ្ណាល័យឌីជីថល · អានរៀងរាល់ថ្ងៃ</span>
+        <span lang="km">ចេះមកពីរៀន មានមកពីរក</span>
         <span className="kbach-dot" aria-hidden="true" />
       </div>
     </>
