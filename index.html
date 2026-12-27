@@ -151,7 +151,7 @@
       }
       :root.khmer body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1' opacity='.08'%3E%0A%3Cpath d='M28 18 C31 22 31 25 28 28 C25 25 25 22 28 18 Z M38 28 C34 31 31 31 28 28 C31 25 34 25 38 28 Z M28 38 C25 34 25 31 28 28 C31 31 31 34 28 38 Z M18 28 C22 25 25 25 28 28 C25 31 22 31 18 28 Z'/%3E%0A%3Ccircle cx='28' cy='28' r='1.8'/%3E%3Cpath d='M0 0 L4 4 M56 0 L52 4 M0 56 L4 52 M56 56 L52 52'/%3E%3Cpath d='M0 28 L3 28 M53 28 L56 28 M28 0 L28 3 M28 53 L28 56'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Battambang", "Noto Sans Khmer", "Segoe UI", system-ui, sans-serif; }
       :root.khmer #root .min-h-screen.bg-slate-950 { background-color: transparent; }
-      /* Khmer theme: Angkor Wat and the campus at sunrise over a lotus pond (original picture, public/hero-khmer.webp).
+      /* Khmer theme: the whole of Angkor Wat at sunrise over a lotus pond (original picture, public/hero-khmer.webp).
          Fonts in public/fonts (open licence): Marcellus for titles, Alegreya Sans for text, Moul and Battambang for Khmer script. */
       @font-face { font-family: "Marcellus"; font-display: swap; src: url('/fonts/marcellus-400.woff2') format('woff2'); }
       @font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; size-adjust: 108%; src: url('/fonts/alegreya-sans-400.woff2') format('woff2'); }
@@ -166,7 +166,7 @@
       :root.khmer header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 18px; background: var(--kbach-flame) repeat-x; pointer-events: none; }
       :root.khmer .hero-bg { background: rgb(66 15 23); border: 1px solid rgb(var(--amber500) / .75) !important; }
       :root.khmer .hero-bg::after { content: ""; position: absolute; inset: 7px; border: 1px solid rgb(var(--amber500) / .38); border-radius: 12px; pointer-events: none; }
-      :root.khmer .hero-art { position: absolute; inset: 0; background: url('/hero-khmer.webp') right 40% / cover no-repeat; pointer-events: none; }
+      :root.khmer .hero-art { position: absolute; inset: 0; background: url('/hero-khmer.webp?v=2') right 40% / cover no-repeat; pointer-events: none; }
       :root.khmer .bg-blue-600 { background-color: rgb(168 30 36); box-shadow: inset 0 0 0 1px rgb(var(--amber500) / .7); }
       :root.khmer .hover\:bg-blue-500:hover { background-color: rgb(190 40 44); }
       :root.khmer .rounded-3xl { border-radius: 18px; }
@@ -179,7 +179,7 @@
       :root.khmer .stat-card.border-amber-500 { border-color: rgb(var(--amber400)); }
       :root.khmer .stat-icon { color: rgb(255 240 210); } :root.khmer .stat-icon.bg-violet-500 { background-color: rgb(178 124 34); } :root.khmer .stat-icon.bg-emerald-500 { background-color: rgb(62 104 72); }
       :root.khmer .stat-icon.bg-orange-500 { background-color: rgb(190 84 40); } :root.khmer .stat-icon.bg-teal-500 { background-color: rgb(176 62 98); }
-      @media (max-width: 899px) { :root.khmer .hero-art { position: relative; inset: auto; height: 200px; margin: -24px -24px 18px; background-size: auto 108%; background-position: 84% 60%; } }
+      @media (max-width: 899px) { :root.khmer .hero-art { position: relative; inset: auto; height: 200px; margin: -24px -24px 18px; background-size: auto 128%; background-position: 100% 45%; } }
       @media (min-width: 640px) and (max-width: 899px) { :root.khmer .hero-art { height: 280px; margin: -40px -40px 22px; background-size: cover; background-position: right 40%; } }
       :root.khmer .kbach-dot { width: 40px; height: 14px; background: var(--kbach-flame) center / 28px 14px repeat-x; }
       :root.khmer .cover-fallback { background: radial-gradient(circle at 50% 30%, rgb(140 32 36), rgb(58 16 18)) !important; box-shadow: inset 0 0 0 5px rgb(58 16 18), inset 0 0 0 6px rgb(var(--amber500) / .8), inset 0 0 0 10px rgb(58 16 18), inset 0 0 0 11px rgb(var(--amber500) / .45); }

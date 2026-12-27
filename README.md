@@ -81,7 +81,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Themes are listed in `src/themes.js`. New users choose one as the last first-visit question (`src/Interests.jsx`); it is kept with the account (`setTheme` in `api/portal.mjs`). Small pictures: `public/theme-<id>.webp`.
 - Snow (Christmas): CSS in `index.html` (`.box-snow`, `.book-cover::before`). Robots that sit on the books (Engineering): `src/SittingBot.jsx`; the movable bank on the two long boxes is `src/SnowBank.jsx` (`skin`).
 - Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
-- Khmer theme: `public/hero-khmer.webp` is an original picture (Angkor Wat, lotus pond and the campus at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
+- Khmer theme: `public/hero-khmer.webp` is an original picture (the whole of Angkor Wat and a lotus pond at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
 - Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button and dashboard opens its category; the dashboard numbers come from `majorStats`: books, opens, % opened), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
@@ -102,7 +102,7 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 Five themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
 - **Light** and **Dark**.
 - **Engineering**: dark navy; a robot reads a book and the five majors rise from it, one colour per subject.
-- **Khmer**: lacquer red and gold; Angkor Wat and the campus at sunrise over a lotus pond, a row of Kbach ornament under the header.
+- **Khmer**: lacquer red and gold; the whole of Angkor Wat at sunrise over a lotus pond, a row of Kbach ornament under the header.
 - **Christmas**: evergreen, red and gold; a snowy tree beside the campus, snow on the book covers.
 
 Books with no cover picture get a line drawing for their subject (`src/coverArt.jsx`): neural network (Data & AI), robot arm (Robotics), shield (Cybersecurity), code brackets (Software), gears (Engineering), building (Architecture), temple tower (Khmer), chart (Business), open book (others). Each theme colours these drawings its own way.
