@@ -231,6 +231,8 @@ export default function App() {
   const [adminQuiet, setAdminQuiet] = useState(0);          // 0 = everyone, else at least this many days without any activity
   const [pickedPeople, setPickedPeople] = useState([]);
   const [removing, setRemoving] = useState(false);
+  const [removeMode, setRemoveMode] = useState(false);      // the tick boxes show only after "Remove accounts" is clicked
+  const endRemove = () => { setRemoveMode(false); setAdminQuiet(0); setPickedPeople([]); };
   const [inspect, setInspect] = useState(null);
 
   // ---------- catalog ----------
@@ -410,6 +412,7 @@ export default function App() {
     look(); const t = setInterval(look, 120000);
     return () => clearInterval(t);
   }, [isAdmin]);
+  useEffect(() => { setRemoveMode(false); setAdminQuiet(0); setPickedPeople([]); }, [activeTab]);      // opening Admin always shows the normal list
   const loadAdmin = useCallback(async () => { setAdminData(await api('admin')); }, []);
   useEffect(() => { if (isAdmin && activeTab === 'admin') loadAdmin().catch(() => {}); }, [isAdmin, activeTab, loadAdmin]);
 
@@ -1223,7 +1226,8 @@ export default function App() {
                   {adminQuery && <button onClick={() => setAdminQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"><X className="w-3.5 h-3.5" /></button>}
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-3">
+              {removeMode && <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-500/30 bg-slate-950/60 p-3">
+                <span className="text-xs text-slate-300">Tick the people to remove.</span>
                 <label className="flex items-center gap-2 text-xs text-slate-300">Activity
                   <select value={adminQuiet} onChange={(e) => { setAdminQuiet(Number(e.target.value)); setAdminShow(50); setPickedPeople([]); }} className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
                     <option value={0}>Everyone</option>{[30, 60, 90, 180].map((n) => <option key={n} value={n}>Not active for {n} days</option>)}
@@ -1233,20 +1237,24 @@ export default function App() {
                   <button onClick={() => removeAccounts(pickedShown)} disabled={removing} className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"><UserMinus className="w-3.5 h-3.5" /> {removing ? 'Removing...' : `Remove ${pickedShown.length} selected`}</button>
                   <button onClick={() => setPickedPeople([])} className="text-xs text-slate-400 hover:text-slate-100 underline">Clear selection</button>
                 </>}
+                <button onClick={endRemove} className="ml-auto px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Done</button>
+              </div>}
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-[11px] text-slate-500">Showing {Math.min(adminShow, adminStudents.length)} of {adminStudents.length} account(s){adminQuery ? ' matching your search' : ''}{adminCounts.unverified ? ` · ${adminCounts.unverified} have not confirmed their email yet` : ''}</p>
+                {!removeMode && <button onClick={() => setRemoveMode(true)} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5"><UserMinus className="w-3.5 h-3.5" /> Remove accounts</button>}
               </div>
-              <p className="text-[11px] text-slate-500">Showing {Math.min(adminShow, adminStudents.length)} of {adminStudents.length} account(s){adminQuery ? ' matching your search' : ''}{adminCounts.unverified ? ` · ${adminCounts.unverified} have not confirmed their email yet` : ''}</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className="p-3 w-8">{adminQuiet > 0 && adminStudents.length > 0 && <input type="checkbox" aria-label="Select everyone shown" checked={adminStudents.slice(0, adminShow).every((s) => pickedPeople.includes(s.email))} onChange={(e) => setPickedPeople(e.target.checked ? adminStudents.slice(0, adminShow).map((s) => s.email) : [])} className="w-4 h-4 accent-amber-500" />}</th><th className="p-3">Name</th><th className="p-3">Type</th><th className="p-3">Email</th><th className="p-3">Cohort / dept.</th><th className="p-3">Last active</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
+                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr>{removeMode && <th className="p-3 w-8">{adminQuiet > 0 && adminStudents.length > 0 && <input type="checkbox" aria-label="Select everyone shown" checked={adminStudents.slice(0, adminShow).every((s) => pickedPeople.includes(s.email))} onChange={(e) => setPickedPeople(e.target.checked ? adminStudents.slice(0, adminShow).map((s) => s.email) : [])} className="w-4 h-4 accent-amber-500" />}</th>}<th className="p-3">Name</th><th className="p-3">Type</th><th className="p-3">Email</th><th className="p-3">Cohort / dept.</th><th className="p-3">Last active</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
                   <tbody className="divide-y divide-slate-800">
                     {adminStudents.slice(0, adminShow).map((s) => (
                       <tr key={s.email} className="hover:bg-slate-800/60">
-                        <td className="p-3"><input type="checkbox" aria-label={`Select ${s.name}`} checked={pickedPeople.includes(s.email)} onChange={(e) => setPickedPeople((l) => (e.target.checked ? [...l, s.email] : l.filter((x) => x !== s.email)))} className="w-4 h-4 accent-amber-500" /></td>
+                        {removeMode && <td className="p-3"><input type="checkbox" aria-label={`Select ${s.name}`} checked={pickedPeople.includes(s.email)} onChange={(e) => setPickedPeople((l) => (e.target.checked ? [...l, s.email] : l.filter((x) => x !== s.email)))} className="w-4 h-4 accent-amber-500" /></td>}
                         <td className="p-3 font-bold text-slate-100"><span className="inline-flex items-center gap-2"><Avatar name={s.name} size={24} />{s.name}{s.hasPhoto && <Camera className="w-3 h-3 text-slate-500" title="Has a profile photo" />}</span></td>
                         <td className="p-3"><TypeBadge role={s.type || 'student'} /></td>
                         <td className="p-3 font-mono text-amber-400"><span className="inline-flex items-center gap-1">{s.email}{s.verified ? <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" title="Email confirmed" /> : <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</span></td>
                         <td className="p-3 text-slate-300">{(s.type === 'staff' ? s.department : s.cohort) || '—'}{s.major && <div className="text-[11px] text-slate-500" title={(s.interests || []).length ? `Also interested in: ${s.interests.join(', ')}` : ''}>{s.major}</div>}</td>
-                        <td className="p-3 text-slate-400">{s.lastActive ? timeAgo(s.lastActive) : <>Never<div className="text-[11px] text-slate-500">{s.registeredAt ? `joined ${quietDays(s)} d ago` : ''}</div></>}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
+                        <td className="p-3 text-slate-400">{s.lastActive ? timeAgo(s.lastActive) : <>Never<div className="text-[11px] text-slate-500">{s.registeredAt ? quietDays(s) < 1 ? 'joined today' : `joined ${quietDays(s)} d ago` : ''}</div></>}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
                         <td className="p-3 text-right"><button onClick={() => openStudent(s.email)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> View</button></td>
                       </tr>
                     ))}
@@ -1254,7 +1262,7 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
-              <RemovedAccounts list={adminData?.removed} api={api} flash={flash} reload={loadAdmin} />
+              {removeMode && <RemovedAccounts list={adminData?.removed} api={api} flash={flash} reload={loadAdmin} />}
               {adminStudents.length > adminShow && <div className="text-center"><button onClick={() => setAdminShow((n) => n + 50)} className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Show more ({adminStudents.length - adminShow} remaining)</button></div>}
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3 shadow-xl">
