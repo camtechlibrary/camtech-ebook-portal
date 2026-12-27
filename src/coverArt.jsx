@@ -183,6 +183,7 @@ export function ThemeBanners({ categories = [], selected = '', onPick }) {
   return (
     <>
       <MajorButtons categories={categories} selected={selected} onPick={onPick} />
+      <p className="theme-only theme-architecture arch-note">Roof inspired by Techo International Airport, Phnom Penh</p>
       <div className="theme-only theme-khmer khmer-sub items-center gap-3 pt-1">
         <span className="kbach-dot" aria-hidden="true" />
         <span lang="km">បណ្ណាល័យឌីជីថល · អានរៀងរាល់ថ្ងៃ</span>

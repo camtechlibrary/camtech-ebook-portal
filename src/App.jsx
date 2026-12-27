@@ -52,13 +52,12 @@ const THEMES = [
   { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
   { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
   { id: 'khmer', name: 'Khmer', note: 'Kbach ornament, lacquer red and gold', Icon: Landmark },
-  { id: 'architecture', name: 'Architecture', note: 'Lively city colours and plans', Icon: Building2 },
+  { id: 'architecture', name: 'Architecture', note: 'A drawing that becomes a building', Icon: Building2 },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
 // Extra web fonts, loaded only when a theme needs them (Google Fonts, open licence)
 const THEME_FONTS = {
   khmer: 'https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap',
-  architecture: 'https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap',
 };
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
