@@ -111,7 +111,7 @@ const DRAW = {
   ),
 };
 
-// Snow inside a box: shown only in the Christmas theme (the box needs the class has-snow)
+// Snow (Christmas theme) or falling code and gears (Engineering theme) inside a box; the box needs the class has-snow
 export const BoxSnow = () => <span className="box-snow" aria-hidden="true"><i /></span>;
 
 export function Motif({ kind, className = '' }) {

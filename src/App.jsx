@@ -1060,7 +1060,7 @@ export default function App() {
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
                   return (
-                    <div key={book.id} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />
+                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
                         {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}

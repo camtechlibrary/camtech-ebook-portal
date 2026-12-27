@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 // Christmas theme: a thick bank of snow on top of a long box. Push the snow with the mouse or a finger; it slowly fills up again.
+// Engineering theme: the same bank, drawn as a row of light bars in the colours of the five majors.
 // A small figure stands on the snow and can be dragged (or moved with the arrow keys). Nothing is saved, and nothing runs while it is still.
-export function useChristmas() {
-  const read = () => document.documentElement.classList.contains('christmas');
+export function useBank() {      // the theme that has a bank now, or ''
+  const read = () => ['christmas', 'engineer'].find((c) => document.documentElement.classList.contains(c)) || '';
   const [on, setOn] = useState(read);
   useEffect(() => {
     const o = new MutationObserver(() => setOn(read()));
@@ -46,11 +47,39 @@ function Penguin() {
   );
 }
 
-export default function SnowBank({ figure = 'snowman', start = 0.2, seed = 1 }) {
+// Engineering theme: a small robot with a book, and a rover that carries books
+function Bot() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <path d="M48 14 V26" stroke="#8aa3b8" strokeWidth="3" /><circle cx="48" cy="11" r="5" fill="#ffd27a" />
+      <path d="M36 104 V116 M60 104 V116" stroke="#39506a" strokeWidth="9" /><path d="M24 121 Q24 113 34 113 H44 V121 Z M52 121 V113 H62 Q72 113 72 121 Z" fill="#dfe9f1" />
+      <rect x="28" y="72" width="40" height="36" rx="14" fill="#eef4f8" /><path d="M68 84 V96 Q67 108 54 108 H42 Q60 104 62 74 Q68 77 68 84 Z" fill="#b9cddc" />
+      <rect x="15" y="25" width="66" height="46" rx="21" fill="#f7fafc" /><path d="M81 46 V52 Q80 71 60 71 H36 Q66 68 72 29 Q81 35 81 46 Z" fill="#c6d8e5" />
+      <rect x="8" y="40" width="9" height="18" rx="4" fill="#ffb45e" /><rect x="79" y="40" width="9" height="18" rx="4" fill="#ffb45e" />
+      <rect x="22" y="33" width="52" height="30" rx="14" fill="#0a2436" stroke="#5fe3f7" strokeWidth="3" /><rect x="35" y="41" width="6" height="13" rx="3" fill="#8ff0ff" /><rect x="55" y="41" width="6" height="13" rx="3" fill="#8ff0ff" />
+      <path d="M28 80 Q15 84 25 95 M68 80 Q81 84 71 95" fill="none" stroke="#dfe9f1" strokeWidth="8" strokeLinecap="round" />
+      <path d="M24 88 L47 93 V108 L24 103 Z M72 88 L49 93 V108 L72 103 Z" fill="#2a86c9" /><path d="M28 86 Q40 85 48 90 Q56 85 68 86 V89 L48 94 L28 89 Z" fill="#fff" />
+    </svg>
+  );
+}
+function Rover() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <path d="M72 82 L78 50" stroke="#dfe9f1" strokeWidth="6" strokeLinecap="round" /><path d="M78 50 L56 34" stroke="#dfe9f1" strokeWidth="5" strokeLinecap="round" /><path d="M56 34 L46 36 M56 34 L52 45 M46 36 L44 41 M52 45 L48 46" fill="none" stroke="#ffb45e" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="78" cy="50" r="5.5" fill="#ffb45e" /><circle cx="56" cy="34" r="4.5" fill="#ffb45e" />
+      <rect x="14" y="74" width="44" height="9" rx="2" fill="#2a86c9" /><path d="M20 78.5 H52" stroke="#fff" strokeWidth="2" /><rect x="18" y="64" width="38" height="10" rx="2" fill="#2f9d68" /><path d="M23 69 H51" stroke="#fff" strokeWidth="2" /><rect x="15" y="55" width="36" height="9" rx="2" fill="#d9566a" /><path d="M20 59.5 H46" stroke="#fff" strokeWidth="2" />
+      <rect x="8" y="83" width="80" height="22" rx="9" fill="#f4f8fb" /><path d="M88 92 V96 Q88 105 79 105 H17 Q10 105 8 98 Q60 102 88 92 Z" fill="#bfd2e0" /><rect x="14" y="88" width="24" height="10" rx="5" fill="#0a2436" /><circle cx="21" cy="93" r="2.5" fill="#8ff0ff" /><circle cx="31" cy="93" r="2.5" fill="#8ff0ff" />
+      {[22, 48, 74].map((x) => <g key={x}><circle cx={x} cy="110" r="11" fill="#22384c" /><circle cx={x} cy="110" r="5" fill="#5fe3f7" /></g>)}
+    </svg>
+  );
+}
+const FIGURES = { snowman: ['Snowman', Snowman], penguin: ['Penguin', Penguin], bot: ['Robot', Bot], rover: ['Rover', Rover] };
+
+export default function SnowBank({ skin = 'christmas', figure = 'snowman', start = 0.2, seed = 1 }) {
   const cv = useRef(null), fig = useRef(null), sim = useRef(null);
   useEffect(() => {
     const canvas = cv.current, man = fig.current, ctx = canvas.getContext('2d');
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tech = skin === 'engineer', calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const S = { w: 0, h: [], rest: [], low: [], bits: [], x: 0, y: 0, vy: 0, held: false, air: false, tilt: 0, raf: 0, last: 0, until: 0, px: null, py: 0 };
     sim.current = S;
     // paper-like grain
@@ -61,13 +90,24 @@ export default function SnowBank({ figure = 'snowman', start = 0.2, seed = 1 }) 
       const w = canvas.clientWidth; if (!w || w === S.w) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(TOP * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const keep = S.w ? S.x / S.w : start; S.w = w; const n = Math.ceil(w / STEP) + 1; S.rest = []; S.low = [];
-      for (let i = 0; i < n; i++) { const x = i * STEP, end = Math.min(x, w - x), round = Math.sqrt(clamp(1 - (1 - clamp(end / 20, 0, 1)) ** 2, 0, 1)); S.rest.push((17 + wave(x, 0, 3.2, 2)) * round); S.low.push((8 + wave(x, 2, 1.6, 1.4) + (end < 26 ? (26 - end) * .32 : 0)) * Math.min(1, round * 1.3)); }
+      for (let i = 0; i < n; i++) { const x = i * STEP, end = Math.min(x, w - x), round = Math.sqrt(clamp(1 - (1 - clamp(end / 20, 0, 1)) ** 2, 0, 1)); S.rest.push(tech ? (end < 8 ? 0 : 18 + wave(x, 0, 6, 4.5)) : (17 + wave(x, 0, 3.2, 2)) * round); S.low.push((8 + wave(x, 2, 1.6, 1.4) + (end < 26 ? (26 - end) * .32 : 0)) * Math.min(1, round * 1.3)); }
       S.h = S.rest.slice(); S.x = clamp(keep * w, FIG_W / 2, w - FIG_W / 2); S.y = floor(S.x); place(); draw();
     };
     const at = (x) => { const i = clamp(x / STEP, 0, S.h.length - 1), a = Math.floor(i), f = i - a; return S.h[a] * (1 - f) + (S.h[Math.min(a + 1, S.h.length - 1)] || 0) * f; };
-    const floor = (x) => BASE - (at(x - 9) + at(x) + at(x + 9)) / 3 + 5;                    // feet a little inside the snow
+    const floor = (x) => BASE - (at(x - 9) + at(x) + at(x + 9)) / 3 + (tech ? 1 : 5);        // feet a little inside the snow
     const place = () => { man.style.transform = `translate(${S.x - FIG_W / 2}px, ${S.y - FIG_H}px) rotate(${S.tilt}deg)`; };
+    // light bars: small blocks, brighter at the top, coloured from left to right like the five majors
+    const HUES = [[196, 178, 255], [125, 190, 255], [255, 176, 112], [255, 158, 172], [134, 224, 160]];
+    const drawTech = () => {
+      const { w, h } = S; ctx.clearRect(0, 0, w, TOP);
+      for (let i = 3; i < h.length - 3; i += 2) {
+        const x = i * STEP, k = clamp(x / w, 0, .999) * 4, a = HUES[Math.floor(k)], b = HUES[Math.floor(k) + 1], f = k % 1, rgb = a.map((v, j) => Math.round(v * (1 - f) + b[j] * f)).join(','), mid = (h[i] + h[i + 1]) / 2, n = Math.max(1, Math.round((mid + Math.sin(i * 2.4 + seed) * Math.sin(i * .9) * mid * .42) / 4));
+        for (let j = 0; j < n; j++) { ctx.fillStyle = `rgba(${rgb},${j === n - 1 ? 1 : (.4 + .4 * j / n).toFixed(2)})`; ctx.fillRect(x, BASE - 3 - j * 4, 4.6, 3); }
+      }
+      for (const b of S.bits) { ctx.globalAlpha = clamp(b.t * 2, 0, 1); ctx.fillStyle = b.r > 1.7 ? '#ffd27a' : '#8ff0ff'; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); } ctx.globalAlpha = 1;
+    };
     const draw = () => {
+      if (tech) { drawTech(); return; }
       const { w, h, low } = S, n = h.length; ctx.clearRect(0, 0, w, TOP);
       const path = () => { ctx.beginPath(); ctx.moveTo(0, BASE); for (let i = 0; i < n - 1; i++) { const x = i * STEP; ctx.quadraticCurveTo(x, BASE - h[i], x + STEP / 2, BASE - (h[i] + h[i + 1]) / 2); } ctx.lineTo(w, BASE); for (let i = n - 1; i > 0; i--) { const x = i * STEP, k = Math.min(1, h[i] / 6), k2 = Math.min(1, h[i - 1] / 6); ctx.quadraticCurveTo(x, BASE + low[i] * k, x - STEP / 2, BASE + (low[i] * k + low[i - 1] * k2) / 2); } ctx.closePath(); };
       ctx.save(); ctx.shadowColor = 'rgba(0,14,20,.45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; const g = ctx.createLinearGradient(0, BASE - 26, 0, BASE + 12); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#f0f5f7'); g.addColorStop(1, '#c8dae3'); ctx.fillStyle = g; path(); ctx.fill(); ctx.restore();
@@ -108,12 +148,13 @@ export default function SnowBank({ figure = 'snowman', start = 0.2, seed = 1 }) 
     man.addEventListener('pointerdown', down); man.addEventListener('pointermove', drag); man.addEventListener('pointerup', drop); man.addEventListener('pointercancel', drop); man.addEventListener('keydown', key);
     const ro = new ResizeObserver(size); ro.observe(canvas); size();
     return () => { ro.disconnect(); cancelAnimationFrame(S.raf); };       // the listeners go away with their elements
-  }, [seed, start]);
+  }, [seed, start, skin]);
+  const [name, Figure] = FIGURES[figure];
   return (
     <div className="absolute z-10 pointer-events-none" style={{ left: -5, right: -5, top: -BASE, height: TOP }}>
       <canvas ref={cv} aria-hidden="true" className="absolute left-0 bottom-0 w-full pointer-events-auto" style={{ height: TOP, touchAction: 'pan-y', clipPath: `inset(${BASE - MAX}px 0 0 0)` }} />
-      <button ref={fig} type="button" title="Drag me" aria-label={`${figure === 'penguin' ? 'Penguin' : 'Snowman'}: drag to move, or use the left and right arrow keys`}
-        className="absolute left-0 top-0 p-0 pointer-events-auto cursor-grab select-none rounded-lg" style={{ width: FIG_W, height: FIG_H, touchAction: 'none', transformOrigin: '50% 100%' }}>{figure === 'penguin' ? <Penguin /> : <Snowman />}</button>
+      <button ref={fig} type="button" title="Drag me" aria-label={`${name}: drag to move, or use the left and right arrow keys`}
+        className="absolute left-0 top-0 p-0 pointer-events-auto cursor-grab select-none rounded-lg" style={{ width: FIG_W, height: FIG_H, touchAction: 'none', transformOrigin: '50% 100%' }}><Figure /></button>
     </div>
   );
 }
