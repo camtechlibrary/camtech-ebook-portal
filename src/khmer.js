@@ -21,6 +21,7 @@ function one(s) {                                       // one text without oute
   if (exact.has(s)) return exact.get(s);
   const d = date(s); if (d) return d;
   for (const [re, km] of rules) { const m = re.exec(s); if (m) return km.replace(/\{(\d+)\}/g, (_, i) => one(m[i]) ?? m[i]); }
+  if (s.includes(', ')) { const list = s.split(', '); if (list.every((x) => exact.has(x))) return list.map((x) => exact.get(x)).join(', '); }      // a list of subjects
   return null;
 }
 export function khmer(text) {
