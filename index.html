@@ -197,7 +197,7 @@
       :root.engineer .hover\:bg-blue-500:hover { background-color: rgb(8 145 178); }
 
       /* theme-only pieces are hidden unless their theme is on */
-      /* ---------- Christmas theme: a tree made of books in front of the campus at night (original picture, public/hero-christmas.webp).
+      /* ---------- Christmas theme: a snowy fir tree in front of the campus on a winter night (original picture, public/hero-christmas.webp).
          Fonts in public/fonts (open licence): Berkshire Swash for titles, Nunito for text ---------- */
       @font-face { font-family: "Berkshire Swash"; font-display: swap; src: url('/fonts/berkshire-swash-400.woff2') format('woff2'); }
       @font-face { font-family: "Nunito"; font-weight: 400; font-display: swap; src: url('/fonts/nunito-400.woff2') format('woff2'); }
@@ -230,6 +230,8 @@
       :root.christmas .bg-blue-600 { background-color: rgb(176 32 46); } :root.christmas .hover\:bg-blue-500:hover { background-color: rgb(198 44 58); }
       :root.christmas [class*="bg-blue-500/10"] { background-color: rgb(var(--amber500) / .14); border-color: rgb(var(--amber500) / .5); }
       :root.christmas [class*="shadow-blue"] { --tw-shadow-color: rgb(0 0 0 / .3); --tw-shadow: var(--tw-shadow-colored); }
+      :root.christmas .stat-card { position: relative; }      /* snow on top of the cards */
+      :root.christmas .stat-card::before { content: ""; position: absolute; left: 10px; right: 10px; top: -5px; height: 13px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='16' viewBox='0 0 96 16'%3E%3Cpath d='M0 0 H96 V7 C92 12 86 12 82 8 C78 14 70 15 65 9 C60 12 54 11 51 7 C46 15 37 15 33 9 C28 12 22 11 19 8 C15 13 5 13 0 7 Z' fill='%23eef5f8'/%3E%3Cpath d='M0 7 C5 13 15 13 19 8 C22 11 28 12 33 9 C37 15 46 15 51 7 C54 11 60 12 65 9 C70 15 78 14 82 8 C86 12 92 12 96 7' fill='none' stroke='%23b4cdd8' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x left top / 78px 13px; border-radius: 8px 8px 0 0; pointer-events: none; }
       :root.christmas .stat-icon.bg-violet-500 { background-color: rgb(186 126 28); } :root.christmas .stat-icon.bg-emerald-500 { background-color: rgb(34 124 78); }
       :root.christmas .stat-icon.bg-orange-500 { background-color: rgb(196 84 52); } :root.christmas .stat-icon.bg-teal-500 { background-color: rgb(40 118 134); }
       :root.christmas ::selection { background: rgb(var(--amber500) / .4); }

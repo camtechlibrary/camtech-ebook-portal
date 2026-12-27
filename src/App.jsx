@@ -53,7 +53,7 @@ const THEMES = [
   { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
   { id: 'khmer', name: 'Khmer', note: 'Sunrise at Angkor Wat, red and gold', Icon: Landmark },
   { id: 'architecture', name: 'Architecture', note: 'A drawing that becomes a building', Icon: Building2 },
-  { id: 'christmas', name: 'Christmas', note: 'A tree made of books, lights and snow', Icon: TreePine },
+  { id: 'christmas', name: 'Christmas', note: 'A snowy tree, lights and presents', Icon: TreePine },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
