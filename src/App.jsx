@@ -24,6 +24,7 @@ import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
+import SittingBot from './SittingBot.jsx';
 import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
@@ -1056,11 +1057,11 @@ export default function App() {
             })()}
 
             {!firstLoad && viewMode === 'grid' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+              <div className="book-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
                   return (
-                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />
+                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
                         {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}

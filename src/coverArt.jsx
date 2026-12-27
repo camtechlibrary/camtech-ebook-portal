@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 // Line drawings used on books that have no cover picture, and in the theme banners.
 // One drawing per subject; colours come from the theme (stroke = currentColor).
@@ -111,7 +111,7 @@ const DRAW = {
   ),
 };
 
-// Snow (Christmas theme) or falling code and gears (Engineering theme) inside a box; the box needs the class has-snow
+// Snow inside a box: shown only in the Christmas theme; the box needs the class has-snow
 export const BoxSnow = () => <span className="box-snow" aria-hidden="true"><i /></span>;
 
 export function Motif({ kind, className = '' }) {
@@ -172,12 +172,14 @@ function Screen({ n, major, x, y, h, tilt, title, data, onPick, children }) {
 }
 
 export function HeroScene({ stats = {}, onPick = () => {} }) {
+  const box = useRef(null);
+  useEffect(() => { const o = new IntersectionObserver(([e]) => box.current?.classList.toggle('rest', !e.isIntersecting)); o.observe(box.current); return () => o.disconnect(); }, []);      // rests when scrolled away
   const S = (k) => stats[k] || EMPTY;
   const data = S('data'), soft = S('software'), eng = S('engineering'), rob = S('robot'), cyb = S('cyber');
   const db = bars(data.top, 7), cb = bars(cyb.top, 4), C = 2 * Math.PI * 21;
   const pt = (v, i) => `${17 + i * 13} ${(117 - 4 - v * 62).toFixed(1)}`;
   return (
-    <div className="scene" aria-hidden="true">
+    <div ref={box} className="scene" aria-hidden="true">
       <svg viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet">
         <defs>
           <radialGradient id="sc-a"><stop offset="0" stopColor="#1fb6d6" stopOpacity=".55" /><stop offset=".55" stopColor="#1468a0" stopOpacity=".2" /><stop offset="1" stopColor="#0b2038" stopOpacity="0" /></radialGradient>
