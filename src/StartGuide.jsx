@@ -1,3 +1,4 @@
+import { BoxSnow } from './coverArt.jsx';
 import React, { useState } from 'react';
 import { CheckCircle, X } from 'lucide-react';
 
@@ -16,7 +17,7 @@ export default function StartGuide({ user, challenge: c, opened, onBrowse, onCon
   const now = steps.findIndex(([ok]) => !ok);
   const close = () => { try { localStorage.setItem(KEY, user.email); } catch {} setClosed(true); };
   return (
-    <section aria-labelledby="start-title" className="relative bg-slate-900 border border-blue-500/40 rounded-2xl p-5 shadow-lg">
+    <section aria-labelledby="start-title" className="snowy has-snow relative bg-slate-900 border border-blue-500/40 rounded-2xl p-5 shadow-lg"><BoxSnow />
       <button onClick={close} aria-label="Close the guide" className="absolute top-4 right-4 p-1 text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button>
       <h3 id="start-title" className="font-bold text-slate-100 font-serif pr-8">New here? Get your first {c.baseMax} points today</h3>
       <ol className="mt-4 grid md:grid-cols-3 gap-x-8 gap-y-5">

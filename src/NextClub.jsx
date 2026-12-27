@@ -1,3 +1,4 @@
+import { BoxSnow } from './coverArt.jsx';
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, ExternalLink } from 'lucide-react';
 
@@ -9,7 +10,7 @@ export default function NextClub({ api }) {
   useEffect(() => { api('nextClub').then((d) => setList(d.sessions || [])).catch(() => {}); }, [api]);
   if (!list.length) return null;
   return list.map((s) => (
-    <div key={s.track} className="bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3 shadow-lg">
+    <div key={s.track} className="snowy has-snow bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3 shadow-lg"><BoxSnow />
       <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 shrink-0"><CalendarDays className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1 basis-56">
         <div className="text-[11px] text-slate-400">Next Book Club · {s.track === 'staff' ? 'Staff' : 'Students'} · <b className="text-amber-400">+20 points</b></div>

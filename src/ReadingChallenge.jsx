@@ -1,3 +1,4 @@
+import { BoxSnow } from './coverArt.jsx';
 import React from 'react';
 import { Trophy, ExternalLink, PenLine } from 'lucide-react';
 
@@ -32,7 +33,7 @@ export function challengeDates() {
 export default function ReadingChallenge({ onLeaderboard }) {
   if (!challengeOn()) return null;
   return (
-    <section className="bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <section className="snowy has-snow bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3"><BoxSnow />
       <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0"><Trophy className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1 basis-64">
         <h3 className="font-bold text-slate-100 text-sm font-serif">{RC.title}: {RC.slogan}</h3>

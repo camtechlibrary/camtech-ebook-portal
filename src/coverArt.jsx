@@ -111,6 +111,9 @@ const DRAW = {
   ),
 };
 
+// Snow inside a box: shown only in the Christmas theme (the box needs the class has-snow)
+export const BoxSnow = () => <span className="box-snow" aria-hidden="true"><i /></span>;
+
 export function Motif({ kind, className = '' }) {
   return (
     <svg viewBox="0 0 100 100" className={className} fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">

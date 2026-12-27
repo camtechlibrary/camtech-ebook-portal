@@ -24,7 +24,7 @@ import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
-import { HeroScene, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
+import { BoxSnow, HeroScene, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
@@ -916,8 +916,8 @@ export default function App() {
                 [null, 'Categories', allCats.length, Grid, 'bg-teal-500'],
               ].map(([key, label, n, Icon, tone]) => (
                 <button key={label} onClick={() => { if (key) { setCollection(key); setSelectedCategory('All'); } chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
-                  className={`stat-card ${key === null ? 'hidden lg:flex' : 'flex'} items-center gap-3 p-3 sm:p-4 rounded-2xl bg-slate-900 border text-left shadow-xl transition hover:-translate-y-0.5 ${key && collection === key ? 'border-amber-500' : 'border-slate-800'}`}>
-                  <span className={`stat-icon ${tone} w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white shrink-0`}><Icon className="w-5 h-5" /></span>
+                  className={`stat-card has-snow ${key === null ? 'hidden lg:flex' : 'flex'} items-center gap-3 p-3 sm:p-4 rounded-2xl bg-slate-900 border text-left shadow-xl transition hover:-translate-y-0.5 ${key && collection === key ? 'border-amber-500' : 'border-slate-800'}`}>
+                  <BoxSnow /><span className={`stat-icon ${tone} w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white shrink-0`}><Icon className="w-5 h-5" /></span>
                   <span className="min-w-0"><span className="block text-lg sm:text-2xl font-extrabold text-slate-100 leading-none">{n.toLocaleString()}{key === 'all' && catalogLoading ? '+' : ''}</span><span className="block mt-1 text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-slate-400 truncate">{label}</span></span>
                 </button>
               ))}
@@ -1059,7 +1059,7 @@ export default function App() {
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
                   return (
-                    <div key={book.id} className="group bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+                    <div key={book.id} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
                         {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}
