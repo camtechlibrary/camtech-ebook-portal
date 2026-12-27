@@ -76,6 +76,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 
 ## Help for new people
 - `src/StartGuide.jsx`: three steps on the home page until the first reading day. `src/Help.jsx`: questions and answers, plus an admin guide only admins see.
+- Library admins earn points and are ranked as staff, on the same rules as everyone.
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
 

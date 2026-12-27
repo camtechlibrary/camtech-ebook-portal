@@ -141,7 +141,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
       {!rows && !err && <div className="p-8 text-center text-slate-400 text-sm flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin text-amber-400" /> Loading…</div>}
 
-      {rows && !isAdmin && (group === 'all' || group === (myType === 'staff' ? 'staff' : 'student')) && (
+      {rows && (group === 'all' || group === (myType === 'staff' ? 'staff' : 'student')) && (
         <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
           {me ? (<>
             <div><div className="text-xs text-slate-400">Your rank · {label}</div><div className="text-3xl font-extrabold text-amber-400 font-mono">#{me.rank}</div></div>
@@ -155,7 +155,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         </div>
       )}
 
-      {rows && !isAdmin && user && (
+      {rows && user && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4">
           <p className="text-sm text-slate-300 flex-1 basis-64">{user.showMe ? 'Other readers can see your name, photo, class or department, About me and reading totals.' : 'Your profile is hidden: other readers see only a short form of your name. You can show your name, photo, class or department, About me and reading totals.'}</p>
           <button onClick={() => share(!user.showMe)} disabled={sharing} className={`px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-60 ${user.showMe ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-amber-500 hover:bg-amber-400 text-[#020617]'}`}>{user.showMe ? 'Hide my profile' : 'Show my profile'}</button>

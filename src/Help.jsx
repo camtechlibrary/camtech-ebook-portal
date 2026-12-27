@@ -14,7 +14,7 @@ const FAQ = [
   ]],
   ['Leaderboard and profile', [
     ['Who can see my name and photo?', 'Other readers see only a short form of your name until you click "Show my profile" on the leaderboard. Library staff can see your account. Nobody else sees your email or which books you read.'],
-    ['Why am I not on the leaderboard?', 'You appear after your first points. Library admins are not ranked.'],
+    ['Why am I not on the leaderboard?', 'You appear after your first points. Library admins are ranked with staff.'],
   ]],
   ['Books', [
     ['How do I find books for my major?', 'Click "Choose subjects" above the books, or change them in Profile. Books for your subjects then come first.'],

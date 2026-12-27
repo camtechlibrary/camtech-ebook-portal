@@ -216,7 +216,6 @@ function calcScore(user, progress) {
   return s;
 }
 async function refreshScore(user) {
-  if (isAdminEmail(user.email)) return;
   const [prog, daysRaw, terms, bcRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`)]);
   const base = calcScore(user, prog);
   const ch = buildCh(validDaysFrom(daysRaw), terms, bcDatesFrom(bcRaw));
@@ -568,6 +567,7 @@ export default async function handler(req, res) {
     const bookIdOf = () => String(body.bookId || '').slice(0, 100);
 
     if (action === 'init') {
+      if (admin && !(await redis('HGET', 'scores', me))) await refreshScore(user);   // library admins take part as staff: count what they read before
       const [views, prog, lb, metaRaw, catRaw, challenge, terms, advRaw, photo] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getTerms(), redis('HGET', 'settings', 'advisors'), user.photoV ? redis('HGET', 'photos', me) : null]);
       const progress = {}, viewsNum = {}, meta = {};
       for (const [k, v] of Object.entries(metaRaw)) { try { meta[k] = JSON.parse(v); } catch {} }
@@ -760,7 +760,7 @@ export default async function handler(req, res) {
     if (action === 'rebuildChallenge') {
       if (!admin) return fail(403, 'Admins only.');
       const offset = Math.max(0, parseInt(body.offset, 10) || 0), CHK = 25;
-      const emails = ((await redis('HKEYS', 'users')) || []).filter((e) => !isAdminEmail(e)).sort();
+      const emails = ((await redis('HKEYS', 'users')) || []).sort();
       await Promise.all(emails.slice(offset, offset + CHK).map(async (e) => { const raw = await redis('HGET', 'users', e); if (raw) await refreshScore(JSON.parse(raw)); }));
       return res.json({ done: offset + CHK >= emails.length, next: offset + CHK, total: emails.length });
     }
@@ -849,7 +849,7 @@ export default async function handler(req, res) {
       if (!admin) return fail(403, 'Admins only.');
       const from = str(body.from, 10), to = str(body.to, 10);
       if (!DATE_RE.test(from) || !DATE_RE.test(to) || from > to) return fail(400, 'Choose a first day and a last day.');
-      const span = [{ id: 'w', start: from, end: to }], users = parseUsers(await hgetall('users')).filter((u) => !isAdminEmail(u.email)), out = { student: [], staff: [] };
+      const span = [{ id: 'w', start: from, end: to }], users = parseUsers(await hgetall('users')), out = { student: [], staff: [] };
       for (let i = 0; i < users.length; i += 30) {
         await Promise.all(users.slice(i, i + 30).map(async (u) => {
           const [days, bc] = await Promise.all([hgetall(`day:${u.email}`), hgetall(`bc:${u.email}`)]);

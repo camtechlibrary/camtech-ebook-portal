@@ -936,7 +936,7 @@ export default function App() {
               onContinue={() => { const last = Object.entries(progress).sort((a, b) => String(b[1].lastRead || '').localeCompare(String(a[1].lastRead || '')))[0], b = last && books.find((x) => x.id === last[0]); if (b) openBook(b); }} />}
             <ReadingChallenge onLeaderboard={() => { setActiveTab('leaderboard'); window.scrollTo(0, 0); }} />
             <NextClub api={api} />
-            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
+            <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
               <div className="flex items-center gap-1.5 w-full sm:w-auto min-w-0 sm:flex-1">
@@ -1187,7 +1187,7 @@ export default function App() {
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
             <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} user={user} setUser={setUser} />
-            {!isAdmin && <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />}
+            <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />
           </div>
         )}
 
