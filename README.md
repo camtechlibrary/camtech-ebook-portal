@@ -79,7 +79,6 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Library admins earn points and are ranked as staff, on the same rules as everyone.
 - Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
 - Khmer theme: `public/hero-khmer.webp` is an original picture (Angkor Wat, lotus pond and the campus at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
-- Architecture theme: `public/hero-architecture.webp` is an original picture (roof inspired by Techo International Airport, campus photo inside the arch); Jost font in `public/fonts` (SIL Open Font License).
 - Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button opens its category), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
@@ -97,14 +96,14 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 - Admin pages are loaded only for admins, so students download less.
 
 ## Theme and files
-Six themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
+Five themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
 - **Light** and **Dark**.
-- **Engineering**: blueprint grid paper, cyan ink, monospace headings, square corners; the banner shows Data & AI, Robotics, Cybersecurity, Software and Engineering.
-- **Khmer**: lacquer red and gold with Kbach ornament (a row of *phni pleung* flame motifs under the header and around the banner, a faint *chan* flower pattern on the page), Moul headings and Battambang text (Google Fonts, loaded only for this theme), and a Khmer line in the banner.
-- **Architecture**: lively city colours (terracotta, mustard, teal, sky), plan-grid paper, a colourful skyline in the banner, Space Grotesk headings.
+- **Engineering**: dark navy; a robot reads a book and the five majors rise from it, one colour per subject.
+- **Khmer**: lacquer red and gold; Angkor Wat and the campus at sunrise over a lotus pond, a row of Kbach ornament under the header.
+- **Christmas**: evergreen, red and gold; a snowy tree beside the campus, snow on the book covers.
 
 Books with no cover picture get a line drawing for their subject (`src/coverArt.jsx`): neural network (Data & AI), robot arm (Robotics), shield (Cybersecurity), code brackets (Software), gears (Engineering), building (Architecture), temple tower (Khmer), chart (Business), open book (others). Each theme colours these drawings its own way.
 
-Theme colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.khmer`, `:root.architecture`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
+Theme colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.khmer`, `:root.christmas`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
 
 Helper scripts (run on a computer with Calibre installed): `local_convert.mjs` converts EPUB files in a folder to PDF; `drive_convert.mjs` does the same for EPUBs in the Drive folder (needs `VITE_GDRIVE_FOLDER_ID` and `VITE_GDRIVE_API_KEY` in `.env.local`).

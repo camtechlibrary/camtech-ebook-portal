@@ -31,7 +31,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, TreePine, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, TreePine, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
 } from 'lucide-react';
 
 // ==========================================
@@ -52,11 +52,10 @@ const THEMES = [
   { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
   { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
   { id: 'khmer', name: 'Khmer', note: 'Sunrise at Angkor Wat, red and gold', Icon: Landmark },
-  { id: 'architecture', name: 'Architecture', note: 'A drawing that becomes a building', Icon: Building2 },
   { id: 'christmas', name: 'Christmas', note: 'A snowy tree, lights and presents', Icon: TreePine },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
-const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
+const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : t === 'architecture' ? 'light' : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -736,7 +735,7 @@ export default function App() {
           </div>
           {authTab === 'login' ? (
             <div className="space-y-4">
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' || theme === 'architecture' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleSignIn} text="signin_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               <div className="flex items-center gap-3 text-[11px] text-slate-500"><div className="flex-1 h-px bg-slate-800" />or with your portal password<div className="flex-1 h-px bg-slate-800" /></div>
               <form onSubmit={submitAuth} className="space-y-4">
                 <input className={inputCls} type="email" required autoComplete="username" placeholder={`name@${ALLOWED_DOMAIN}`} value={formEmail} onChange={(e) => setFormEmail(e.target.value)} />
@@ -752,7 +751,7 @@ export default function App() {
                 <div className="font-bold text-slate-100 flex items-center gap-1.5"><Shield className="w-4 h-4 text-amber-400" /> Step 1: confirm your school email</div>
                 <p className="text-slate-400">Sign in with your @{ALLOWED_DOMAIN} Google account. This proves the email is yours, so nobody else can register with it.</p>
               </div>
-              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' || theme === 'architecture' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
+              <GoogleButton clientId={GOOGLE_CLIENT_ID} onCredential={googleRegister} text="signup_with" theme={theme === 'light' ? 'outline' : theme === 'engineer' ? 'filled_blue' : 'filled_black'} />
               {authError && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {authError}</div>}
             </div>
           ) : (

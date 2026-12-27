@@ -11,12 +11,12 @@
     <meta name="description" content="The CamTech University e-book library: read books, earn points and join the Book Club." />
     <script>
       // apply the saved theme before the page paints (no flash)
-      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'khmer' || t === 'architecture' || t === 'christmas') document.documentElement.classList.add(t); } catch (e) {}
+      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'khmer' || t === 'christmas') document.documentElement.classList.add(t); } catch (e) {}
     </script>
     <style>
-      /* Six themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
+      /* Five themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
          Engineering = dark navy with circuit lines; a robot reading a book, one colour per subject.
-         Khmer = lacquer red and gold, sunrise at Angkor Wat, Kbach ornament. Architecture = plan paper, timber and leaf green; a drawing that becomes a building. */
+         Khmer = lacquer red and gold, sunrise at Angkor Wat, Kbach ornament. */
       /* words over a PDF page: invisible, can be selected; search results are marked */
       .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 1; }
       .textLayer span, .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
@@ -153,41 +153,6 @@
       :root.khmer .cover-motif { color: rgb(var(--amber400) / .75); }
       :root.khmer .cover-fallback .cover-cat { color: rgb(var(--amber300)); }
 
-      /* ---------- Architecture theme: lively city colours, plan grid, skyline, Space Grotesk ---------- */
-      :root.architecture {
-        color-scheme: light;
-        --s50: 28 20 14; --s100: 40 30 22; --s200: 58 45 34; --s300: 78 63 50; --s400: 104 86 70;
-        --s500: 128 109 91; --s600: 176 156 134; --s700: 219 203 183; --s800: 235 223 206; --s900: 255 255 255; --s950: 250 244 232;
-        --amber300: 132 66 20; --amber400: 156 80 26; --amber500: 220 150 76; --amber600: 176 104 44;
-        --emerald400: 32 112 66; --rose400: 178 34 58; --blue300: 38 92 66; --blue400: 42 104 74; --orange400: 170 88 20;
-        --hero-a: 250 244 232; --hero-b: 250 244 232;
-      }
-      :root.architecture body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23b08968' opacity='.16'%3E%0A%3Cpath d='M0 .5 H160 M.5 0 V160' stroke-width='1'/%3E%3Cpath d='M0 40.5 H160 M0 80.5 H160 M0 120.5 H160 M40.5 0 V160 M80.5 0 V160 M120.5 0 V160' stroke-width='.5' stroke-dasharray='2 4'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Space Grotesk", "Segoe UI", system-ui, sans-serif; }
-      :root.architecture #root .min-h-screen.bg-slate-950 { background-color: transparent; }
-      /* Architecture theme: an architect's drawing that turns into a building. The roof is inspired by Techo International Airport;
-         original picture (public/hero-architecture.webp) with the campus seen through the arch. Font: Jost (public/fonts, open licence). */
-      @font-face { font-family: "Jost"; font-weight: 400; font-display: swap; src: url('/fonts/jost-400.woff2') format('woff2'); }
-      @font-face { font-family: "Jost"; font-weight: 500 600; font-display: swap; src: url('/fonts/jost-600.woff2') format('woff2'); }
-      @font-face { font-family: "Jost"; font-weight: 700 900; font-display: swap; src: url('/fonts/jost-700.woff2') format('woff2'); }
-      :root.architecture body, :root.architecture .font-sans { font-family: "Jost", "Noto Sans Khmer", Arial, sans-serif; }
-      :root.architecture .font-serif, :root.architecture h1, :root.architecture h2, :root.architecture h3 { font-family: "Jost", "Noto Sans Khmer", Arial, sans-serif; letter-spacing: -.01em; }
-      :root.architecture header { position: sticky; }      /* a row of tree-shaped columns under the header */
-      :root.architecture header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14' viewBox='0 0 44 14'%3E%3Cpath d='M0 0 H44 C31 1 24.5 5 23.6 14 H20.4 C19.5 5 13 1 0 0 Z' fill='%23b06a2c'/%3E%3C/svg%3E") repeat-x center top; opacity: .85; pointer-events: none; }
-      :root.architecture .hero-bg { background: rgb(250 244 232); border-color: rgb(var(--s700)) !important; }
-      :root.architecture .hero-art { position: absolute; inset: 0; background: url('/hero-architecture.webp') right 30% / cover no-repeat; pointer-events: none; }
-      :root.architecture .bg-blue-600 { background-color: rgb(42 98 70); }
-      :root.architecture .hover\:bg-blue-500:hover { background-color: rgb(32 80 56); }
-      :root.architecture .rounded-3xl { border-radius: 20px; }
-      :root.architecture .rounded-2xl { border-radius: 14px; }
-      :root.architecture .shadow-xl, :root.architecture .shadow-2xl { box-shadow: 0 2px 4px rgb(120 80 40 / .06), 0 10px 24px rgb(120 80 40 / .08) !important; }
-      :root.architecture ::selection { background: rgb(220 150 76 / .4); }
-      :root.architecture .cover-fallback[data-motif] { background-image: none !important; }
-      :root.architecture .cover-fallback[data-motif="architecture"], :root.architecture .cover-fallback[data-motif="general"] { background-color: #b4692b; }
-      :root.architecture .cover-fallback[data-motif="ai"], :root.architecture .cover-fallback[data-motif="software"] { background-color: #2f6b4f; }
-      :root.architecture .cover-fallback[data-motif="robot"], :root.architecture .cover-fallback[data-motif="engineering"] { background-color: #3b5a6b; }
-      :root.architecture .cover-fallback[data-motif="cyber"], :root.architecture .cover-fallback[data-motif="khmer"] { background-color: #8a3f22; }
-      :root.architecture .cover-fallback[data-motif="business"] { background-color: #87600f; }
-      :root.architecture .cover-motif { color: rgb(255 255 255 / .6); }
 
       /* ---------- Engineering theme: subject drawings ---------- */
       :root.engineer .cover-fallback { background: linear-gradient(165deg, rgb(var(--major) / .2), rgb(var(--s900)) 62%) !important; box-shadow: inset 0 0 0 1px rgb(var(--major) / .4); }
@@ -256,7 +221,7 @@
       @media (max-width: 899px) { :root.christmas .hero-art { position: relative; inset: auto; height: 210px; margin: -24px -24px 18px; background-size: auto 100%; background-position: 82% 0; } }
       @media (min-width: 640px) and (max-width: 899px) { :root.christmas .hero-art { height: 290px; margin: -40px -40px 22px; background-size: cover; background-position: right top; } }
       .theme-only { display: none; }
-      :root.engineer .theme-engineer, :root.khmer .theme-khmer, :root.architecture .theme-architecture, :root.christmas .theme-christmas { display: flex; }
+      :root.engineer .theme-engineer, :root.khmer .theme-khmer, :root.christmas .theme-christmas { display: flex; }
       /* Campus photo on the right of the home hero (light and dark themes) */
       .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; pointer-events: none;
         background: url('/hero-campus.jpg') right bottom / cover no-repeat;
@@ -269,19 +234,10 @@
       /* The other themes: full-colour photo like Light, with the theme's own ornament kept around it */
       :root.engineer .hero-photo { filter: saturate(.7) brightness(.86); }
       :root.khmer .hero-photo { display: none; }      /* the campus is already inside the picture */
-      :root.architecture .hero-photo { display: none; }      /* the campus is already inside the picture */
       @media (min-width: 768px) {   /* wide title fonts: the photo starts further right, so the text stays clear */
         :root.engineer .hero-photo { -webkit-mask-image: linear-gradient(to right, transparent 24%, #000 64%); mask-image: linear-gradient(to right, transparent 24%, #000 64%); }
         :root.engineer .hero-bg h1, :root.khmer .hero-bg h1 { text-shadow: 0 1px 10px rgb(var(--s900) / .85); }
       }
-      :root.architecture .cover-fallback .cover-cat { color: #ffe9c4; }
-      :root.architecture [class*="bg-black/"] svg { color: #fff; }
-      :root.architecture [class*="shadow-blue"] { --tw-shadow-color: rgb(42 98 70 / .25); --tw-shadow: var(--tw-shadow-colored); }
-      :root.architecture .stat-icon.bg-violet-500 { background-color: rgb(176 104 44); } :root.architecture .stat-icon.bg-emerald-500 { background-color: rgb(59 90 107); }
-      :root.architecture .stat-icon.bg-orange-500 { background-color: rgb(138 63 34); } :root.architecture .stat-icon.bg-teal-500 { background-color: rgb(110 122 62); }
-      :root.architecture .arch-note { color: rgb(var(--s300)); font-size: 13px; }
-      @media (max-width: 899px) { :root.architecture .hero-art { position: relative; inset: auto; height: 190px; margin: -24px -24px 18px; background-size: auto 118%; background-position: 81% 12%; } }
-      @media (min-width: 640px) and (max-width: 899px) { :root.architecture .hero-art { height: 260px; margin: -40px -40px 22px; background-size: cover; background-position: right 12%; } }
       .hero-bg { background: linear-gradient(to right, rgb(var(--hero-a)), rgb(var(--s900)), rgb(var(--hero-b))); }
       /* Logo: full colour on light themes, one colour (--logo-ink) on dark themes; no white box */
       :root { --logo-ink: 241 245 249; }
@@ -289,10 +245,10 @@
       :root.khmer { --logo-ink: 232 190 92; }
       .themed-logo .logo-mono { background: rgb(var(--logo-ink)); -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
       .themed-logo .logo-color { display: none; }
-      :root.light .themed-logo .logo-color, :root.architecture .themed-logo .logo-color { display: block; }
-      :root.light .themed-logo .logo-mono, :root.architecture .themed-logo .logo-mono { display: none; }
+      :root.light .themed-logo .logo-color { display: block; }
+      :root.light .themed-logo .logo-mono { display: none; }
       .logo-tile { background: rgb(var(--s950) / .45); border-radius: 14px; box-shadow: 0 0 0 1px rgb(var(--s700) / .7); }
-      :root.light .logo-tile, :root.architecture .logo-tile { background: #fff; }
+      :root.light .logo-tile { background: #fff; }
       /* Google's button sits in a frame: give the frame the same colour scheme as Google's page, so no white box shows around it */
       .gsi-box iframe { color-scheme: light; }
       body { transition: background-color .2s, color .2s; }
