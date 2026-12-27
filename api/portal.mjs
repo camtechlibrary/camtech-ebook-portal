@@ -809,6 +809,7 @@ export default async function handler(req, res) {
       await redis('HSET', `progress:${me}`, bookId, JSON.stringify(p));
       await stInc('finished', bookId, 1); await stInc('fsec', bookId, Math.round(p.seconds || 0)); await stInc('subm', bookId, 1);
       await refreshScore(user);
+      if (!admin) await redis('HSET', 'toreview', `${me}|${bookId}`, JSON.stringify({ title: str(body.title, 200), at: Date.now() }));   // admins see it under "Answers to check"
       await log(me, 'Finished book + submitted answers', String(body.title || bookId).slice(0, 120));
       return res.json({ progress: p });
     }
@@ -907,6 +908,7 @@ export default async function handler(req, res) {
         if (oldScore != null) { await stInc('qsum', bookId, -oldScore); await stInc('qcount', bookId, -1); }
       }
       await refreshScore(JSON.parse(rawU));
+      await redis('HDEL', 'toreview', `${email}|${bookId}`);
       await log(email, `Answers rejected by ${me}`, String(body.title || bookId).slice(0, 120));
       return res.json({ ok: true });
     }
@@ -1262,7 +1264,38 @@ export default async function handler(req, res) {
       await redis('HSET', `progress:${email}`, bookId, JSON.stringify(p));
       await stInc('qsum', bookId, score - (old || 0));
       if (old == null) await stInc('qcount', bookId, 1);
+      await redis('HDEL', 'toreview', `${email}|${bookId}`);
       return res.json({ ok: true, score });
+    }
+
+    // ----- answers waiting for an admin (finished, not scored yet) -----
+    // Hash "toreview": "<email>|<bookId>" -> { title, at }. Books finished before this list existed are added once.
+    if (action === 'reviewCount' || action === 'reviews') {
+      if (!admin) return fail(403, 'Admins only.');
+      if (!(await redis('HGET', 'settings', 'reviewSeeded'))) {
+        const emails = ((await redis('HKEYS', 'users')) || []).filter((e) => !isAdminEmail(e)), cmds = [], have = new Set((await redis('HKEYS', 'toreview')) || []);
+        for (let i = 0; i < emails.length; i += 40) {
+          const part = emails.slice(i, i + 40);
+          (await Promise.all(part.map((e) => hgetall(`progress:${e}`)))).forEach((prog, n) => Object.entries(prog).forEach(([id, raw]) => {
+            let p; try { p = JSON.parse(raw); } catch { return; }
+            if (p.isFinished && p.quiz?.answers && !p.quiz.revoked && typeof p.quiz.score !== 'number' && !have.has(`${part[n]}|${id}`)) cmds.push(['HSET', 'toreview', `${part[n]}|${id}`, JSON.stringify({ title: '', at: Date.parse(p.finishedAt) || Date.now() })]);
+          }));
+        }
+        if (cmds.length) await pipeline(cmds);
+        await redis('HSET', 'settings', 'reviewSeeded', '1');
+      }
+      if (action === 'reviewCount') return res.json({ count: ((await redis('HKEYS', 'toreview')) || []).length });
+      const waiting = Object.entries(await hgetall('toreview')).map(([key, v]) => { let d = {}; try { d = JSON.parse(v); } catch {} const cut = key.indexOf('|'); return { key, email: key.slice(0, cut), bookId: key.slice(cut + 1), title: d.title || '', at: d.at || 0 }; }).sort((a, b) => a.at - b.at);
+      const list = [], gone = [];
+      for (const w of waiting) {
+        if (list.length >= 50) break;                        // oldest 50; the next ones follow when these are checked
+        const [rawU, p] = await Promise.all([redis('HGET', 'users', w.email), getProg(w.email, w.bookId)]);
+        if (!rawU || !p?.isFinished || !p.quiz?.answers || p.quiz.revoked || typeof p.quiz.score === 'number') { gone.push(w.key); continue; }
+        const u = JSON.parse(rawU);
+        list.push({ email: w.email, name: u.name, type: userType(u), bookId: w.bookId, title: w.title, at: w.at, seconds: p.seconds || 0, page: p.page || 0, totalPages: p.totalPages || 0, answers: p.quiz.answers });
+      }
+      if (gone.length) await redis('HDEL', 'toreview', ...gone);
+      return res.json({ list, count: waiting.length - gone.length });
     }
 
     // ----- analytics (admin) -----

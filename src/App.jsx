@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspens
 // Loaded only when needed: the readers when a book is opened, the admin pages for admins
 const PdfViewer = lazy(() => import('./PdfViewer.jsx'));
 const EpubViewer = lazy(() => import('./EpubViewer.jsx'));
+const ReviewQueue = lazy(() => import('./ReviewQueue.jsx'));
 const AdminAnalytics = lazy(() => import('./AdminAnalytics.jsx'));
 const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
 const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
@@ -402,6 +403,19 @@ export default function App() {
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [searchQuery, selectedCategory, collection, professor, quick]);
   useEffect(() => { setSelectedCategory('All'); setProfessor('All'); setMagPick('All'); }, [collection]);
 
+  // number of finished books whose answers wait for a score: checked when an admin opens the site and every 2 minutes
+  const [reviewCount, setReviewCount] = useState(0);
+  const [reviewKey, setReviewKey] = useState(0);
+  useEffect(() => {
+    if (!isAdmin) { setReviewCount(0); return undefined; }
+    let last = null;
+    const look = async () => {
+      if (document.hidden) return;
+      try { const { count } = await api('reviewCount'); if (last !== null && count > last) { flash('A reader finished a book. New answers to check.'); setReviewKey((k) => k + 1); } last = count; setReviewCount(count); } catch {}
+    };
+    look(); const t = setInterval(look, 120000);
+    return () => clearInterval(t);
+  }, [isAdmin]);
   const loadAdmin = useCallback(async () => { setAdminData(await api('admin')); }, []);
   useEffect(() => { if (isAdmin && activeTab === 'admin') loadAdmin().catch(() => {}); }, [isAdmin, activeTab, loadAdmin]);
 
@@ -615,7 +629,7 @@ export default function App() {
     if (!window.confirm('Reject these answers? The book becomes unfinished and its done + quiz points are removed.')) return;
     try {
       await api('revoke', { email, bookId: book.id, title: book.title });
-      setInspect(await api('student', { email })); loadAdmin();
+      setInspect(await api('student', { email })); loadAdmin(); setReviewKey((k) => k + 1);
     } catch (e) { flash(e.message); }
   };
 
@@ -627,7 +641,7 @@ export default function App() {
   };
   const rateQuiz = async (email, book, v) => {
     if (v === '') return;
-    try { await api('rateQuiz', { email, bookId: book.id, score: Number(v) }); setInspect(await api('student', { email })); flash('Quiz score saved.'); }
+    try { await api('rateQuiz', { email, bookId: book.id, score: Number(v) }); setInspect(await api('student', { email })); flash('Quiz score saved.'); setReviewKey((k) => k + 1); }
     catch (e) { flash(e.message); }
   };
 
@@ -790,13 +804,13 @@ export default function App() {
   const adminNavBtn = (label) => (
     <button key="adm" onClick={() => setActiveTab(inAdmin ? activeTab : 'admin')}
       className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${inAdmin ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'}`}>
-      <Shield className="w-4 h-4" /> {label}
+      <Shield className="w-4 h-4" /> {label}{reviewCount > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center ring-1 ring-white/40" title={`${reviewCount} finished ${reviewCount === 1 ? 'book' : 'books'} to check`}>{reviewCount > 99 ? '99+' : reviewCount}</span>}
     </button>
   );
   const AdminNav = () => (
     <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
       {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
-        <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}</button>
+        <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}{id === 'admin' && reviewCount > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center" title={`${reviewCount} to check`}>{reviewCount > 99 ? '99+' : reviewCount}</span>}</button>
       ))}
     </div>
   );
@@ -1190,6 +1204,7 @@ export default function App() {
                 <div key={l} className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1 shadow-lg"><span className="text-xs font-semibold uppercase text-slate-400">{l}</span><div className={`text-3xl font-extrabold font-mono ${c}`}>{v}</div></div>
               ))}
             </div>
+            <Lazy><ReviewQueue api={api} books={allBooks} questions={QUESTIONS} flash={flash} onCount={setReviewCount} onOpenPerson={openStudent} refreshKey={reviewKey} /></Lazy>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><Users className="w-5 h-5 text-amber-400" /> Students & Staff</h3>
