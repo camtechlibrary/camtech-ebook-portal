@@ -716,7 +716,7 @@ export default function App() {
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <ThemedLogo src="/logo-lockup.png" ratio="784 / 174" className="mx-auto w-64 max-w-full" />
-            <h1 className="text-2xl font-extrabold font-serif pt-2">e-Book Portal</h1>
+            <h1 className="text-2xl font-extrabold font-serif pt-2">E-Book Portal</h1>
             <p className="text-xs text-slate-400">For CamTech students and staff · @{ALLOWED_DOMAIN}</p>
           </div>
           <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -827,7 +827,7 @@ export default function App() {
           <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('catalog')}>
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
-              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">e-Book Portal</span></div>
+              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">E-Book Portal</span></div>
               <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>

@@ -1,7 +1,7 @@
 {
   "name": "CamTech E-Book Portal",
   "short_name": "CamTech Books",
-  "description": "The CamTech University e-book library",
+  "description": "The CamTech University E-Book library",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
