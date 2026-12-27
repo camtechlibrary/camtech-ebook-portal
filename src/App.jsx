@@ -174,7 +174,7 @@ function BookCover({ book, cover, className = '' }) {
   const useThumb = !!book.thumbnail && !thumbFailed;
   const src = useThumb ? (tries ? book.thumbnail.replace(/=s\d+$/, `=s${tries === 1 ? 400 : 320}`) : book.thumbnail) : (!coverFailed && cover) || null;
   return (
-    <div className={`relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${src ? '' : 'cover-fallback'} ${className}`} data-motif={src ? undefined : motifFor(book.category)}>
+    <div className={`book-cover relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${src ? '' : 'cover-fallback'} ${className}`} data-motif={src ? undefined : motifFor(book.category)}>
       {src ? (
         <img src={src} alt={`Cover of ${book.title}`} loading="lazy" referrerPolicy="no-referrer"
           onError={() => { if (!useThumb) setCoverFailed(true); else if (tries < 2 && /=s\d+$/.test(book.thumbnail)) { clearTimeout(wait.current); wait.current = setTimeout(() => setTries((n) => n + 1), 2000 + Math.random() * 4000); } else setThumbFailed(true); }} className="absolute inset-0 w-full h-full object-cover object-top" />
