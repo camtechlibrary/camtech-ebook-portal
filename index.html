@@ -15,7 +15,7 @@
     </script>
     <style>
       /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
-         Engineer = blueprint: navy paper with a grid, cyan ink, technical (monospace) headings, square corners.
+         Engineering = dark navy with circuit lines; a robot reading a book, one colour per subject.
          Khmer = lacquer red and gold with Kbach ornament. Architecture = lively city colours on plan paper. */
       /* words over a PDF page: invisible, can be selected; search results are marked */
       .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 1; }
@@ -42,43 +42,70 @@
       }
       :root.engineer {
         color-scheme: dark;
-        --s50: 245 250 255; --s100: 232 242 251; --s200: 214 230 245; --s300: 186 211 235; --s400: 147 182 217;
-        --s500: 104 145 189; --s600: 61 106 156; --s700: 33 79 128; --s800: 22 58 99; --s900: 10 34 64; --s950: 6 22 43;
-        --amber300: 103 232 249; --amber400: 34 211 238; --amber500: 6 182 212; --amber600: 8 145 178;
-        --emerald400: 74 222 128; --rose400: 251 113 133; --blue300: 165 243 252; --blue400: 125 211 252; --orange400: 250 204 21;
-        --hero-a: 8 47 86; --hero-b: 12 38 75;
+        --s50: 244 249 253; --s100: 230 239 247; --s200: 208 222 235; --s300: 180 200 219; --s400: 143 168 193;
+        --s500: 112 138 164; --s600: 66 95 124; --s700: 42 68 94; --s800: 30 51 73; --s900: 16 32 50; --s950: 9 20 34;
+        --amber300: 134 229 243; --amber400: 73 208 230; --amber500: 34 190 214; --amber600: 14 128 150;
+        --emerald400: 134 224 160; --rose400: 250 150 163; --blue300: 180 230 243; --blue400: 122 208 236; --orange400: 250 190 110;
+        --hero-a: 18 42 66; --hero-b: 14 30 48;
         --grid: 56 189 248;
       }
-      /* Engineer theme: blueprint paper */
-      :root.engineer body {
-        background-color: rgb(var(--s950));
-        background-image:
-          linear-gradient(rgb(var(--grid) / .10) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--grid) / .10) 1px, transparent 1px),
-          linear-gradient(rgb(var(--grid) / .045) 1px, transparent 1px), linear-gradient(90deg, rgb(var(--grid) / .045) 1px, transparent 1px);
-        background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-        background-attachment: fixed;
-        font-family: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+      /* Engineering theme: a robot reads a book and the five majors rise from it (HeroScene in src/coverArt.jsx).
+         Each subject has one colour, used on its books, covers and buttons. Font: Barlow (public/fonts, open licence). */
+      @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url('/fonts/barlow-400.woff2') format('woff2'); }
+      @font-face { font-family: "Barlow"; font-weight: 500 900; font-display: swap; src: url('/fonts/barlow-600.woff2') format('woff2'); }
+      @font-face { font-family: "Barlow Semi Condensed"; font-weight: 400 600; font-display: swap; src: url('/fonts/barlow-sc-600.woff2') format('woff2'); }
+      @font-face { font-family: "Barlow Semi Condensed"; font-weight: 700 900; font-display: swap; src: url('/fonts/barlow-sc-700.woff2') format('woff2'); }
+      :root.engineer body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='240' viewBox='0 0 360 240'%3E%3Cg fill='none' stroke='%2386b6d6' stroke-width='1.2' opacity='.13'%3E%3Cpath d='M0 40 H70 L94 64 H160 M200 24 H262 L286 48 H360 M0 150 H48 L72 126 H150 L174 150 H230 M270 196 H312 L336 172 H360 M0 172 H24 M90 240 V212 L112 190 H180 M90 0 V14 M286 48 V96 L262 120 V160'/%3E%3Ccircle cx='164' cy='64' r='4'/%3E%3Ccircle cx='196' cy='24' r='4'/%3E%3Ccircle cx='234' cy='150' r='4'/%3E%3Ccircle cx='266' cy='196' r='4'/%3E%3Ccircle cx='184' cy='190' r='4'/%3E%3Ccircle cx='262' cy='164' r='4'/%3E%3C/g%3E%3C/svg%3E"); background-attachment: fixed; }
+      :root.engineer body, :root.engineer .font-sans { font-family: "Barlow", "Noto Sans Khmer", Arial, sans-serif; }
+      :root.engineer #root .min-h-screen.bg-slate-950 { background-color: transparent; }   /* let the circuit lines show */
+      :root.engineer .font-serif, :root.engineer h1, :root.engineer h2, :root.engineer h3 { font-family: "Barlow Semi Condensed", "Noto Sans Khmer", Arial, sans-serif; letter-spacing: 0; }
+      :root.engineer h1 { line-height: 1.08; }
+      :root.engineer [data-major], :root.engineer [data-motif] { --major: 143 168 193; }
+      :root.engineer [data-major="data"], :root.engineer [data-major="ai"], :root.engineer [data-motif="ai"] { --major: 125 190 255; }
+      :root.engineer [data-major="net"] { --major: 196 178 255; }
+      :root.engineer [data-major="robot"], :root.engineer [data-motif="robot"] { --major: 255 176 112; }
+      :root.engineer [data-major="software"], :root.engineer [data-motif="software"] { --major: 134 224 160; }
+      :root.engineer [data-major="cyber"], :root.engineer [data-motif="cyber"] { --major: 255 158 172; }
+      :root.engineer .chip[data-major]:not([data-major="general"]) { border-left: 3px solid rgb(var(--major)); }
+      :root.engineer .chip.on[data-major]:not([data-major="general"]) { background-color: rgb(var(--major)); box-shadow: none; }
+      :root.engineer .book-cat[data-major]:not([data-major="general"]) { color: rgb(var(--major)); }
+      :root.engineer .majors { flex-wrap: wrap; gap: 8px; }
+      .majors button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; font: 600 14px/1 "Barlow Semi Condensed", Arial, sans-serif;
+        color: rgb(var(--s100)); background: rgb(var(--s950) / .72); border: 1px solid rgb(var(--major) / .5); transition: background-color .15s, box-shadow .15s; }
+      .majors button svg { color: rgb(var(--major)); stroke-width: 5; }
+      .majors button:hover, .majors button[aria-pressed="true"] { background: rgb(var(--major) / .2); border-color: rgb(var(--major)); box-shadow: 0 0 18px rgb(var(--major) / .4); }
+      .majors button:focus-visible { outline: 2px solid rgb(var(--major)); outline-offset: 2px; }
+      /* the hologram scene beside the title */
+      .scene { position: absolute; top: 0; bottom: 34px; left: 712px; right: 0; pointer-events: none; }
+      .scene svg { width: 100%; height: 100%; overflow: visible; }
+      .scene .ring { stroke: #5fe3f7; } .scene .wires path { stroke: rgb(var(--major)); stroke-width: 1.6; stroke-dasharray: 5 7; opacity: .75; }
+      .scene .holo { fill: none; stroke: rgb(var(--major)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 7px rgb(var(--major) / .55)); transition: filter .2s; }
+      .scene .holo > g > rect, .scene .glass { fill: url(#sc-glass); }
+      .scene .fillm { fill: rgb(var(--major)); stroke: none; } .scene .sparks path { fill: #9ff2ff; } .scene .sparks .warm { fill: #ffb45e; }
+      .hero-bg:has(.majors [data-major="data"]:is(:hover, [aria-pressed="true"])) .holo[data-major="data"] { filter: drop-shadow(0 0 5px rgb(var(--major))) drop-shadow(0 0 20px rgb(var(--major))); }
+      .hero-bg:has(.majors [data-major="net"]:is(:hover, [aria-pressed="true"])) .holo[data-major="net"] { filter: drop-shadow(0 0 5px rgb(var(--major))) drop-shadow(0 0 20px rgb(var(--major))); }
+      .hero-bg:has(.majors [data-major="robot"]:is(:hover, [aria-pressed="true"])) .holo[data-major="robot"] { filter: drop-shadow(0 0 5px rgb(var(--major))) drop-shadow(0 0 20px rgb(var(--major))); }
+      .hero-bg:has(.majors [data-major="software"]:is(:hover, [aria-pressed="true"])) .holo[data-major="software"] { filter: drop-shadow(0 0 5px rgb(var(--major))) drop-shadow(0 0 20px rgb(var(--major))); }
+      .hero-bg:has(.majors [data-major="cyber"]:is(:hover, [aria-pressed="true"])) .holo[data-major="cyber"] { filter: drop-shadow(0 0 5px rgb(var(--major))) drop-shadow(0 0 20px rgb(var(--major))); }
+      @media (max-width: 1179px) { .scene { position: relative; left: 0; bottom: 0; width: 100%; height: 230px; margin: -16px 0 8px; } }      /* tablets and phones: above the title */
+      @media (max-width: 767px) { .scene { height: 185px; margin-top: -12px; } }
+      @media (prefers-reduced-motion: no-preference) and (min-width: 768px) {      /* stops by itself after about 25 seconds, to save power */
+        .scene .float { animation: sc-float 7s ease-in-out 4; } .scene .holo { animation: sc-float 6s ease-in-out 5; }
+        .scene .h2 { animation-delay: -1.4s; } .scene .h3 { animation-delay: -2.6s; } .scene .h4 { animation-delay: -3.7s; } .scene .h5 { animation-delay: -4.8s; }
+        .scene .wires path { animation: sc-flow 1.6s linear 16; } .scene .ring .flow { animation: sc-flow2 9s linear 3; }
+        .scene .sparks path { animation: sc-rise 4.5s ease-in 6 both; animation-delay: calc(var(--n) * -.45s); }
+        @keyframes sc-float { 50% { transform: translateY(-6px); } } @keyframes sc-flow { to { stroke-dashoffset: -24; } } @keyframes sc-flow2 { to { stroke-dashoffset: -208; } }
+        @keyframes sc-rise { 0% { transform: translateY(30px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-130px); opacity: 0; } }
       }
-      :root.engineer #root .min-h-screen.bg-slate-950 { background-color: transparent; }   /* let the blueprint grid show */
-      :root.engineer h1 { letter-spacing: -.01em; }
-      :root.engineer .font-serif, :root.engineer h1, :root.engineer h2, :root.engineer h3 {
-        font-family: "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        letter-spacing: .02em;
-      }
+      :root.engineer .stat-card { background: linear-gradient(180deg, rgb(24 58 88 / .92), rgb(var(--s900) / .96)); }
+      :root.engineer .hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(200deg, rgb(20 80 140 / .22), rgb(8 24 48 / .5)); }
       :root.engineer .rounded-3xl, :root.engineer .rounded-2xl, :root.engineer .rounded-xl { border-radius: 6px; }
       :root.engineer .rounded-lg, :root.engineer .rounded-md { border-radius: 3px; }
-      :root.engineer .hero-bg {
-        background:
-          linear-gradient(rgb(var(--grid) / .14) 1px, transparent 1px) 0 0 / 24px 24px,
-          linear-gradient(90deg, rgb(var(--grid) / .14) 1px, transparent 1px) 0 0 / 24px 24px,
-          linear-gradient(135deg, rgb(var(--hero-a)), rgb(var(--s900)) 55%, rgb(var(--hero-b)));
-        border-color: rgb(var(--grid) / .45) !important;
-        border-style: dashed !important;
-      }
+      :root.engineer .hero-bg { background: linear-gradient(100deg, rgb(var(--hero-a)), rgb(var(--s900)) 60%, rgb(var(--hero-b))); border-color: rgb(var(--s700)) !important; }
       :root.engineer .logo-tile { border-radius: 6px; box-shadow: 0 0 0 1px rgb(var(--grid) / .6), 0 0 0 4px rgb(var(--grid) / .12); }
       :root.khmer .logo-tile { box-shadow: 0 0 0 1px rgb(var(--amber500) / .7), 0 0 0 4px rgb(var(--amber500) / .12); }
       :root.engineer ::selection { background: rgb(var(--amber500) / .35); }
-      :root.engineer :focus-visible { outline: 1px dashed rgb(var(--amber400)); outline-offset: 2px; }
+      :root.engineer :focus-visible { outline: 2px solid rgb(var(--amber400)); outline-offset: 2px; }
       /* ---------- Khmer theme: lacquer red and gold, Kbach ornament (phni pleung flames, chan flower), Moul + Battambang fonts ---------- */
       :root.khmer {
         color-scheme: dark;
@@ -138,16 +165,11 @@
       :root.architecture .cover-motif { color: rgb(255 255 255 / .6); }
 
       /* ---------- Engineering theme: subject drawings ---------- */
-      :root.engineer .cover-fallback { background:
-          linear-gradient(rgb(var(--grid) / .16) 1px, transparent 1px) 0 0 / 14px 14px,
-          linear-gradient(90deg, rgb(var(--grid) / .16) 1px, transparent 1px) 0 0 / 14px 14px,
-          linear-gradient(160deg, rgb(12 52 96), rgb(6 26 52)) !important;
-        box-shadow: inset 0 0 0 1px rgb(var(--grid) / .5); }
+      :root.engineer .cover-fallback { background: linear-gradient(165deg, rgb(var(--major) / .2), rgb(var(--s900)) 62%) !important; box-shadow: inset 0 0 0 1px rgb(var(--major) / .4); }
       :root.engineer .cover-motif { color: rgb(103 232 249 / .8); }
-      :root.engineer .cover-fallback .cover-cat { color: rgb(103 232 249); }
+      :root.engineer .cover-fallback .cover-cat, :root.engineer .cover-fallback .cover-motif { color: rgb(var(--major)); }
       :root.engineer .bg-blue-600 { background-color: rgb(14 116 144); box-shadow: inset 0 0 0 1px rgb(var(--grid) / .6); }
       :root.engineer .hover\:bg-blue-500:hover { background-color: rgb(8 145 178); }
-      :root.engineer .eng-badge { border: 1px dashed rgb(var(--grid) / .6); color: rgb(var(--amber300)); background: rgb(var(--s950) / .55); border-radius: 4px; font-family: "JetBrains Mono", ui-monospace, monospace; }
 
       /* theme-only pieces are hidden unless their theme is on */
       .theme-only { display: none; }
@@ -162,7 +184,7 @@
       .hero-search select option { color: #0f172a; }
       @media (max-width: 767px) { .hero-photo { width: 100%; opacity: .35; } :root.light .hero-photo { opacity: .45; } }
       /* The other themes: full-colour photo like Light, with the theme's own ornament kept around it */
-      :root.engineer .hero-photo { filter: saturate(.85) brightness(.82); }
+      :root.engineer .hero-photo { filter: saturate(.7) brightness(.86); }
       :root.khmer .hero-photo { top: 34px; right: 10px; bottom: 10px; border-radius: 0 0 14px 0; filter: sepia(.12) brightness(.88); }
       :root.architecture .hero-photo { filter: none; }
       @media (min-width: 768px) {   /* wide title fonts: the photo starts further right, so the text stays clear */

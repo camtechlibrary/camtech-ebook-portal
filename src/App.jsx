@@ -24,7 +24,7 @@ import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
-import { Motif, motifFor, ThemeBanners } from './coverArt.jsx';
+import { HeroScene, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
@@ -50,7 +50,7 @@ const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Ad
 const THEMES = [
   { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
   { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
-  { id: 'engineer', name: 'Engineering', note: 'Blueprint: Data & AI, robots, cyber, software', Icon: DraftingCompass },
+  { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
   { id: 'khmer', name: 'Khmer', note: 'Kbach ornament, lacquer red and gold', Icon: Landmark },
   { id: 'architecture', name: 'Architecture', note: 'Lively city colours and plans', Icon: Building2 },
 ];
@@ -401,7 +401,9 @@ export default function App() {
 
   useEffect(() => { if (user) loadCatalog(); }, [user?.email, loadCatalog]);
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [searchQuery, selectedCategory, collection, professor, quick]);
-  useEffect(() => { setSelectedCategory('All'); setProfessor('All'); setMagPick('All'); }, [collection]);
+  const jumpTo = useRef('');      // a subject picked on the home page: kept when the collection changes to STEM
+  useEffect(() => { setSelectedCategory(jumpTo.current || 'All'); jumpTo.current = ''; setProfessor('All'); setMagPick('All'); }, [collection]);
+  const openSubject = (c) => { if (collection !== 'stem') jumpTo.current = c; setQuick('all'); setCollection('stem'); setSelectedCategory(c); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
 
   // number of finished books whose answers wait for a score: checked when an admin opens the site and every 2 minutes
   const [reviewCount, setReviewCount] = useState(0);
@@ -884,6 +886,7 @@ export default function App() {
             <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 pb-20 sm:pb-24 shadow-2xl">
               <div className="hero-art" aria-hidden="true" />
               <div className="hero-photo" aria-hidden="true" />
+              {theme === 'engineer' && <HeroScene />}
               <div className="max-w-2xl space-y-4 relative">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold"><BookOpen className="w-3.5 h-3.5" /> CamTech Library</div>
                 <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-100 tracking-tight font-serif leading-tight">CamTech Digital Library & Textbook Hub</h1>
@@ -893,7 +896,7 @@ export default function App() {
                   </div>
                 )}
                 <p className="text-slate-300 text-sm sm:text-lg">Read a little every day, pass the quick check, and climb the leaderboards.</p>
-                <ThemeBanners />
+                <ThemeBanners categories={allCats} selected={collection === 'stem' ? selectedCategory : ''} onPick={openSubject} />
                 <form onSubmit={(e) => { e.preventDefault(); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
                   className="hero-search flex items-center bg-slate-900 border border-slate-700 rounded-2xl shadow-lg p-1.5 gap-1">
                   <Search className="w-5 h-5 ml-3 text-slate-400 shrink-0" />
@@ -908,7 +911,7 @@ export default function App() {
                 {trending.length > 0 && (
                   <div className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     <span className="font-bold text-blue-400">Trending:</span>
-                    {trending.map((c, i) => <span key={c} className="flex items-center gap-1.5">{i > 0 && <span className="text-slate-500">•</span>}<button onClick={() => { setCollection('stem'); setSelectedCategory(c); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }} className="hover:text-amber-400 hover:underline">{c}</button></span>)}
+                    {trending.map((c, i) => <span key={c} className="flex items-center gap-1.5">{i > 0 && <span className="text-slate-500">•</span>}<button onClick={() => openSubject(c)} className="hover:text-amber-400 hover:underline">{c}</button></span>)}
                   </div>
                 )}
               </div>
@@ -948,7 +951,8 @@ export default function App() {
                   const active = collection === 'advisor' ? professor === cat : collection === 'magazine' ? magPick === cat : selectedCategory === cat && !(collection === 'all' && ['popular', 'new'].includes(quick));
                   return (
                     <button key={cat} onClick={() => (collection === 'advisor' ? setProfessor(cat) : collection === 'magazine' ? setMagPick(cat) : (setSelectedCategory(cat), ['popular', 'new'].includes(quick) && setQuick('all')))}
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
+                      data-major={collection === 'stem' && cat !== 'All' ? motifFor(cat) : undefined}
+                      className={`chip px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${active ? 'on bg-amber-500 text-[#020617] shadow-md shadow-amber-500/20' : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-100 hover:bg-slate-800'}`}>{cat}</button>
                   );
                 })}
                 {collection === 'all' && <button onClick={() => setQuick(quick === 'new' ? 'all' : 'new')} className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${quick === 'new' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' : 'bg-slate-900 border border-emerald-500/40 text-emerald-400 hover:bg-slate-800'}`}><Sparkles className="w-3.5 h-3.5" /> New arrivals</button>}
@@ -1083,7 +1087,7 @@ export default function App() {
                         <h4 className="font-bold text-slate-100 text-sm line-clamp-2 group-hover:text-amber-400 transition-colors">{book.title}</h4>
                         <p className="text-xs text-slate-400 line-clamp-1">{book.author}</p>
                         {book.advisors.length > 0 && <p className="text-[11px] text-amber-400 line-clamp-1" title={book.advisors.join(', ')}>Recommended by {book.advisors.join(', ')}</p>}
-                        <p className="text-[11px] text-slate-500">{book.category}{book.fileSize ? ` • ${book.fileSize}` : ''}</p>
+                        <p className="text-[11px] text-slate-500"><span className="book-cat" data-major={motifFor(book.category)}>{book.category}</span>{book.fileSize ? ` • ${book.fileSize}` : ''}</p>
                         {book.tags.length > 0 && <div className="flex flex-wrap gap-1 pt-0.5">{book.tags.slice(0, 3).map((t) => <span key={t} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">{t}</span>)}</div>}
                       </div>
                       <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />

@@ -119,16 +119,70 @@ export function Motif({ kind, className = '' }) {
   );
 }
 
-// Banner strips shown only in some themes (CSS in index.html decides which one is visible)
-export function ThemeBanners() {
+// Engineering theme: the five majors. key, label, drawing (also finds the category it opens)
+const MAJORS = [['data', 'Data science', 'ai', 'business'], ['net', 'AI engineering', 'ai', 'ai'], ['robot', 'Robotics', 'robot', 'robot'], ['software', 'Software engineering', 'software', 'software'], ['cyber', 'Cybersecurity', 'cyber', 'cyber']];
+function MajorButtons({ categories, selected, onPick }) {
+  return (
+    <div className="theme-only theme-engineer majors">
+      {MAJORS.map(([key, label, find, icon]) => { const cat = categories.find((c) => motifFor(c) === find); return (
+        <button key={key} type="button" data-major={key} disabled={!cat} aria-pressed={!!cat && selected === cat} title={cat ? `Show ${cat} books` : undefined} onClick={() => onPick(cat)}><Motif kind={icon} className="w-5 h-5" />{label}</button>); })}
+    </div>
+  );
+}
+
+// Engineering theme: a robot reads a book and the five majors rise from its pages. Original picture (public/hero-robot.webp) and drawings.
+const BRAIN = [[-34, 8], [-30, -14], [-16, -30], [-4, -34], [-6, -12], [-20, 0], [-14, 18], [-4, 28], [34, 8], [30, -14], [16, -30], [4, -34], [6, -12], [20, 0], [14, 18], [4, 28]];
+const LINKS = BRAIN.flatMap((a, i) => BRAIN.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 24).map((b) => [a, b]));
+const SPARKS = [[150, 372, 3], [178, 330, 2], [196, 392, 2.4], [300, 352, 3], [326, 384, 2], [284, 310, 2], [128, 330, 2], [352, 340, 2.6], [222, 300, 1.8], [262, 372, 2.2]];
+export function HeroScene() {
+  return (
+    <div className="scene" aria-hidden="true">
+      <svg viewBox="0 0 480 520" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <radialGradient id="sc-a"><stop offset="0" stopColor="#1fb6d6" stopOpacity=".55" /><stop offset=".55" stopColor="#1468a0" stopOpacity=".2" /><stop offset="1" stopColor="#0b2038" stopOpacity="0" /></radialGradient>
+          <radialGradient id="sc-b"><stop offset="0" stopColor="#8b5cf6" stopOpacity=".5" /><stop offset="1" stopColor="#8b5cf6" stopOpacity="0" /></radialGradient>
+          <linearGradient id="sc-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#8ff0ff" stopOpacity=".5" /><stop offset="1" stopColor="#8ff0ff" stopOpacity="0" /></linearGradient>
+          <linearGradient id="sc-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#17486c" stopOpacity=".78" /><stop offset="1" stopColor="#081a2e" stopOpacity=".82" /></linearGradient>
+        </defs>
+        <circle cx="240" cy="250" r="270" fill="url(#sc-a)" /><circle cx="400" cy="110" r="170" fill="url(#sc-b)" />
+        {/* rings on the floor */}
+        <g className="ring" fill="none">
+          <ellipse cx="240" cy="436" rx="226" ry="52" strokeOpacity=".35" /><ellipse cx="240" cy="436" rx="196" ry="44" strokeDasharray="2 9" strokeWidth="5" strokeOpacity=".45" />
+          <ellipse className="flow" cx="240" cy="436" rx="164" ry="36" strokeDasharray="70 34" strokeWidth="2" /><ellipse cx="240" cy="436" rx="120" ry="25" strokeOpacity=".6" />
+        </g>
+        <path d="M150 392 L70 60 H410 L330 392 Z" fill="url(#sc-beam)" opacity=".34" />
+        {/* light from the book to each major */}
+        <g className="wires" fill="none">
+          <path data-major="data" d="M205 396 C150 360 130 220 104 150" /><path data-major="software" d="M196 404 C140 396 116 340 96 300" />
+          <path data-major="net" d="M262 392 C330 320 372 220 396 142" /><path data-major="robot" d="M276 398 C340 370 370 320 396 268" /><path data-major="cyber" d="M284 408 C330 410 356 402 378 392" />
+        </g>
+        <image className="float" href="/hero-robot.webp" x="13" y="18" width="454" height="506" />
+        <g className="holo h1" data-major="data"><g transform="translate(4 74) skewY(7)">
+          <rect width="112" height="78" rx="5" /><g className="fillm"><rect x="12" y="44" width="9" height="22" /><rect x="26" y="32" width="9" height="34" /><rect x="40" y="38" width="9" height="28" opacity=".6" /><rect x="54" y="20" width="9" height="46" /></g>
+          <path d="M12 34 L30 22 L45 28 L62 10" /><circle cx="88" cy="28" r="13" strokeWidth="6" strokeOpacity=".35" /><path d="M88 15 A13 13 0 0 1 100 33" strokeWidth="6" /><path d="M76 54 H102 M76 62 H94" strokeOpacity=".6" /></g></g>
+        <g className="holo h2" data-major="net" ><g transform="translate(404 92)">
+          <circle r="54" className="glass" /><circle r="48" strokeDasharray="3 7" strokeOpacity=".6" />{LINKS.map(([a, b], n) => <line key={n} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth="1" strokeOpacity=".75" />)}
+          <g className="fillm">{BRAIN.map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.8" />)}</g></g></g>
+        <g className="holo h3" data-major="software"><g transform="translate(0 224) skewY(5)">
+          <rect width="104" height="74" rx="5" /><path d="M0 15 H104" strokeOpacity=".5" /><g className="fillm"><circle cx="9" cy="8" r="2" /><circle cx="16" cy="8" r="2" /></g>
+          <path d="M12 27 H40 M20 37 H64 M20 47 H50 M12 57 H32" strokeWidth="3" /><path d="M46 27 H72 M56 47 H82" strokeWidth="3" strokeOpacity=".4" /><path d="M78 54 L72 60 L78 66 M88 54 L94 60 L88 66" strokeWidth="2" /></g></g>
+        <g className="holo h4" data-major="robot"><g transform="translate(372 200) skewY(-6)">
+          <rect width="104" height="78" rx="5" /><g transform="translate(16 -2) scale(.8)"><Gears /></g></g></g>
+        <g className="holo h5" data-major="cyber"><g transform="translate(414 366)">
+          <path className="glass" d="M0 -48 C14 -38 28 -35 40 -35 V-4 C40 22 22 38 0 48 C-22 38 -40 22 -40 -4 V-35 C-28 -35 -14 -38 0 -48 Z" strokeWidth="2.6" />
+          <path d="M-40 -16 H-22 L-14 -24 M40 -12 H22 L15 -4 M-34 14 H-20 L-12 22 M34 16 H20" strokeOpacity=".5" /><g className="fillm"><circle cy="-8" r="9" /><path d="M-4 -4 H4 L7 17 H-7 Z" /></g></g></g>
+        <g className="sparks">{SPARKS.map(([x, y, r], n) => <path key={n} style={{ '--n': n }} className={n % 3 ? '' : 'warm'} d={`M${x} ${y - r * 1.8} L${x + r} ${y} L${x} ${y + r * 1.8} L${x - r} ${y} Z`} />)}</g>
+      </svg>
+    </div>
+  );
+}
+const Gears = () => DRAW.robot;
+
+// Banners shown only in some themes (CSS in index.html decides which one is visible)
+export function ThemeBanners({ categories = [], selected = '', onPick }) {
   return (
     <>
-      <div className="theme-only theme-engineer flex-wrap gap-2 pt-1">
-        {[['ai', 'Data & AI'], ['robot', 'Robotics'], ['cyber', 'Cybersecurity'], ['software', 'Software'], ['engineering', 'Engineering']].map(([k, label]) => (
-          <span key={k} className="eng-badge inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold">
-            <Motif kind={k} className="w-5 h-5" /> {label}
-          </span>))}
-      </div>
+      <MajorButtons categories={categories} selected={selected} onPick={onPick} />
       <div className="theme-only theme-khmer khmer-sub items-center gap-3 pt-1">
         <span className="kbach-dot" aria-hidden="true" />
         <span lang="km">បណ្ណាល័យឌីជីថល · អានរៀងរាល់ថ្ងៃ</span>
