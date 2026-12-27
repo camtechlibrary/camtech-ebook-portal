@@ -16,6 +16,7 @@ import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
+import { THEMES } from './themes.js';
 import NextClub from './NextClub.jsx';
 import StartGuide from './StartGuide.jsx';
 import ReadingChallenge, { challengeOn } from './ReadingChallenge.jsx';
@@ -29,11 +30,7 @@ import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from '.
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
-import {
-  BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
-  LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, TreePine, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
-} from 'lucide-react';
+import { BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
 
 // ==========================================
 // CONFIG
@@ -47,14 +44,6 @@ const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Eng
 const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
-// ---------- Themes: Dark, Light, Engineer (blueprint). Colours live in index.html ----------
-const THEMES = [
-  { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
-  { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
-  { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
-  { id: 'khmer', name: 'Khmer', note: 'Sunrise at Angkor Wat, red and gold', Icon: Landmark },
-  { id: 'christmas', name: 'Christmas', note: 'A snowy tree, lights and presents', Icon: TreePine },
-];
 const THEME_IDS = THEMES.map((t) => t.id);
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : t === 'architecture' ? 'light' : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
@@ -426,6 +415,9 @@ export default function App() {
     THEME_IDS.forEach((id) => document.documentElement.classList.toggle(id, id === theme && id !== 'dark'));
     try { localStorage.setItem('camtech_theme', theme); } catch {}
   }, [theme]);
+  // the theme is kept with the account: signing in on another device (or a shared computer) shows the person's own theme
+  useEffect(() => { if (THEME_IDS.includes(user?.theme)) setTheme(user.theme); }, [user?.email]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const chooseTheme = (t) => { setTheme(t); api('setTheme', { theme: t }).catch(() => {}); };
 
   // covers made by the admin tool: only requested for books Drive has no thumbnail for
   const loadCovers = useCallback(async (ids) => {
@@ -852,7 +844,7 @@ export default function App() {
               <div className="hidden 2xl:block"><div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">{user.name}{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
             </button>
             <button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Help" aria-label="Help"><HelpCircle className="w-4 h-4" /></button>
-            <ThemePicker theme={theme} setTheme={setTheme} />
+            <ThemePicker theme={theme} setTheme={chooseTheme} />
             <button onClick={() => { setPwOpen(true); setPwError(''); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Change password"><KeyRound className="w-4 h-4" /></button>
             <button onClick={logout} className="p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-700/50 rounded-lg transition" title="Sign out"><LogOut className="w-4 h-4" /></button>
           </div>
@@ -1401,7 +1393,7 @@ export default function App() {
       )}
 
       {user && !user.mustChange && !activeBook && allCats.length > 0 && (subjectsOpen || !user.prefsSet) && (
-        <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
+        <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} theme={theme} setTheme={setTheme} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
       )}
       {user && requestOpen !== null && <Requests api={api} isAdmin={isAdmin} startTitle={requestOpen} flash={flash} onClose={() => setRequestOpen(null)} onFind={(t) => { setRequestOpen(null); setCollection('all'); setQuick('all'); setSearchQuery(t); }} />}
       {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email, keepCategories: async (updates) => { const d = await api('bulkSetMeta', { updates }); setMeta((prev) => ({ ...prev, ...d.meta })); } }} />}

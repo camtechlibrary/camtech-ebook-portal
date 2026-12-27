@@ -17,6 +17,7 @@ const FAQ = [
     ['Why am I not on the leaderboard?', 'You appear after your first points. Library admins are ranked with staff.'],
   ]],
   ['Books', [
+    ['How do I change the theme?', 'Click the theme button at the top of the page, next to Help. Your theme is kept with your account, so you see it on every device.'],
     ['How do I find books for my major?', 'Click "Choose subjects" above the books, or change them in Profile. Books for your subjects then come first.'],
     ['The book I want is not here.', 'Click "Request a book" above the book list. If someone already asked for it, add your vote.'],
     ['Can I download a book?', 'No. Books are for reading here. The portal remembers your page, so you can continue on another device.'],

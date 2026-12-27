@@ -77,6 +77,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 ## Help for new people
 - `src/StartGuide.jsx`: three steps on the home page until the first reading day. `src/Help.jsx`: questions and answers, plus an admin guide only admins see.
 - Library admins earn points and are ranked as staff, on the same rules as everyone.
+- Themes are listed in `src/themes.js`. New users choose one as the last first-visit question (`src/Interests.jsx`); it is kept with the account (`setTheme` in `api/portal.mjs`). Small pictures: `public/theme-<id>.webp`.
 - Snow (Christmas): CSS in `index.html` (`.box-snow`, `.book-cover::before`). Robots that sit on the books (Engineering): `src/SittingBot.jsx`; the movable bank on the two long boxes is `src/SnowBank.jsx` (`skin`).
 - Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
 - Khmer theme: `public/hero-khmer.webp` is an original picture (Angkor Wat, lotus pond and the campus at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
