@@ -24,7 +24,7 @@ import BookNotes from './BookNotes.jsx';
 import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
-import { BoxSnow, HeroScene, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
+import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
@@ -311,6 +311,7 @@ export default function App() {
   // Readers see only the buttons that have books. Names without books stay in "Edit advisors".
   const advisorsShown = useMemo(() => { const has = new Set(books.flatMap((b) => b.advisors || [])); return professors.filter((n) => has.has(n)); }, [books, professors]);
   const collCounts = useMemo(() => ({ all: books.length, stem: books.filter((b) => b.zone === 'stem').length, advisor: books.filter((b) => (b.advisors || []).length > 0).length, magazine: books.filter((b) => b.zone === 'magazine').length }), [books]);
+  const majors = useMemo(() => majorStats(books, views, allCats), [books, views, allCats]);   // the 5 dashboards in the Engineering theme
   const trending = useMemo(() => {
     // STEM subjects read most in the last 7 days (falls back to all-time views until there is a week of data)
     const recent = Object.keys(weekViews).length ? weekViews : views;
@@ -877,7 +878,7 @@ export default function App() {
             <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 pb-20 sm:pb-24 shadow-2xl">
               <div className="hero-art" aria-hidden="true" />
               <div className="hero-photo" aria-hidden="true" />
-              {theme === 'engineer' && <HeroScene />}
+              {theme === 'engineer' && <HeroScene stats={majors} onPick={openSubject} />}
               <div className="max-w-2xl space-y-4 relative">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold"><BookOpen className="w-3.5 h-3.5" /> CamTech Library</div>
                 <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-100 tracking-tight font-serif leading-tight">CamTech Digital Library & Textbook Hub</h1>

@@ -122,64 +122,130 @@ export function Motif({ kind, className = '' }) {
   );
 }
 
-// Engineering theme: the five majors. key, label, drawing (also finds the category it opens)
-const MAJORS = [['data', 'Data science', 'ai', 'business'], ['net', 'AI engineering', 'ai', 'ai'], ['robot', 'Robotics', 'robot', 'robot'], ['software', 'Software engineering', 'software', 'software'], ['cyber', 'Cybersecurity', 'cyber', 'cyber']];
+// Engineering theme: the five majors. key (colour), short name, drawing (also finds the category it opens)
+const MAJORS = [['engineering', 'Engineering', 'engineering'], ['data', 'Data Science & AI', 'ai'], ['robot', 'Robotic', 'robot'], ['cyber', 'Cybersecurity', 'cyber'], ['software', 'Software', 'software']];
+const majorCat = (categories, kind) => categories.find((c) => motifFor(c) === kind);
 function MajorButtons({ categories, selected, onPick }) {
   return (
     <div className="theme-only theme-engineer majors">
-      {MAJORS.map(([key, label, find, icon]) => { const cat = categories.find((c) => motifFor(c) === find); return (
-        <button key={key} type="button" data-major={key} disabled={!cat} aria-pressed={!!cat && selected === cat} title={cat ? `Show ${cat} books` : undefined} onClick={() => onPick(cat)}><Motif kind={icon} className="w-5 h-5" />{label}</button>); })}
+      {MAJORS.map(([key, label, kind]) => { const cat = majorCat(categories, kind); return (
+        <button key={key} type="button" data-major={key} disabled={!cat} aria-pressed={!!cat && selected === cat} title={cat ? `Show ${cat} books` : undefined} onClick={() => onPick(cat)}><Motif kind={kind} className="w-5 h-5" />{label}</button>); })}
     </div>
   );
 }
 
-// Engineering theme: a robot reads a book and the five majors rise from its pages. Original picture (public/hero-robot.webp) and drawings.
-const BRAIN = [[-34, 8], [-30, -14], [-16, -30], [-4, -34], [-6, -12], [-20, 0], [-14, 18], [-4, 28], [34, 8], [30, -14], [16, -30], [4, -34], [6, -12], [20, 0], [14, 18], [4, 28]];
-const LINKS = BRAIN.flatMap((a, i) => BRAIN.slice(i + 1).filter((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 24).map((b) => [a, b]));
-const SPARKS = [[150, 372, 3], [178, 330, 2], [196, 392, 2.4], [300, 352, 3], [326, 384, 2], [284, 310, 2], [128, 330, 2], [352, 340, 2.6], [222, 300, 1.8], [262, 372, 2.2]];
-export function HeroScene() {
+// Engineering theme: a robot reads a book, with one dashboard for each major around it.
+// The numbers are real: books in the category, times opened, how many of the books were opened, and the most opened books.
+export function majorStats(books, views, categories) {
+  const stem = books.filter((b) => b.zone === 'stem');
+  return Object.fromEntries(MAJORS.map(([key, , kind]) => {
+    const cat = majorCat(categories, kind), mine = cat ? stem.filter((b) => b.category === cat) : [];
+    const opens = mine.map((b) => views[b.id] || 0).sort((x, y) => y - x);
+    return [key, { cat, books: mine.length, opens: opens.reduce((x, y) => x + y, 0), used: mine.length ? opens.filter(Boolean).length / mine.length : 0, share: stem.length ? mine.length / stem.length : 0, top: opens.slice(0, 7) }];
+  }));
+}
+const EMPTY = { books: 0, opens: 0, used: 0, share: 0, top: [] };
+const num = (n) => n.toLocaleString('en-US');
+const pct = (x) => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);
+const bars = (top, n) => { const max = Math.max(1, ...top); return Array.from({ length: n }, (_, i) => (top[i] || 0) / max); };
+const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)].map((v) => +v.toFixed(1));
+const SPARKS = [[220, 372, 3], [248, 330, 2], [266, 392, 2.4], [370, 352, 3], [396, 384, 2], [354, 310, 2], [198, 330, 2], [422, 340, 2.6], [292, 300, 1.8], [332, 372, 2.2]];
+
+// One glass screen: title bar, picture, then the two numbers
+function Screen({ n, major, x, y, h, tilt, title, data, onPick, children }) {
+  const w = 178;
+  return (
+    <g className={`holo h${n}`} data-major={major} onClick={data.cat ? () => onPick(data.cat) : undefined}>
+      <g transform={`translate(${x} ${y}) skewY(${tilt})`}>
+        <rect className="back" x="5" y="6" width={w} height={h} rx="7" /><rect className="glass" width={w} height={h} rx="7" />
+        <path className="shine" d={`M7 0 H${w * 0.62} L${w * 0.3} ${h} H7 Q0 ${h} 0 ${h - 7} V7 Q0 0 7 0 Z`} />
+        <path className="bar" d={`M0 26 V7 Q0 0 7 0 H${w - 7} Q${w} 0 ${w} 7 V26 Z`} />
+        <text className="ttl" x="10" y="18">{title}</text><circle className="live" cx={w - 13} cy="13" r="3.4" />
+        {children}
+        <path className="rule" d={`M10 ${h - 32} H${w - 10}`} />
+        <text className="big" x="10" y={h - 9}>{num(data.books)}<tspan className="unit" dx="5">books</tspan></text>
+        <text className="unit" x={w - 10} y={h - 9} textAnchor="end"><tspan className="mid">{num(data.opens)}</tspan><tspan dx="4">opens</tspan></text>
+        <path className="corner" d={`M0 14 V7 Q0 0 7 0 H14 M${w - 14} ${h} H${w - 7} Q${w} ${h} ${w} ${h - 7} V${h - 14}`} />
+      </g>
+    </g>
+  );
+}
+
+export function HeroScene({ stats = {}, onPick = () => {} }) {
+  const S = (k) => stats[k] || EMPTY;
+  const data = S('data'), soft = S('software'), eng = S('engineering'), rob = S('robot'), cyb = S('cyber');
+  const db = bars(data.top, 7), cb = bars(cyb.top, 4), C = 2 * Math.PI * 21;
+  const pt = (v, i) => `${17 + i * 13} ${(117 - 4 - v * 62).toFixed(1)}`;
   return (
     <div className="scene" aria-hidden="true">
-      <svg viewBox="0 0 480 520" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 620 520" preserveAspectRatio="xMidYMid meet">
         <defs>
           <radialGradient id="sc-a"><stop offset="0" stopColor="#1fb6d6" stopOpacity=".55" /><stop offset=".55" stopColor="#1468a0" stopOpacity=".2" /><stop offset="1" stopColor="#0b2038" stopOpacity="0" /></radialGradient>
-          <radialGradient id="sc-b"><stop offset="0" stopColor="#8b5cf6" stopOpacity=".5" /><stop offset="1" stopColor="#8b5cf6" stopOpacity="0" /></radialGradient>
           <linearGradient id="sc-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#8ff0ff" stopOpacity=".5" /><stop offset="1" stopColor="#8ff0ff" stopOpacity="0" /></linearGradient>
-          <linearGradient id="sc-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#17486c" stopOpacity=".78" /><stop offset="1" stopColor="#081a2e" stopOpacity=".82" /></linearGradient>
+          <linearGradient id="sc-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#123a5a" stopOpacity=".93" /><stop offset="1" stopColor="#06131f" stopOpacity=".95" /></linearGradient>
+          <linearGradient id="sc-shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".16" /><stop offset=".6" stopColor="#fff" stopOpacity=".02" /></linearGradient>
         </defs>
-        <circle cx="240" cy="250" r="270" fill="url(#sc-a)" /><circle cx="400" cy="110" r="170" fill="url(#sc-b)" />
+        <circle cx="310" cy="250" r="280" fill="url(#sc-a)" />
         {/* rings on the floor */}
         <g className="ring" fill="none">
-          <ellipse cx="240" cy="436" rx="226" ry="52" strokeOpacity=".35" /><ellipse cx="240" cy="436" rx="196" ry="44" strokeDasharray="2 9" strokeWidth="5" strokeOpacity=".45" />
-          <ellipse className="flow" cx="240" cy="436" rx="164" ry="36" strokeDasharray="70 34" strokeWidth="2" /><ellipse cx="240" cy="436" rx="120" ry="25" strokeOpacity=".6" />
+          <ellipse cx="310" cy="446" rx="226" ry="50" strokeOpacity=".35" /><ellipse cx="310" cy="446" rx="196" ry="42" strokeDasharray="2 9" strokeWidth="5" strokeOpacity=".45" />
+          <ellipse className="flow" cx="310" cy="446" rx="164" ry="34" strokeDasharray="70 34" strokeWidth="2" /><ellipse cx="310" cy="446" rx="120" ry="24" strokeOpacity=".6" />
         </g>
-        <path d="M150 392 L70 60 H410 L330 392 Z" fill="url(#sc-beam)" opacity=".34" />
-        {/* light from the book to each major */}
+        <path d="M225 404 L150 80 H470 L395 404 Z" fill="url(#sc-beam)" opacity=".3" />
+        {/* light from the book to each dashboard */}
         <g className="wires" fill="none">
-          <path data-major="data" d="M205 396 C150 360 130 220 104 150" /><path data-major="software" d="M196 404 C140 396 116 340 96 300" />
-          <path data-major="net" d="M262 392 C330 320 372 220 396 142" /><path data-major="robot" d="M276 398 C340 370 370 320 396 268" /><path data-major="cyber" d="M284 408 C330 410 356 402 378 392" />
+          <path data-major="data" d="M270 402 C220 370 214 250 180 150" /><path data-major="software" d="M262 412 C226 404 204 370 180 346" />
+          <path data-major="engineering" d="M340 400 C404 330 414 190 442 90" /><path data-major="robot" d="M346 406 C400 380 414 300 442 246" /><path data-major="cyber" d="M352 414 C392 416 416 404 442 396" />
         </g>
-        <image className="float" href="/hero-robot.webp" x="13" y="18" width="454" height="506" />
-        <g className="holo h1" data-major="data"><g transform="translate(4 74) skewY(7)">
-          <rect width="112" height="78" rx="5" /><g className="fillm"><rect x="12" y="44" width="9" height="22" /><rect x="26" y="32" width="9" height="34" /><rect x="40" y="38" width="9" height="28" opacity=".6" /><rect x="54" y="20" width="9" height="46" /></g>
-          <path d="M12 34 L30 22 L45 28 L62 10" /><circle cx="88" cy="28" r="13" strokeWidth="6" strokeOpacity=".35" /><path d="M88 15 A13 13 0 0 1 100 33" strokeWidth="6" /><path d="M76 54 H102 M76 62 H94" strokeOpacity=".6" /></g></g>
-        <g className="holo h2" data-major="net" ><g transform="translate(404 92)">
-          <circle r="54" className="glass" /><circle r="48" strokeDasharray="3 7" strokeOpacity=".6" />{LINKS.map(([a, b], n) => <line key={n} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} strokeWidth="1" strokeOpacity=".75" />)}
-          <g className="fillm">{BRAIN.map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="2.8" />)}</g></g></g>
-        <g className="holo h3" data-major="software"><g transform="translate(0 224) skewY(5)">
-          <rect width="104" height="74" rx="5" /><path d="M0 15 H104" strokeOpacity=".5" /><g className="fillm"><circle cx="9" cy="8" r="2" /><circle cx="16" cy="8" r="2" /></g>
-          <path d="M12 27 H40 M20 37 H64 M20 47 H50 M12 57 H32" strokeWidth="3" /><path d="M46 27 H72 M56 47 H82" strokeWidth="3" strokeOpacity=".4" /><path d="M78 54 L72 60 L78 66 M88 54 L94 60 L88 66" strokeWidth="2" /></g></g>
-        <g className="holo h4" data-major="robot"><g transform="translate(372 200) skewY(-6)">
-          <rect width="104" height="78" rx="5" /><g transform="translate(16 -2) scale(.8)"><Gears /></g></g></g>
-        <g className="holo h5" data-major="cyber"><g transform="translate(414 366)">
-          <path className="glass" d="M0 -48 C14 -38 28 -35 40 -35 V-4 C40 22 22 38 0 48 C-22 38 -40 22 -40 -4 V-35 C-28 -35 -14 -38 0 -48 Z" strokeWidth="2.6" />
-          <path d="M-40 -16 H-22 L-14 -24 M40 -12 H22 L15 -4 M-34 14 H-20 L-12 22 M34 16 H20" strokeOpacity=".5" /><g className="fillm"><circle cy="-8" r="9" /><path d="M-4 -4 H4 L7 17 H-7 Z" /></g></g></g>
+        <image className="float" href="/hero-robot.webp" x="110" y="58" width="400" height="446" />
+
+        <Screen n="1" major="data" x={0} y={22} h={176} tilt={4} title="Data Science & AI" data={data} onPick={onPick}>
+          <path className="gridl" d="M12 51 H106 M12 73 H106 M12 95 H106" /><path className="rule" d="M12 117 H106" />
+          <g className="grow" style={{ transformOrigin: '0 117px' }}>{db.map((v, i) => <rect key={i} className={i % 3 === 1 ? 'c2' : i % 3 === 2 ? 'c3' : 'c1'} x={13 + i * 13} y={(117 - 3 - v * 62).toFixed(1)} width="8" height={(3 + v * 62).toFixed(1)} rx="1.5" />)}</g>
+          <path className="trend" d={`M${db.map(pt).join(' L')}`} /><g className="dots">{db.map((v, i) => { const [x, y] = pt(v, i).split(' '); return <circle key={i} cx={x} cy={y} r="2.2" />; })}</g>
+          <text className="tiny" x="12" y="133">most opened books</text>
+          <circle className="track" cx="142" cy="76" r="21" /><circle className="arc" cx="142" cy="76" r="21" strokeDasharray={`${data.share * C} ${C}`} transform="rotate(-90 142 76)" />
+          <text className="pct" x="142" y="81" textAnchor="middle">{pct(data.share)}</text><text className="tiny" x="142" y="117" textAnchor="middle">of STEM</text>
+        </Screen>
+
+        <Screen n="3" major="software" x={0} y={252} h={164} tilt={3} title="Software Engineering" data={soft} onPick={onPick}>
+          <path className="gridl" d="M26 32 V126" />
+          <g className="code">{[1, 2, 3, 4, 5].map((l) => <text key={l} className="ln" x="19" y={27 + l * 18} textAnchor="end">{l}</text>)}
+            <text x="33" y="45"><tspan className="kw">const</tspan> books = <tspan className="nu">{soft.books}</tspan>;</text>
+            <text x="33" y="63"><tspan className="kw">let</tspan> opens = <tspan className="nu">{soft.opens}</tspan>;</text>
+            <text x="33" y="81"><tspan className="kw">while</tspan> (<tspan className="fn">reading</tspan>()) {'{'}</text>
+            <text x="43" y="99"><tspan className="fn">learn</tspan>(<tspan className="st">&quot;code&quot;</tspan>);</text>
+            <text x="33" y="117">{'}'}</text></g>
+          <rect className="caret" x="42" y="106" width="6" height="13" />
+        </Screen>
+
+        <Screen n="2" major="engineering" x={442} y={12} h={150} tilt={-4} title="Engineering" data={eng} onPick={onPick}>
+          <path className="track" d="M20 98 A34 34 0 0 1 88 98" /><path className="arc" d="M20 98 A34 34 0 0 1 88 98" pathLength="100" strokeDasharray={`${eng.used * 100} 200`} />
+          {Array.from({ length: 11 }, (_, i) => { const [x1, y1] = polar(54, 98, 24, 180 + i * 18), [x2, y2] = polar(54, 98, 20, 180 + i * 18); return <path key={i} className="tick" d={`M${x1} ${y1} L${x2} ${y2}`} />; })}
+          <g transform={`rotate(${(eng.used * 180 - 90).toFixed(1)} 54 98)`}><path className="needle" d="M51.8 98 L54 70 L56.2 98 Z" /></g><circle className="hub" cx="54" cy="98" r="4" />
+          <text className="tiny" x="54" y="113" textAnchor="middle">{pct(eng.used)} opened</text>
+          <g className="gears"><g transform="translate(125 64)"><g className="spin"><path d={gearPath(0, 0, 14, 10)} /><circle r="6" /></g></g><g transform="translate(152 87)"><g className="spin back2"><path d={gearPath(0, 0, 7, 7)} /><circle r="3" /></g></g></g>
+        </Screen>
+
+        <Screen n="4" major="robot" x={442} y={180} h={150} tilt={-3} title="Robotic Engineering" data={rob} onPick={onPick}>
+          <path className="gridl" d="M12 106 H92 M12 88 H92 M12 70 H92 M12 52 H92 M32 34 V106 M52 34 V106 M72 34 V106" /><path className="tick" d="M37 45 A44 44 0 0 1 88 84" strokeDasharray="3 4" />
+          <g className="arm"><path className="solid" d="M18 106 H46 V99 H18 Z" /><path className="limb" d="M32 97 L40 66" /><g className="fore" style={{ transformOrigin: '40px 66px' }}><path className="limb thin" d="M40 66 L68 58" /><path className="grip" d="M68 58 L78 53 M68 58 L78 65 M78 53 L83 56 M78 65 L83 62" /><circle className="hub" cx="68" cy="58" r="3.6" /></g><circle className="hub" cx="40" cy="66" r="5" /><circle className="hub" cx="32" cy="97" r="4.4" /></g>
+          <rect className="part" x="76" y="96" width="11" height="10" rx="1.5" />
+          <text className="tiny" x="102" y="46">opened</text><text className="pct" x="102" y="63">{pct(rob.used)}</text><rect className="trackf" x="102" y="69" width="64" height="5" rx="2.5" /><rect className="c1" x="102" y="69" width={(64 * rob.used).toFixed(1)} height="5" rx="2.5" />
+          <text className="tiny" x="102" y="89">of STEM</text><text className="pct" x="102" y="106">{pct(rob.share)}</text>
+        </Screen>
+
+        <Screen n="5" major="cyber" x={442} y={346} h={150} tilt={-2} title="Cybersecurity" data={cyb} onPick={onPick}>
+          <g transform="translate(46 72)"><circle className="tick" r="37" strokeDasharray="2 6" /><g className="spin slow"><path className="scan" d="M0 -37 A37 37 0 0 1 32 -18.5 M0 37 A37 37 0 0 1 -32 18.5" /></g>
+            <path className="shield" d="M0 -27 C8 -21 16 -19 23 -19 V-2 C23 12 13 21 0 27 C-13 21 -23 12 -23 -2 V-19 C-16 -19 -8 -21 0 -27 Z" /><g className="c1"><circle cy="-5" r="5.4" /><path d="M-2.6 -3 H2.6 L4.6 10 H-4.6 Z" /></g></g>
+          <text className="tiny" x="94" y="43">most opened</text>
+          {cb.map((v, i) => <g key={i}><circle className="c1" cx="97" cy={54 + i * 15} r="2.4" /><rect className="trackf" x="104" y={51 + i * 15} width="62" height="6" rx="3" /><rect className="c1" x="104" y={51 + i * 15} width={(62 * v).toFixed(1)} height="6" rx="3" /></g>)}
+        </Screen>
         <g className="sparks">{SPARKS.map(([x, y, r], n) => <path key={n} style={{ '--n': n }} className={n % 3 ? '' : 'warm'} d={`M${x} ${y - r * 1.8} L${x + r} ${y} L${x} ${y + r * 1.8} L${x - r} ${y} Z`} />)}</g>
       </svg>
     </div>
   );
 }
-const Gears = () => DRAW.robot;
 
 // Banners shown only in some themes (CSS in index.html decides which one is visible)
 export function ThemeBanners({ categories = [], selected = '', onPick }) {

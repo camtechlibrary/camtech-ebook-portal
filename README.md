@@ -79,7 +79,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Library admins earn points and are ranked as staff, on the same rules as everyone.
 - Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
 - Khmer theme: `public/hero-khmer.webp` is an original picture (Angkor Wat, lotus pond and the campus at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
-- Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button opens its category), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
+- Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button and dashboard opens its category; the dashboard numbers come from `majorStats`: books, opens, % opened), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
 
