@@ -1,4 +1,4 @@
-# CamTech E-Book Portal
+# CamTech Digital Library (E-Book Portal)
 
 The CamTech library e-book site for students and staff: https://camtech-ebook-portal.vercel.app
 

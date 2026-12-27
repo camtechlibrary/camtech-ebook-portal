@@ -716,7 +716,7 @@ export default function App() {
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <ThemedLogo src="/logo-lockup.png" ratio="784 / 174" className="mx-auto w-64 max-w-full" />
-            <h1 className="text-2xl font-extrabold font-serif pt-2">E-Book Portal</h1>
+            <h1 className="text-2xl font-extrabold font-serif pt-2">Digital Library</h1>
             <p className="text-xs text-slate-400">For CamTech students and staff · @{ALLOWED_DOMAIN}</p>
           </div>
           <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
@@ -827,7 +827,7 @@ export default function App() {
           <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('catalog')}>
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
-              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">E-Book Portal</span></div>
+              <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">Digital Library</span></div>
               <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
@@ -873,14 +873,14 @@ export default function App() {
               <div className="hero-photo" aria-hidden="true" />
               {theme === 'engineer' && <HeroScene stats={majors} onPick={openSubject} />}
               <div className="max-w-2xl space-y-4 relative">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold"><BookOpen className="w-3.5 h-3.5" /> CamTech Library</div>
-                <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-100 tracking-tight font-serif leading-tight">CamTech Digital Library & Textbook Hub</h1>
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-semibold"><BookOpen className="w-3.5 h-3.5" /> CamTech Digital Library</div>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-100 tracking-tight font-serif leading-tight">Read a little every day</h1>
                 {titleSyncStatus && (
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono">
                     Resolving number-only titles: {titleSyncStatus.done}/{titleSyncStatus.total} ({titleSyncStatus.fixed} fixed)
                   </div>
                 )}
-                <p className="text-slate-300 text-sm sm:text-lg">Read a little every day, pass the quick check, and climb the leaderboards.</p>
+                <p className="text-slate-300 text-sm sm:text-lg">Find textbooks, magazines and books recommended by CamTech advisors. Finish a book, answer a few questions, and earn points.</p>
                 <ThemeBanners categories={allCats} selected={collection === 'stem' ? selectedCategory : ''} onPick={openSubject} />
                 <form onSubmit={(e) => { e.preventDefault(); chipRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}
                   className="hero-search flex items-center bg-slate-900 border border-slate-700 rounded-2xl shadow-lg p-1.5 gap-1">
