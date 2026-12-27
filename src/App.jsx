@@ -27,6 +27,7 @@ import { isCodeOnlyTitle, resolveCoverTitle } from './titleExtractor.js';
 import { guessCategory } from './categorize.js';
 import { crawlDrive, packBooks, unpackBooks } from './driveCrawl.js';
 import SittingBot from './SittingBot.jsx';
+import { KbachShine, KhmerLife } from './KhmerLife.jsx';
 import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
@@ -891,7 +892,7 @@ export default function App() {
           <div className="space-y-8">
             <div>
             <div className="relative overflow-hidden rounded-3xl hero-bg border border-slate-800 p-6 sm:p-10 pb-20 sm:pb-24 shadow-2xl">
-              <div className="hero-art" aria-hidden="true" />
+              <div className="hero-art" aria-hidden="true">{theme === 'khmer' && <KhmerLife />}</div>
               <div className="hero-photo" aria-hidden="true" />
               {theme === 'engineer' && <HeroScene stats={majors} onPick={openSubject} />}
               <div className="max-w-2xl space-y-4 relative">
@@ -1075,7 +1076,7 @@ export default function App() {
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
                   return (
-                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}
+                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}{theme === 'khmer' && <KbachShine />}
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
                         {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}

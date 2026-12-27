@@ -22,12 +22,12 @@ const turn = () => {
     el.dataset.go = Math.random() < .3 ? 'wave' : 'swing'; setTimeout(() => { delete el.dataset.go; }, 4200);
   }
 };
-const watch = (el) => {
+export const watch = (el) => {
   watcher ||= new IntersectionObserver((list) => list.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
   near ||= new IntersectionObserver((list) => list.forEach((e) => e.target.toggleAttribute('data-near', e.isIntersecting)), { rootMargin: '400px' });      // books far from the screen are not drawn (index.html)
   const card = el.parentElement;
   watcher.observe(el); near.observe(card); if (!timer) timer = setInterval(turn, 2000);
-  return () => { watcher.unobserve(el); near.unobserve(card); card.removeAttribute('data-near'); seen.delete(el); if (!document.querySelector('.sit-bot')) { clearInterval(timer); timer = 0; } };
+  return () => { watcher.unobserve(el); near.unobserve(card); card.removeAttribute('data-near'); seen.delete(el); if (!document.querySelector('.sit-bot, .kb-shine')) { clearInterval(timer); timer = 0; } };
 };
 
 export default function SittingBot({ kind }) {

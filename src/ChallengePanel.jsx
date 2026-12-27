@@ -1,3 +1,4 @@
+import WaterBank from './WaterBank.jsx';
 import SnowBank, { useBank } from './SnowBank.jsx';
 import { BoxSnow } from './coverArt.jsx';
 import React, { useState } from 'react';
@@ -37,7 +38,7 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
   const summary = `${c.pts}/${c.cap} pts today${c.baseDone ? ` · ${c.track === 'reader' ? 'Reader' : 'Researcher'} goal done` : ''}${st?.streak?.current ? ` · 🔥 ${st.streak.current}-day streak` : ''}`;
 
   return (
-    <div className={bank ? "pt-7" : undefined}><div className="relative">{bank && <SnowBank key={bank} skin={bank} figure={bank === 'christmas' ? 'penguin' : 'rover'} start={0.8} seed={4} />}<div className="banked has-snow bg-slate-900 border border-slate-800 rounded-2xl shadow-lg overflow-hidden"><BoxSnow />
+    <div className={bank ? "pt-7" : undefined}><div className="relative">{bank === 'khmer' ? <WaterBank figure="lantern" start={0.7} seed={4} /> : bank && <SnowBank key={bank} skin={bank} figure={bank === 'christmas' ? 'penguin' : 'rover'} start={0.8} seed={4} />}<div className="banked has-snow bg-slate-900 border border-slate-800 rounded-2xl shadow-lg overflow-hidden"><BoxSnow />
       <button onClick={() => setOpen(!open)} className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0"><Flame className="w-5 h-5" /></div>

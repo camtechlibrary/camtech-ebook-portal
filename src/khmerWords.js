@@ -875,4 +875,7 @@ Edited catalogue details ⇒ បានកែព័ត៌មានសៀវភៅ
 Edited categories ⇒ បានកែប្រភេទ
 Edited advisors ⇒ បានកែទីប្រឹក្សា
 Uploaded book ⇒ បានបញ្ចូលសៀវភៅ
+Drag me ⇒ អូសខ្ញុំ
+Racing boat: drag to move, or use the left and right arrow keys ⇒ ទូកង៖ អូសដើម្បីផ្លាស់ទី ឬប្រើគ្រាប់ចុចព្រួញឆ្វេងស្តាំ
+Floating lantern: drag to move, or use the left and right arrow keys ⇒ ប្រទីប៖ អូសដើម្បីផ្លាស់ទី ឬប្រើគ្រាប់ចុចព្រួញឆ្វេងស្តាំ
 `;

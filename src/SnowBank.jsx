@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // Christmas theme: a thick bank of snow on top of a long box. Push the snow with the mouse or a finger; it slowly fills up again.
 // Engineering theme: the same bank, drawn as a row of light bars in the colours of the five majors.
+// Khmer theme: water with a boat or a lantern instead (WaterBank.jsx).
 // A small figure stands on the snow and can be dragged (or moved with the arrow keys). Nothing is saved, and nothing runs while it is still.
 export function useBank() {      // the theme that has a bank now, or ''
-  const read = () => ['christmas', 'engineer'].find((c) => document.documentElement.classList.contains(c)) || '';
+  const read = () => ['christmas', 'engineer', 'khmer'].find((c) => document.documentElement.classList.contains(c)) || '';
   const [on, setOn] = useState(read);
   useEffect(() => {
     const o = new MutationObserver(() => setOn(read()));
