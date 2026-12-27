@@ -16,7 +16,7 @@
     <style>
       /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
          Engineering = dark navy with circuit lines; a robot reading a book, one colour per subject.
-         Khmer = lacquer red and gold with Kbach ornament. Architecture = plan paper, timber and leaf green; a drawing that becomes a building. */
+         Khmer = lacquer red and gold, sunrise at Angkor Wat, Kbach ornament. Architecture = plan paper, timber and leaf green; a drawing that becomes a building. */
       /* words over a PDF page: invisible, can be selected; search results are marked */
       .textLayer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 1; }
       .textLayer span, .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
@@ -116,20 +116,38 @@
         --hero-a: 110 26 30; --hero-b: 70 18 34;
         --kbach-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1.4' stroke-linecap='round'%3E%0A%3Cpath d='M2 17 C8 16 10 11 13 7 C15 4 17 3 18 1 C19 3 21 4 23 7 C26 11 28 16 34 17'/%3E%0A%3Cpath d='M18 1 C16 5 16 8 18 10 C20 8 20 5 18 1'/%3E%0A%3Cpath d='M9 16 C12 14 13 12 14 10 M27 16 C24 14 23 12 22 10'/%3E%0A%3Ccircle cx='18' cy='14' r='1.6' fill='%23d9a531'/%3E%3C/g%3E%3C/svg%3E");
       }
-      :root.khmer body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1' opacity='.13'%3E%0A%3Cpath d='M28 18 C31 22 31 25 28 28 C25 25 25 22 28 18 Z M38 28 C34 31 31 31 28 28 C31 25 34 25 38 28 Z M28 38 C25 34 25 31 28 28 C31 31 31 34 28 38 Z M18 28 C22 25 25 25 28 28 C25 31 22 31 18 28 Z'/%3E%0A%3Ccircle cx='28' cy='28' r='1.8'/%3E%3Cpath d='M0 0 L4 4 M56 0 L52 4 M0 56 L4 52 M56 56 L52 52'/%3E%3Cpath d='M0 28 L3 28 M53 28 L56 28 M28 0 L28 3 M28 53 L28 56'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Battambang", "Noto Sans Khmer", "Segoe UI", system-ui, sans-serif; }
+      :root.khmer body { background-color: rgb(var(--s950)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1' opacity='.08'%3E%0A%3Cpath d='M28 18 C31 22 31 25 28 28 C25 25 25 22 28 18 Z M38 28 C34 31 31 31 28 28 C31 25 34 25 38 28 Z M28 38 C25 34 25 31 28 28 C31 31 31 34 28 38 Z M18 28 C22 25 25 25 28 28 C25 31 22 31 18 28 Z'/%3E%0A%3Ccircle cx='28' cy='28' r='1.8'/%3E%3Cpath d='M0 0 L4 4 M56 0 L52 4 M0 56 L4 52 M56 56 L52 52'/%3E%3Cpath d='M0 28 L3 28 M53 28 L56 28 M28 0 L28 3 M28 53 L28 56'/%3E%3C/g%3E%3C/svg%3E"); font-family: "Battambang", "Noto Sans Khmer", "Segoe UI", system-ui, sans-serif; }
       :root.khmer #root .min-h-screen.bg-slate-950 { background-color: transparent; }
-      :root.khmer .font-serif, :root.khmer h1, :root.khmer h2 { font-family: "Moul", "Battambang", Georgia, serif; font-weight: 400 !important; letter-spacing: .01em; }
-      :root.khmer h1 { line-height: 1.5; }
+      /* Khmer theme: Angkor Wat and the campus at sunrise over a lotus pond (original picture, public/hero-khmer.webp).
+         Fonts in public/fonts (open licence): Marcellus for titles, Alegreya Sans for text, Moul and Battambang for Khmer script. */
+      @font-face { font-family: "Marcellus"; font-display: swap; src: url('/fonts/marcellus-400.woff2') format('woff2'); }
+      @font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; size-adjust: 108%; src: url('/fonts/alegreya-sans-400.woff2') format('woff2'); }
+      @font-face { font-family: "Alegreya Sans"; font-weight: 500 900; font-display: swap; size-adjust: 108%; src: url('/fonts/alegreya-sans-700.woff2') format('woff2'); }
+      @font-face { font-family: "Moul"; font-display: swap; src: url('/fonts/moul-khmer.woff2') format('woff2'); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200C, U+25CC; }
+      @font-face { font-family: "Battambang"; font-weight: 400; font-display: swap; src: url('/fonts/battambang-khmer-400.woff2') format('woff2'); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200C, U+25CC; }
+      @font-face { font-family: "Battambang"; font-weight: 500 900; font-display: swap; src: url('/fonts/battambang-khmer-700.woff2') format('woff2'); unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200C, U+25CC; }
+      :root.khmer body, :root.khmer .font-sans { font-family: "Alegreya Sans", "Battambang", "Noto Sans Khmer", Arial, sans-serif; }
+      :root.khmer .font-serif, :root.khmer h1, :root.khmer h2, :root.khmer h3 { font-family: "Marcellus", "Battambang", Georgia, serif; font-weight: 400 !important; letter-spacing: 0; }
+      :root.khmer h1 { line-height: 1.12; }
       :root.khmer header { position: sticky; }
       :root.khmer header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 18px; background: var(--kbach-flame) repeat-x; pointer-events: none; }
-      :root.khmer .hero-bg { background: radial-gradient(120% 140% at 0% 0%, rgb(var(--hero-a)), rgb(var(--s900)) 55%, rgb(var(--hero-b))); border: 2px solid rgb(var(--amber500) / .7) !important; box-shadow: inset 0 0 0 6px rgb(var(--s900)), inset 0 0 0 7px rgb(var(--amber500) / .45) !important; }
-      :root.khmer .hero-art { position: absolute; inset: 10px; pointer-events: none;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='none' stroke='%23d9a531' stroke-width='1.6' stroke-linecap='round'%3E%0A%3Cpath d='M4 86 C4 50 20 26 44 14 C34 30 32 46 36 62 C40 50 50 40 64 36 C54 48 50 62 52 78 C60 70 70 66 86 66 C70 74 60 80 56 86'/%3E%0A%3Cpath d='M4 86 C14 70 22 60 34 54 M4 70 C10 66 14 62 18 56'/%3E%3Ccircle cx='44' cy='14' r='2.4' fill='%23d9a531'/%3E%3C/g%3E%3C/svg%3E") right bottom / 80px no-repeat, var(--kbach-flame) top / 36px 18px repeat-x; }
+      :root.khmer .hero-bg { background: rgb(66 15 23); border: 1px solid rgb(var(--amber500) / .75) !important; }
+      :root.khmer .hero-bg::after { content: ""; position: absolute; inset: 7px; border: 1px solid rgb(var(--amber500) / .38); border-radius: 12px; pointer-events: none; }
+      :root.khmer .hero-art { position: absolute; inset: 0; background: url('/hero-khmer.webp') right 40% / cover no-repeat; pointer-events: none; }
       :root.khmer .bg-blue-600 { background-color: rgb(168 30 36); box-shadow: inset 0 0 0 1px rgb(var(--amber500) / .7); }
       :root.khmer .hover\:bg-blue-500:hover { background-color: rgb(190 40 44); }
       :root.khmer .rounded-3xl { border-radius: 18px; }
       :root.khmer ::selection { background: rgb(var(--amber500) / .4); }
-      :root.khmer .khmer-sub { font-family: "Moul", serif; color: rgb(var(--amber300)); font-size: .95rem; }
+      :root.khmer .khmer-sub { font-family: "Moul", "Battambang", serif; color: rgb(var(--amber300)); font-size: 1.05rem; }
+      :root.khmer body { font-variant-numeric: lining-nums; }
+      :root.khmer [class*="bg-blue-500/10"] { background-color: rgb(var(--amber500) / .14); border-color: rgb(var(--amber500) / .5); }
+      @media (max-width: 480px) { :root.khmer .khmer-sub { font-size: .84rem; white-space: nowrap; } :root.khmer .kbach-dot { display: none; } }
+      :root.khmer .stat-card { background: linear-gradient(180deg, rgb(84 26 30 / .96), rgb(52 16 20 / .98)); border-color: rgb(var(--amber500) / .35); }
+      :root.khmer .stat-card.border-amber-500 { border-color: rgb(var(--amber400)); }
+      :root.khmer .stat-icon { color: rgb(255 240 210); } :root.khmer .stat-icon.bg-violet-500 { background-color: rgb(178 124 34); } :root.khmer .stat-icon.bg-emerald-500 { background-color: rgb(62 104 72); }
+      :root.khmer .stat-icon.bg-orange-500 { background-color: rgb(190 84 40); } :root.khmer .stat-icon.bg-teal-500 { background-color: rgb(176 62 98); }
+      @media (max-width: 899px) { :root.khmer .hero-art { position: relative; inset: auto; height: 200px; margin: -24px -24px 18px; background-size: auto 108%; background-position: 84% 60%; } }
+      @media (min-width: 640px) and (max-width: 899px) { :root.khmer .hero-art { height: 280px; margin: -40px -40px 22px; background-size: cover; background-position: right 40%; } }
       :root.khmer .kbach-dot { width: 40px; height: 14px; background: var(--kbach-flame) center / 28px 14px repeat-x; }
       :root.khmer .cover-fallback { background: radial-gradient(circle at 50% 30%, rgb(140 32 36), rgb(58 16 18)) !important; box-shadow: inset 0 0 0 5px rgb(58 16 18), inset 0 0 0 6px rgb(var(--amber500) / .8), inset 0 0 0 10px rgb(58 16 18), inset 0 0 0 11px rgb(var(--amber500) / .45); }
       :root.khmer .cover-motif { color: rgb(var(--amber400) / .75); }
@@ -192,10 +210,10 @@
       @media (max-width: 767px) { .hero-photo { width: 100%; opacity: .35; } :root.light .hero-photo { opacity: .45; } }
       /* The other themes: full-colour photo like Light, with the theme's own ornament kept around it */
       :root.engineer .hero-photo { filter: saturate(.7) brightness(.86); }
-      :root.khmer .hero-photo { top: 34px; right: 10px; bottom: 10px; border-radius: 0 0 14px 0; filter: sepia(.12) brightness(.88); }
+      :root.khmer .hero-photo { display: none; }      /* the campus is already inside the picture */
       :root.architecture .hero-photo { display: none; }      /* the campus is already inside the picture */
       @media (min-width: 768px) {   /* wide title fonts: the photo starts further right, so the text stays clear */
-        :root.engineer .hero-photo, :root.khmer .hero-photo { -webkit-mask-image: linear-gradient(to right, transparent 24%, #000 64%); mask-image: linear-gradient(to right, transparent 24%, #000 64%); }
+        :root.engineer .hero-photo { -webkit-mask-image: linear-gradient(to right, transparent 24%, #000 64%); mask-image: linear-gradient(to right, transparent 24%, #000 64%); }
         :root.engineer .hero-bg h1, :root.khmer .hero-bg h1 { text-shadow: 0 1px 10px rgb(var(--s900) / .85); }
       }
       :root.architecture .cover-fallback .cover-cat { color: #ffe9c4; }

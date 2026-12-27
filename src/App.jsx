@@ -51,14 +51,10 @@ const THEMES = [
   { id: 'light', name: 'Light', note: 'Bright, like paper', Icon: Sun },
   { id: 'dark', name: 'Dark', note: 'Calm and dark', Icon: Moon },
   { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
-  { id: 'khmer', name: 'Khmer', note: 'Kbach ornament, lacquer red and gold', Icon: Landmark },
+  { id: 'khmer', name: 'Khmer', note: 'Sunrise at Angkor Wat, red and gold', Icon: Landmark },
   { id: 'architecture', name: 'Architecture', note: 'A drawing that becomes a building', Icon: Building2 },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
-// Extra web fonts, loaded only when a theme needs them (Google Fonts, open licence)
-const THEME_FONTS = {
-  khmer: 'https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap',
-};
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };
 function ThemePicker({ theme, setTheme, big = false }) {
   const [open, setOpen] = useState(false);
@@ -426,10 +422,6 @@ export default function App() {
 
   useEffect(() => {
     THEME_IDS.forEach((id) => document.documentElement.classList.toggle(id, id === theme && id !== 'dark'));
-    const href = THEME_FONTS[theme];
-    if (href && !document.querySelector(`link[data-theme-font="${theme}"]`)) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.dataset.themeFont = theme; document.head.appendChild(l);
-    }
     try { localStorage.setItem('camtech_theme', theme); } catch {}
   }, [theme]);
 
