@@ -16,6 +16,7 @@ import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
+import RemovedAccounts from './RemovedAccounts.jsx';
 import { THEMES } from './themes.js';
 import NextClub from './NextClub.jsx';
 import StartGuide from './StartGuide.jsx';
@@ -30,7 +31,7 @@ import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from '.
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
-import { BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
+import { UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
 
 // ==========================================
 // CONFIG
@@ -142,6 +143,8 @@ async function api(action, body = {}) {
   return data;
 }
 let sessionEnded = false;
+// days since the person last did anything (signed in, opened the site, read, or came to the Book Club); since joining if never
+const quietDays = (s) => Math.floor((Date.now() - (s.lastActive || Date.parse(s.registeredAt) || 0)) / 86400000);
 const timeAgo = (ts) => {
   const s = Math.floor((Date.now() - ts) / 1000);
   if (s < 60) return 'Just now';
@@ -225,6 +228,9 @@ export default function App() {
   const [pwNew2, setPwNew2] = useState('');
   const [pwError, setPwError] = useState('');
   const [adminData, setAdminData] = useState(null);
+  const [adminQuiet, setAdminQuiet] = useState(0);          // 0 = everyone, else at least this many days without any activity
+  const [pickedPeople, setPickedPeople] = useState([]);
+  const [removing, setRemoving] = useState(false);
   const [inspect, setInspect] = useState(null);
 
   // ---------- catalog ----------
@@ -671,8 +677,21 @@ export default function App() {
   const adminStudents = useMemo(() => {
     const q = adminQuery.trim().toLowerCase();
     return (adminData?.students || []).filter((x) => (adminType === 'all' || (x.type || 'student') === adminType)
-      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q) || (x.major || '').toLowerCase().includes(q)));
-  }, [adminData, adminQuery, adminType]);
+      && (!adminQuiet || quietDays(x) >= adminQuiet)
+      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q) || (x.major || '').toLowerCase().includes(q))).sort((a, b) => (adminQuiet ? quietDays(b) - quietDays(a) : 0));
+  }, [adminData, adminQuery, adminType, adminQuiet]);
+  const pickedShown = adminStudents.filter((s) => pickedPeople.includes(s.email)).map((s) => s.email);      // only people you can see in the list are ever removed
+  const removeAccounts = async (emails) => {
+    const list = (adminData?.students || []).filter((s) => emails.includes(s.email)), pts = list.filter((s) => s.points > 0).length;
+    const who = list.slice(0, 10).map((s) => `- ${s.name} (${s.email})`).join('\n') + (list.length > 10 ? `\n...and ${list.length - 10} more` : '');
+    if (!list.length || !window.confirm(`Remove ${list.length === 1 ? 'this account' : `these ${list.length} accounts`}?\n\n${who}\n${pts ? `\n${list.length === 1 ? 'This person has' : `${pts} of them have`} points.` : ''}\nThey leave the leaderboard and the list. For 30 days you can bring them back, and the account also comes back if the person signs in with Google. After that, everything about them is deleted.`)) return;
+    setRemoving(true);
+    try {
+      let n = 0; for (let i = 0; i < list.length; i += 25) n += (await api('removeUsers', { emails: list.slice(i, i + 25).map((s) => s.email) })).count;
+      setInspect(null); setPickedPeople([]); setReviewKey((k) => k + 1); flash(`${n} account${n === 1 ? '' : 's'} removed. You can bring ${n === 1 ? 'it' : 'them'} back for 30 days.`);
+    } catch (e) { flash(e.message); }
+    setRemoving(false); loadAdmin().catch(() => {});
+  };
   const adminCounts = useMemo(() => {
     const list = adminData?.students || [];
     return { student: list.filter((x) => (x.type || 'student') === 'student').length, staff: list.filter((x) => x.type === 'staff').length, unverified: list.filter((x) => !x.verified).length };
@@ -1204,25 +1223,38 @@ export default function App() {
                   {adminQuery && <button onClick={() => setAdminQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-100"><X className="w-3.5 h-3.5" /></button>}
                 </div>
               </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs text-slate-300">Activity
+                  <select value={adminQuiet} onChange={(e) => { setAdminQuiet(Number(e.target.value)); setAdminShow(50); setPickedPeople([]); }} className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <option value={0}>Everyone</option>{[30, 60, 90, 180].map((n) => <option key={n} value={n}>Not active for {n} days</option>)}
+                  </select>
+                </label>
+                {pickedShown.length > 0 && <>
+                  <button onClick={() => removeAccounts(pickedShown)} disabled={removing} className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5"><UserMinus className="w-3.5 h-3.5" /> {removing ? 'Removing...' : `Remove ${pickedShown.length} selected`}</button>
+                  <button onClick={() => setPickedPeople([])} className="text-xs text-slate-400 hover:text-slate-100 underline">Clear selection</button>
+                </>}
+              </div>
               <p className="text-[11px] text-slate-500">Showing {Math.min(adminShow, adminStudents.length)} of {adminStudents.length} account(s){adminQuery ? ' matching your search' : ''}{adminCounts.unverified ? ` · ${adminCounts.unverified} have not confirmed their email yet` : ''}</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className="p-3">Name</th><th className="p-3">Type</th><th className="p-3">Email</th><th className="p-3">Cohort / dept.</th><th className="p-3">Last login</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
+                  <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 font-mono text-[11px] uppercase"><tr><th className="p-3 w-8">{adminQuiet > 0 && adminStudents.length > 0 && <input type="checkbox" aria-label="Select everyone shown" checked={adminStudents.slice(0, adminShow).every((s) => pickedPeople.includes(s.email))} onChange={(e) => setPickedPeople(e.target.checked ? adminStudents.slice(0, adminShow).map((s) => s.email) : [])} className="w-4 h-4 accent-amber-500" />}</th><th className="p-3">Name</th><th className="p-3">Type</th><th className="p-3">Email</th><th className="p-3">Cohort / dept.</th><th className="p-3">Last active</th><th className="p-3">Read time</th><th className="p-3">In progress</th><th className="p-3">Finished</th><th className="p-3">Points</th><th className="p-3 text-right">Action</th></tr></thead>
                   <tbody className="divide-y divide-slate-800">
                     {adminStudents.slice(0, adminShow).map((s) => (
                       <tr key={s.email} className="hover:bg-slate-800/60">
+                        <td className="p-3"><input type="checkbox" aria-label={`Select ${s.name}`} checked={pickedPeople.includes(s.email)} onChange={(e) => setPickedPeople((l) => (e.target.checked ? [...l, s.email] : l.filter((x) => x !== s.email)))} className="w-4 h-4 accent-amber-500" /></td>
                         <td className="p-3 font-bold text-slate-100"><span className="inline-flex items-center gap-2"><Avatar name={s.name} size={24} />{s.name}{s.hasPhoto && <Camera className="w-3 h-3 text-slate-500" title="Has a profile photo" />}</span></td>
                         <td className="p-3"><TypeBadge role={s.type || 'student'} /></td>
                         <td className="p-3 font-mono text-amber-400"><span className="inline-flex items-center gap-1">{s.email}{s.verified ? <BadgeCheck className="w-3.5 h-3.5 text-emerald-400" title="Email confirmed" /> : <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</span></td>
                         <td className="p-3 text-slate-300">{(s.type === 'staff' ? s.department : s.cohort) || '—'}{s.major && <div className="text-[11px] text-slate-500" title={(s.interests || []).length ? `Also interested in: ${s.interests.join(', ')}` : ''}>{s.major}</div>}</td>
-                        <td className="p-3 text-slate-400">{s.lastLogin ? timeAgo(new Date(s.lastLogin).getTime()) : 'Never'}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
+                        <td className="p-3 text-slate-400">{s.lastActive ? timeAgo(s.lastActive) : <>Never<div className="text-[11px] text-slate-500">{s.registeredAt ? `joined ${quietDays(s)} d ago` : ''}</div></>}</td><td className="p-3 font-mono">{fmtTime(s.seconds)}</td><td className="p-3 font-mono">{s.inProgress}</td><td className="p-3 font-mono text-emerald-400">{s.finished}</td><td className="p-3 font-mono font-bold text-amber-400">{s.points.toLocaleString()}</td>
                         <td className="p-3 text-right"><button onClick={() => openStudent(s.email)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold text-xs inline-flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> View</button></td>
                       </tr>
                     ))}
-                    {adminData && adminStudents.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-500">{adminQuery ? 'Nobody matches your search.' : 'No accounts yet.'}</td></tr>}
+                    {adminData && adminStudents.length === 0 && <tr><td colSpan={11} className="p-6 text-center text-slate-500">{adminQuiet ? 'Nobody has been away that long.' : adminQuery ? 'Nobody matches your search.' : 'No accounts yet.'}</td></tr>}
                   </tbody>
                 </table>
               </div>
+              <RemovedAccounts list={adminData?.removed} api={api} flash={flash} reload={loadAdmin} />
               {adminStudents.length > adminShow && <div className="text-center"><button onClick={() => setAdminShow((n) => n + 50)} className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Show more ({adminStudents.length - adminShow} remaining)</button></div>}
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3 shadow-xl">
@@ -1388,6 +1420,10 @@ export default function App() {
                 </div>
               );
             })}
+            <div className="bg-slate-950 p-4 rounded-xl border border-rose-500/30 flex items-center justify-between gap-3 flex-wrap">
+              <div className="min-w-0 flex-1 basis-56"><div className="text-sm font-bold text-slate-100">Remove this account</div><div className="text-[11px] text-slate-400">For people who left or never use the library. You can bring them back for 30 days.</div></div>
+              <button onClick={() => removeAccounts([inspect.student.email])} disabled={removing} className="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 text-white font-bold text-xs inline-flex items-center gap-1.5"><UserMinus className="w-3.5 h-3.5" /> {removing ? 'Removing...' : 'Remove account'}</button>
+            </div>
           </div>
         </div>
       )}

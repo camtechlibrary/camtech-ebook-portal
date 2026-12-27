@@ -305,6 +305,65 @@ const stInc = (field, bookId, n) => (n ? redis('HINCRBY', `st:${field}`, bookId,
 async function touchActive(email) {
   const key = `active:${localDay()}`;
   if ((await redis('SADD', key, email)) === 1) await redis('EXPIRE', key, 60 * 60 * 24 * 100);
+  await redis('HSET', 'seen', email, Date.now());
+}
+// ---------- Last active ("seen": email -> time). Older activity is filled in once from the reading records. ----------
+async function seedSeen() {
+  if (await redis('HGET', 'settings', 'seenSeeded')) return;
+  const emails = (await redis('HKEYS', 'users')) || [], have = await hgetall('seen'), cmds = [];
+  for (let i = 0; i < emails.length; i += 40) {
+    const part = emails.slice(i, i + 40), rows = await pipeline(part.flatMap((e) => [['HKEYS', `day:${e}`], ['HGETALL', `progress:${e}`]]));
+    part.forEach((e, n) => {
+      const times = (rows[n * 2] || []).map((x) => Date.parse(x)), flat = rows[n * 2 + 1] || [];
+      for (let k = 1; k < flat.length; k += 2) { try { const p = JSON.parse(flat[k]); times.push(Date.parse(p.lastRead), Number(p.lastBeat)); } catch {} }
+      const t = Math.max(0, ...times.filter((x) => x > 0));
+      if (t > (Number(have[e]) || 0)) cmds.push(['HSET', 'seen', e, t]);
+    });
+  }
+  await pipeline(cmds);
+  await redis('HSET', 'settings', 'seenSeeded', '1');
+}
+// ---------- Removing an account: it waits in "removed" for 30 days and can come back; after that everything about the person is erased ----------
+const REMOVED_DAYS = 30;
+async function removeUser(email, by) {
+  const raw = await redis('HGET', 'users', email);
+  if (!raw || isAdminEmail(email)) return false;
+  const review = Object.fromEntries(Object.entries(await hgetall('toreview')).filter(([k]) => k.startsWith(`${email}|`)));
+  await redis('HSET', 'removed', email, JSON.stringify({ user: JSON.parse(raw), review, by, at: Date.now() }));      // saved first, so nothing is lost if the next step fails
+  await pipeline([['HDEL', 'users', email], ['HDEL', 'scores', email], ...Object.keys(review).map((k) => ['HDEL', 'toreview', k])]);
+  await log(email, `Account removed by ${by}`, `Can come back for ${REMOVED_DAYS} days`);
+  return true;
+}
+async function restoreUser(email, by) {
+  const r = JSON.parse((await redis('HGET', 'removed', email)) || 'null');
+  if (!r) return null;
+  if (!(await redis('HGET', 'users', email))) await redis('HSET', 'users', email, JSON.stringify(r.user));
+  await pipeline([...Object.entries(r.review || {}).map(([k, v]) => ['HSET', 'toreview', k, v]), ['HSET', 'seen', email, Date.now()], ['HDEL', 'removed', email]]);
+  await refreshScore(r.user);
+  try { await claimBookClub(r.user); } catch (e) { console.error('book club claim', e); }
+  await log(email, by ? `Account brought back by ${by}` : 'Came back and signed in: account restored', 'Account Setup');
+  return r.user;
+}
+async function eraseUser(email) {
+  const parse = (x) => { try { return JSON.parse(x); } catch { return null; } };
+  const [reqs, clubs, logs] = await Promise.all([hgetall('requests'), hgetall('bookclub'), redis('LRANGE', 'logs', 0, 199)]);
+  const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
+  ['photos', 'scores', 'seen'].forEach((k) => cmds.push(['HDEL', k, email]));
+  for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
+  for (const [id, x] of Object.entries(clubs)) { const c = parse(x); if (c?.attendees?.includes(email)) cmds.push(['HSET', 'bookclub', id, JSON.stringify({ ...c, attendees: c.attendees.filter((e) => e !== email), auto: c.auto?.filter((e) => e !== email) })]); }
+  (logs || []).filter((x) => parse(x)?.email === email).forEach((x) => cmds.push(['LREM', 'logs', 0, x]));
+  for (let i = 0; i <= 100; i++) cmds.push(['SREM', `active:${localDay(Date.now() - i * 86400000)}`, email]);
+  await pipeline(cmds);
+  await redis('HDEL', 'removed', email);         // last, so a failed attempt is tried again
+}
+async function removedList() {                    // also erases the ones whose 30 days are over
+  const out = [];
+  for (const [email, x] of Object.entries(await hgetall('removed'))) {
+    let r; try { r = JSON.parse(x); } catch { continue; }
+    const left = Math.ceil((r.at + REMOVED_DAYS * 86400000 - Date.now()) / 86400000);
+    if (left <= 0) await eraseUser(email); else out.push({ email, name: r.user.name, type: userType(r.user), at: r.at, daysLeft: left });
+  }
+  return out.sort((a, b) => b.at - a.at);
 }
 async function pipeline(cmds) {
   if (!cmds.length) return [];
@@ -510,7 +569,7 @@ export default async function handler(req, res) {
       const pw = String(body.password || '');
       const type = TYPES.includes(body.type) ? body.type : 'student';
       if (pw.length < MIN_PASSWORD) return fail(400, `Password must be at least ${MIN_PASSWORD} characters.`);
-      if (await redis('HGET', 'users', email)) return fail(409, 'Account already exists. Please sign in (you can use "Sign in with Google").');
+      if ((await redis('HGET', 'users', email)) || (await restoreUser(email))) return fail(409, 'Account already exists. Please sign in (you can use "Sign in with Google").');
       const salt = crypto.randomBytes(16).toString('hex');
       const user = {
         name, email, salt, hash: hashPw(pw, salt), registeredAt: new Date().toISOString().slice(0, 10), verified: true, tv: 0, type,
@@ -544,7 +603,8 @@ export default async function handler(req, res) {
       const ip = clientIp(req);
       if (await overLimit(`rl:ip:${ip}`, LIMITS.ipFails)) return tooMany(res);
       const g = await verifyGoogle(body.credential);
-      const raw = await redis('HGET', 'users', g.email);
+      let raw = await redis('HGET', 'users', g.email);
+      if (!raw && (await restoreUser(g.email))) raw = await redis('HGET', 'users', g.email);      // removed less than 30 days ago: welcome back
       if (!raw) return res.json({ needRegister: true, email: g.email, name: g.name });
       const user = JSON.parse(raw);
       if (!user.verified) { user.verified = true; user.tv = (user.tv || 0) + 1; user.mustChange = true; await log(g.email, 'Verified email with Google (other sessions signed out)', 'Account Security'); }
@@ -567,6 +627,7 @@ export default async function handler(req, res) {
     const bookIdOf = () => String(body.bookId || '').slice(0, 100);
 
     if (action === 'init') {
+      await redis('HSET', 'seen', me, Date.now());
       if (admin && !(await redis('HGET', 'scores', me))) await refreshScore(user);   // library admins take part as staff: count what they read before
       const [views, prog, lb, metaRaw, catRaw, challenge, terms, advRaw, photo] = await Promise.all([hgetall('views'), hgetall(`progress:${me}`), Promise.resolve([]), hgetall('meta'), redis('HGET', 'settings', 'categories'), fullChallenge(user), getTerms(), redis('HGET', 'settings', 'advisors'), user.photoV ? redis('HGET', 'photos', me) : null]);
       const progress = {}, viewsNum = {}, meta = {};
@@ -869,12 +930,16 @@ export default async function handler(req, res) {
     // ----- admin only (enforced here on the server) -----
     if (action === 'admin') {
       if (!admin) return fail(403, 'Admins only.');
-      const [users, scores, logs, views] = await Promise.all([hgetall('users'), hgetall('scores'), redis('LRANGE', 'logs', 0, 49), hgetall('views')]);
+      await seedSeen();
+      const removed = await removedList();
+      const [users, scores, logs, views, seen, clubs] = await Promise.all([hgetall('users'), hgetall('scores'), redis('LRANGE', 'logs', 0, 49), hgetall('views'), hgetall('seen'), hgetall('bookclub')]);
+      const came = {};                                   // coming to the Book Club counts as active too
+      Object.values(clubs).forEach((x) => { try { const c = JSON.parse(x), t = Date.parse(c.date); c.attendees.forEach((e) => { came[e] = Math.max(came[e] || 0, t); }); } catch {} });
       const students = Object.values(users).map((u) => JSON.parse(u)).filter((u) => !isAdminEmail(u.email)).map((u) => {
         const s = scores[u.email] ? JSON.parse(scores[u.email]) : { inProgress: 0, finished: 0, points: 0, seconds: 0 };
-        return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', major: u.major || '', interests: u.interests || [], registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
+        return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', major: u.major || '', interests: u.interests || [], registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', lastActive: Math.max(Number(seen[u.email]) || 0, Date.parse(u.lastLogin) || 0, came[u.email] || 0), loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
       });
-      return res.json({ students, logs: logs.map((l) => JSON.parse(l)), totalViews: Object.values(views).reduce((a, v) => a + Number(v), 0), adminCount: Object.keys(users).filter(isAdminEmail).length });
+      return res.json({ students, removed, logs: logs.map((l) => JSON.parse(l)), totalViews: Object.values(views).reduce((a, v) => a + Number(v), 0), adminCount: Object.keys(users).filter(isAdminEmail).length });
     }
     if (action === 'student') {
       if (!admin) return fail(403, 'Admins only.');
@@ -888,6 +953,22 @@ export default async function handler(req, res) {
       try { const rec = sc ? JSON.parse(sc) : null; if (rec?.ch) chal = { days: rec.ch.all.days, readerDays: rec.ch.all.readerDays, researcherDays: rec.ch.all.researcherDays, reader: rec.ch.all.reader, researcher: rec.ch.all.researcher, allRounderWeeks: rec.ch.all.weeks, best: rec.ch.all.best, level: levelOf(rec.ch.all.days).name }; } catch {}
       const photo = su.photoV ? await redis('HGET', 'photos', email) : '';
       return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, photo: photo || '', progress, challenge: chal });
+    }
+    if (action === 'removeUsers' || action === 'restoreUser' || action === 'eraseUser') {
+      if (!admin) return fail(403, 'Admins only.');
+      if (action === 'removeUsers') {
+        const emails = [...new Set((Array.isArray(body.emails) ? body.emails : []).map((e) => String(e).toLowerCase()))].slice(0, 25);
+        if (!emails.length) return fail(400, 'Choose at least one account.');
+        if (emails.some(isAdminEmail)) return fail(400, 'Library admin accounts cannot be removed here.');
+        let count = 0; for (const e of emails) if (await removeUser(e, me)) count++;
+        return res.json({ count });
+      }
+      const email = String(body.email || '').toLowerCase();
+      if (action === 'restoreUser') return (await restoreUser(email, me)) ? res.json({ ok: true }) : fail(404, 'This account is no longer in the removed list.');
+      if (!(await redis('HEXISTS', 'removed', email))) return fail(404, 'This account is no longer in the removed list.');
+      await eraseUser(email);
+      await log(me, 'Deleted a removed account forever', '');
+      return res.json({ ok: true });
     }
     // Admin rejects low-quality answers: book becomes "not finished", done + quiz points removed, student can redo it.
     if (action === 'revoke') {
