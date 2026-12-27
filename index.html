@@ -189,7 +189,26 @@
     </style>
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen">
-    <div id="root"></div>
+    <div id="root"><p id="boot" style="padding:40vh 24px 0;text-align:center;font:14px system-ui,sans-serif">Loading CamTech E-Book Portal...</p></div>
+    <script>
+      // The page is never left empty: if the app's file cannot be downloaded, fetch it again and reload once, then show a message.
+      (function () {
+        function say(text) {
+          var p = document.getElementById('boot'); if (!p) return;      // the app has started
+          p.textContent = text + ' '; var b = document.createElement('button');
+          b.textContent = 'Reload'; b.style.cssText = 'display:block;margin:16px auto 0;padding:10px 24px;border:0;border-radius:10px;background:#f59e0b;color:#020617;font-weight:700;cursor:pointer';
+          b.onclick = function () { location.reload(); }; p.appendChild(b);
+        }
+        window.addEventListener('error', function (e) {
+          var t = e.target; if (!t || t.tagName !== 'SCRIPT' || !/\/assets\//.test(t.src)) return;
+          var last = 0; try { last = Number(sessionStorage.getItem('camtech_boot') || 0); } catch (x) {}
+          if (Date.now() - last < 60000) return say('The portal could not load. Check your internet connection.');
+          try { sessionStorage.setItem('camtech_boot', String(Date.now())); } catch (x) { return say('The portal could not load.'); }
+          fetch(t.src, { cache: 'reload' }).catch(function () {}).then(function () { location.reload(); });
+        }, true);
+        setTimeout(function () { say('This is taking longer than usual. Your internet may be slow.'); }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
