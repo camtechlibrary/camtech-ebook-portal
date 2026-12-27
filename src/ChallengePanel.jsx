@@ -1,3 +1,4 @@
+import SnowBank, { useChristmas } from './SnowBank.jsx';
 import { BoxSnow } from './coverArt.jsx';
 import React, { useState } from 'react';
 import { Flame, Trophy, ChevronDown, ChevronUp, CheckCircle, BookOpen, Search, HelpCircle, Award, Calendar } from 'lucide-react';
@@ -16,6 +17,7 @@ function Bar({ value, max, color = 'bg-amber-500', h = 'h-2' }) {
 
 // Today's Reading Challenge: goals, base points, overtime, streak, weekly All-Rounder, level
 export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, defaultOpen = false }) {
+  const xmas = useChristmas();
   const [open, setOpen] = useState(defaultOpen);
   if (!c) return null;
   const st = c.stats;
@@ -35,7 +37,7 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
   const summary = `${c.pts}/${c.cap} pts today${c.baseDone ? ` · ${c.track === 'reader' ? 'Reader' : 'Researcher'} goal done` : ''}${st?.streak?.current ? ` · 🔥 ${st.streak.current}-day streak` : ''}`;
 
   return (
-    <div className="snowy has-snow bg-slate-900 border border-slate-800 rounded-2xl shadow-lg overflow-hidden"><BoxSnow />
+    <div className={xmas ? "pt-7" : undefined}><div className="relative">{xmas && <SnowBank figure="penguin" start={0.8} seed={4} />}<div className="banked has-snow bg-slate-900 border border-slate-800 rounded-2xl shadow-lg overflow-hidden"><BoxSnow />
       <button onClick={() => setOpen(!open)} className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0"><Flame className="w-5 h-5" /></div>
@@ -101,6 +103,6 @@ export default function ChallengePanel({ challenge: c, books, onMode, onOpenQa, 
           {st && <div className="text-[11px] text-slate-400 flex flex-wrap gap-x-6 gap-y-1"><span>All time: <b className="text-slate-200 font-mono">{st.allTime?.total ?? 0}</b> pts</span>{(st.terms || []).filter((t) => t.current).map((t) => <span key={t.id}>{t.name}: <b className="text-slate-200 font-mono">{t.total}</b> pts</span>)}</div>}
         </div>
       )}
-    </div>
+    </div></div></div>
   );
 }

@@ -1,0 +1,119 @@
+import React, { useEffect, useRef, useState } from 'react';
+
+// Christmas theme: a thick bank of snow on top of a long box. Push the snow with the mouse or a finger; it slowly fills up again.
+// A small figure stands on the snow and can be dragged (or moved with the arrow keys). Nothing is saved, and nothing runs while it is still.
+export function useChristmas() {
+  const read = () => document.documentElement.classList.contains('christmas');
+  const [on, setOn] = useState(read);
+  useEffect(() => {
+    const o = new MutationObserver(() => setOn(read()));
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => o.disconnect();
+  }, []);
+  return on;
+}
+
+const STEP = 3, TOP = 78, BASE = 58, MAX = 40;          // px: width of one snow column, canvas height, where the box edge lies, highest pile
+const FIG_W = 48, FIG_H = 62;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function Snowman() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <g fill="none" stroke="#7a5236" strokeWidth="3.2" strokeLinecap="round"><path d="M24 80 L6 66 M12 71 L6 76 M72 80 L90 64 M84 69 L91 74" /></g>
+      <circle cx="48" cy="95" r="28" fill="#eef4f7" /><path d="M73 107 A28 28 0 0 1 28 115 A34 34 0 0 0 73 107 Z" fill="#c9dbe4" />
+      <circle cx="48" cy="52" r="21" fill="#f8fbfc" /><path d="M67 61 A21 21 0 0 1 33 67 A26 26 0 0 0 67 61 Z" fill="#d3e2ea" />
+      <path d="M29 66 Q48 80 67 66 L69 74 Q48 88 27 74 Z" fill="#c92f3f" /><path d="M58 76 L70 99 L60 103 L51 79 Z" fill="#a82131" />
+      <circle cx="40" cy="49" r="2.8" fill="#23303a" /><circle cx="57" cy="49" r="2.8" fill="#23303a" /><path d="M48 54 L68 59 L48 61 Z" fill="#ee8434" />
+      <path d="M40 63 Q47 68 54 64" fill="none" stroke="#23303a" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="46" cy="93" r="2.6" fill="#23303a" /><circle cx="46" cy="105" r="2.6" fill="#23303a" />
+      <path d="M30 29 H66 V39 Q48 45 30 39 Z" fill="#1d4e8f" /><path d="M48 12 L84 25 L48 38 L12 25 Z" fill="#2a66b5" /><path d="M48 25 L78 28 V42" fill="none" stroke="#f3c14e" strokeWidth="2.6" /><circle cx="78" cy="44" r="3.6" fill="#f3c14e" />
+    </svg>
+  );
+}
+function Penguin() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <ellipse cx="36" cy="118" rx="13" ry="5" fill="#f0a03c" /><ellipse cx="60" cy="118" rx="13" ry="5" fill="#f0a03c" />
+      <path d="M48 28 C72 28 78 52 78 78 C78 104 66 117 48 117 C30 117 18 104 18 78 C18 52 24 28 48 28 Z" fill="#22384a" />
+      <path d="M48 62 C64 60 67 78 66 90 C65 106 58 112 48 112 C38 112 31 106 30 90 C29 78 32 60 48 62 Z" fill="#f6fafb" />
+      <path d="M48 47 C54 37 68 41 66 54 C65 64 55 67 48 67 C41 67 31 64 30 54 C28 41 42 37 48 47 Z" fill="#f6fafb" />
+      <circle cx="39" cy="52" r="3" fill="#1a2730" /><circle cx="57" cy="52" r="3" fill="#1a2730" /><path d="M42 58 H54 L48 65 Z" fill="#f0a03c" />
+      <path d="M26 33 C30 14 66 14 70 33 Z" fill="#c92f3f" /><rect x="22" y="30" width="52" height="9" rx="4.5" fill="#f8fbfc" /><circle cx="48" cy="15" r="6" fill="#f8fbfc" />
+      <path d="M28 84 L47 89 V110 L28 104 Z M68 84 L49 89 V110 L68 104 Z" fill="#2f8f62" /><path d="M32 82 L48 87 L64 82 V85 L48 90 L32 85 Z" fill="#fff6df" />
+      <path d="M19 70 C13 80 20 92 31 95 M77 70 C83 80 76 92 65 95" fill="none" stroke="#1a2c3a" strokeWidth="9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export default function SnowBank({ figure = 'snowman', start = 0.2, seed = 1 }) {
+  const cv = useRef(null), fig = useRef(null), sim = useRef(null);
+  useEffect(() => {
+    const canvas = cv.current, man = fig.current, ctx = canvas.getContext('2d');
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const S = { w: 0, h: [], rest: [], low: [], bits: [], x: 0, y: 0, vy: 0, held: false, air: false, tilt: 0, raf: 0, last: 0, until: 0, px: null, py: 0 };
+    sim.current = S;
+    // paper-like grain
+    const grain = document.createElement('canvas'); grain.width = grain.height = 96;
+    { const g = grain.getContext('2d'); let r = 7 + seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() > .5 ? `rgba(255,255,255,${rnd() * .5})` : `rgba(120,150,170,${rnd() * .17})`; g.fillRect(rnd() * 96, rnd() * 96, 1.3, 1.3); } }
+    const wave = (x, a, b, c) => Math.sin(x * .011 + a + seed) * b + Math.sin(x * .027 + a * 2.3 + seed * 1.7) * c + Math.sin(x * .061 + seed * 3.1) * 1.1;
+    const size = () => {
+      const w = canvas.clientWidth; if (!w || w === S.w) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(TOP * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const keep = S.w ? S.x / S.w : start; S.w = w; const n = Math.ceil(w / STEP) + 1; S.rest = []; S.low = [];
+      for (let i = 0; i < n; i++) { const x = i * STEP, end = Math.min(x, w - x), round = Math.sqrt(clamp(1 - (1 - clamp(end / 20, 0, 1)) ** 2, 0, 1)); S.rest.push((17 + wave(x, 0, 3.2, 2)) * round); S.low.push((8 + wave(x, 2, 1.6, 1.4) + (end < 26 ? (26 - end) * .32 : 0)) * Math.min(1, round * 1.3)); }
+      S.h = S.rest.slice(); S.x = clamp(keep * w, FIG_W / 2, w - FIG_W / 2); S.y = floor(S.x); place(); draw();
+    };
+    const at = (x) => { const i = clamp(x / STEP, 0, S.h.length - 1), a = Math.floor(i), f = i - a; return S.h[a] * (1 - f) + (S.h[Math.min(a + 1, S.h.length - 1)] || 0) * f; };
+    const floor = (x) => BASE - (at(x - 9) + at(x) + at(x + 9)) / 3 + 5;                    // feet a little inside the snow
+    const place = () => { man.style.transform = `translate(${S.x - FIG_W / 2}px, ${S.y - FIG_H}px) rotate(${S.tilt}deg)`; };
+    const draw = () => {
+      const { w, h, low } = S, n = h.length; ctx.clearRect(0, 0, w, TOP);
+      const path = () => { ctx.beginPath(); ctx.moveTo(0, BASE); for (let i = 0; i < n - 1; i++) { const x = i * STEP; ctx.quadraticCurveTo(x, BASE - h[i], x + STEP / 2, BASE - (h[i] + h[i + 1]) / 2); } ctx.lineTo(w, BASE); for (let i = n - 1; i > 0; i--) { const x = i * STEP, k = Math.min(1, h[i] / 6), k2 = Math.min(1, h[i - 1] / 6); ctx.quadraticCurveTo(x, BASE + low[i] * k, x - STEP / 2, BASE + (low[i] * k + low[i - 1] * k2) / 2); } ctx.closePath(); };
+      ctx.save(); ctx.shadowColor = 'rgba(0,14,20,.45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; const g = ctx.createLinearGradient(0, BASE - 26, 0, BASE + 12); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#f0f5f7'); g.addColorStop(1, '#c8dae3'); ctx.fillStyle = g; path(); ctx.fill(); ctx.restore();
+      ctx.save(); path(); ctx.clip(); ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, w, TOP); ctx.restore();
+      ctx.fillStyle = '#fff'; for (const b of S.bits) { ctx.globalAlpha = clamp(b.t * 2, 0, 1); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
+    };
+    const puff = (x, y, n, dir = 0) => { if (calm) return; for (let i = 0; i < n && S.bits.length < 90; i++) S.bits.push({ x: x + (Math.random() - .5) * 16, y, vx: dir * 60 * Math.random() + (Math.random() - .5) * 70, vy: -40 - Math.random() * 90, r: .8 + Math.random() * 1.8, t: .5 + Math.random() * .5 }); };
+    const wake = () => { S.until = performance.now() + 16000; if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick); } };
+    // cut a bowl under the hand and pile that snow up in front of it
+    const push = (x, y, dir, reach = 15) => {
+      const c = x / STEP, r = reach / STEP; let got = 0;
+      for (let i = Math.max(0, Math.floor(c - r)); i <= Math.min(S.h.length - 1, Math.ceil(c + r)); i++) { const d = Math.abs(i - c) / r; if (d > 1) continue; const lim = Math.max(1.5, BASE - y - 3 + d * d * reach * .8); if (S.h[i] > lim) { got += S.h[i] - lim; S.h[i] = lim; } }
+      if (got > 0) { const side = dir >= 0 ? 1 : -1, m = 18; for (let k = 0; k < m; k++) { const i = Math.round(c + side * (r * .6 + k)); if (i > 5 && i < S.h.length - 6) S.h[i] = Math.min(MAX - 4, S.h[i] + got * (1 - Math.cos((k + .5) / m * 2 * Math.PI)) / m); } if (got > 3) puff(x, BASE - at(x) - 4, 2, side); }
+      return got;
+    };
+    const tick = (now) => {
+      const dt = Math.min(.04, (now - S.last) / 1000); S.last = now; const h = S.h; let moving = false;
+      for (let p = 0; p < 4; p++) for (let i = 3; i < h.length - 4; i++) { const d = h[i] - h[i + 1]; if (Math.abs(d) > 1.7) { const m = (Math.abs(d) - 1.7) * .4 * Math.sign(d); h[i] -= m; h[i + 1] += m; } }      // steep piles slide
+      if (S.px === null) for (let i = 0; i < h.length; i++) { const d = S.rest[i] - h[i]; if (Math.abs(d) > .15) { h[i] += d * dt * .32; moving = true; } }                                                       // new snow fills it again
+      S.bits = S.bits.filter((b) => { b.vy += 260 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; return b.t > 0 && b.y < BASE + 2; });
+      if (!S.held) {
+        const f = floor(S.x);
+        if (S.air) { S.vy += 1500 * dt; S.y += S.vy * dt; if (S.y >= f) { const hard = S.vy; S.y = f; S.vy = 0; S.air = false; if (hard > 160) { puff(S.x, f - 4, 14); push(S.x, f - 1, 1, 13); } } moving = true; } else S.y += (f - S.y) * Math.min(1, dt * 12);
+        S.tilt += -S.tilt * Math.min(1, dt * 9); if (Math.abs(S.tilt) > .2) moving = true;
+      }
+      place(); draw();
+      if ((moving || S.held || S.bits.length || S.px !== null) && now < S.until) S.raf = requestAnimationFrame(tick); else { S.raf = 0; if (!S.held) S.tilt = 0; place(); }
+    };
+    const pos = (e) => { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const over = (e) => { if (S.held) return; const [x, y] = pos(e), old = S.px; S.px = x; const oy = S.py; S.py = y; if (old === null) { wake(); return; } const n = Math.max(1, Math.ceil(Math.abs(x - old) / 5)); for (let i = 1; i <= n; i++) push(old + (x - old) * i / n, oy + (y - oy) * i / n, x - old); wake(); };
+    const out = () => { S.px = null; wake(); };
+    let grab = [0, 0];
+    const down = (e) => { if (e.button) return; e.preventDefault(); man.setPointerCapture(e.pointerId); const [x, y] = pos(e); grab = [x - S.x, y - S.y]; S.held = true; S.air = false; man.style.cursor = 'grabbing'; wake(); };
+    const drag = (e) => { if (!S.held) return; const [x, y] = pos(e), nx = clamp(x - grab[0], FIG_W / 2, S.w - FIG_W / 2), dx = nx - S.x; S.x = nx; const f = floor(nx); S.y = clamp(y - grab[1], -34, f); S.tilt = clamp(S.tilt * .7 + dx * 1.1, -18, 18); if (S.y > f - 6 && Math.abs(dx) > .5) push(nx, f - 3, dx, 12); wake(); };
+    const drop = () => { if (!S.held) return; S.held = false; S.air = true; S.vy = 0; man.style.cursor = ''; wake(); };
+    const key = (e) => { const d = { ArrowLeft: -14, ArrowRight: 14 }[e.key]; if (d) { e.preventDefault(); S.x = clamp(S.x + d, FIG_W / 2, S.w - FIG_W / 2); S.tilt = d * .6; wake(); } else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp') { e.preventDefault(); if (!S.air) { S.air = true; S.vy = -330; wake(); } } };
+    canvas.addEventListener('pointermove', over); canvas.addEventListener('pointerleave', out); canvas.addEventListener('pointercancel', out);
+    man.addEventListener('pointerdown', down); man.addEventListener('pointermove', drag); man.addEventListener('pointerup', drop); man.addEventListener('pointercancel', drop); man.addEventListener('keydown', key);
+    const ro = new ResizeObserver(size); ro.observe(canvas); size();
+    return () => { ro.disconnect(); cancelAnimationFrame(S.raf); };       // the listeners go away with their elements
+  }, [seed, start]);
+  return (
+    <div className="absolute z-10 pointer-events-none" style={{ left: -5, right: -5, top: -BASE, height: TOP }}>
+      <canvas ref={cv} aria-hidden="true" className="absolute left-0 bottom-0 w-full pointer-events-auto" style={{ height: TOP, touchAction: 'pan-y', clipPath: `inset(${BASE - MAX}px 0 0 0)` }} />
+      <button ref={fig} type="button" title="Drag me" aria-label={`${figure === 'penguin' ? 'Penguin' : 'Snowman'}: drag to move, or use the left and right arrow keys`}
+        className="absolute left-0 top-0 p-0 pointer-events-auto cursor-grab select-none rounded-lg" style={{ width: FIG_W, height: FIG_H, touchAction: 'none', transformOrigin: '50% 100%' }}>{figure === 'penguin' ? <Penguin /> : <Snowman />}</button>
+    </div>
+  );
+}

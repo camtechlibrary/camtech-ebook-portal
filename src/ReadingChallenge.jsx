@@ -1,3 +1,4 @@
+import SnowBank, { useChristmas } from './SnowBank.jsx';
 import { BoxSnow } from './coverArt.jsx';
 import React from 'react';
 import { Trophy, ExternalLink, PenLine } from 'lucide-react';
@@ -31,9 +32,10 @@ export function challengeDates() {
 
 // Home page card
 export default function ReadingChallenge({ onLeaderboard }) {
+  const xmas = useChristmas();
   if (!challengeOn()) return null;
   return (
-    <section className="snowy has-snow bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3"><BoxSnow />
+    <div className={xmas ? "pt-7" : undefined}><div className="relative">{xmas && <SnowBank figure="snowman" start={0.62} seed={1} />}<section className="banked has-snow bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3"><BoxSnow />
       <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0"><Trophy className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1 basis-64">
         <h3 className="font-bold text-slate-100 text-sm font-serif">{RC.title}: {RC.slogan}</h3>
@@ -43,6 +45,6 @@ export default function ReadingChallenge({ onLeaderboard }) {
         <ChallengeLinks />
         <button onClick={onLeaderboard} className={`${btn} bg-slate-800 hover:bg-slate-700 text-slate-100`}><Trophy className="w-3.5 h-3.5" /> See the leaderboard</button>
       </div>
-    </section>
+    </section></div></div>
   );
 }
