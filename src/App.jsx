@@ -31,7 +31,7 @@ import { AdvisorManager } from './CategoryManager.jsx';
 import {
   BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye,
   LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle,
-  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
+  Trophy, Timer, Lock, Sun, Moon, DraftingCompass, Landmark, Building2, TreePine, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle
 } from 'lucide-react';
 
 // ==========================================
@@ -53,6 +53,7 @@ const THEMES = [
   { id: 'engineer', name: 'Engineering', note: 'A robot reads: data, AI, robotics, software, security', Icon: DraftingCompass },
   { id: 'khmer', name: 'Khmer', note: 'Sunrise at Angkor Wat, red and gold', Icon: Landmark },
   { id: 'architecture', name: 'Architecture', note: 'A drawing that becomes a building', Icon: Building2 },
+  { id: 'christmas', name: 'Christmas', note: 'A tree made of books, lights and snow', Icon: TreePine },
 ];
 const THEME_IDS = THEMES.map((t) => t.id);
 const readTheme = () => { try { const t = localStorage.getItem('camtech_theme'); return THEMES.some((x) => x.id === t) ? t : 'dark'; } catch { return 'dark'; } };

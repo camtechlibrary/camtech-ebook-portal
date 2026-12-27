@@ -11,10 +11,10 @@
     <meta name="description" content="The CamTech University e-book library: read books, earn points and join the Book Club." />
     <script>
       // apply the saved theme before the page paints (no flash)
-      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'khmer' || t === 'architecture') document.documentElement.classList.add(t); } catch (e) {}
+      try { var t = localStorage.getItem('camtech_theme'); if (t === 'light' || t === 'engineer' || t === 'khmer' || t === 'architecture' || t === 'christmas') document.documentElement.classList.add(t); } catch (e) {}
     </script>
     <style>
-      /* Three themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
+      /* Six themes. Dark = normal Tailwind slate colours. Light = inverted slate scale + darker accent text.
          Engineering = dark navy with circuit lines; a robot reading a book, one colour per subject.
          Khmer = lacquer red and gold, sunrise at Angkor Wat, Kbach ornament. Architecture = plan paper, timber and leaf green; a drawing that becomes a building. */
       /* words over a PDF page: invisible, can be selected; search results are marked */
@@ -197,8 +197,51 @@
       :root.engineer .hover\:bg-blue-500:hover { background-color: rgb(8 145 178); }
 
       /* theme-only pieces are hidden unless their theme is on */
+      /* ---------- Christmas theme: a tree made of books in front of the campus at night (original picture, public/hero-christmas.webp).
+         Fonts in public/fonts (open licence): Berkshire Swash for titles, Nunito for text ---------- */
+      @font-face { font-family: "Berkshire Swash"; font-display: swap; src: url('/fonts/berkshire-swash-400.woff2') format('woff2'); }
+      @font-face { font-family: "Nunito"; font-weight: 400; font-display: swap; src: url('/fonts/nunito-400.woff2') format('woff2'); }
+      @font-face { font-family: "Nunito"; font-weight: 500 900; font-display: swap; src: url('/fonts/nunito-700.woff2') format('woff2'); }
+      :root.christmas {
+        color-scheme: dark; --logo-ink: 250 214 130;
+        --s50: 255 252 240; --s100: 242 245 234; --s200: 224 235 224; --s300: 198 219 206; --s400: 158 192 176;
+        --s500: 122 162 145; --s600: 66 122 104; --s700: 38 90 76; --s800: 24 67 57; --s900: 12 44 38; --s950: 6 27 24;
+        --amber300: 255 221 146; --amber400: 247 198 92; --amber500: 236 178 64; --amber600: 192 132 34;
+        --emerald400: 128 220 156; --rose400: 255 140 140; --blue300: 255 221 146; --blue400: 247 198 92; --orange400: 255 170 96;
+      }
+      :root.christmas body { background-color: rgb(var(--s950)); background-image: radial-gradient(circle at 30px 40px, rgb(255 255 255 / 0.16) 0 1.4px, transparent 2.2px),radial-gradient(circle at 110px 16px, rgb(255 255 255 / 0.12) 0 1px, transparent 1.8px),radial-gradient(circle at 170px 96px, rgb(255 255 255 / 0.14) 0 1.6px, transparent 2.4000000000000004px),radial-gradient(circle at 74px 132px, rgb(255 255 255 / 0.12) 0 1px, transparent 1.8px),radial-gradient(circle at 210px 170px, rgb(255 255 255 / 0.13) 0 1.3px, transparent 2.1px),radial-gradient(circle at 20px 196px, rgb(255 255 255 / 0.12) 0 1.1px, transparent 1.9000000000000001px); background-size: 240px 220px; }
+      :root.christmas body, :root.christmas .font-sans { font-family: "Nunito", "Noto Sans Khmer", Arial, sans-serif; }
+      :root.christmas #root .min-h-screen.bg-slate-950 { background-color: transparent; }
+      :root.christmas .font-serif, :root.christmas h1, :root.christmas h2 { font-family: "Berkshire Swash", "Noto Sans Khmer", Georgia, serif; font-weight: 400 !important; letter-spacing: 0; }
+      :root.christmas h3 { font-family: "Nunito", "Noto Sans Khmer", Arial, sans-serif !important; font-weight: 700 !important; }
+      :root.christmas h1 { line-height: 1.14; text-shadow: 0 1px 12px rgb(var(--s950) / .8); }
+      :root.christmas header { position: sticky; }
+      :root.christmas header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -30px; height: 30px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='30' viewBox='0 0 160 30'%3E%3Cpath d='M0 1 C40 17 120 17 160 1' fill='none' stroke='%23467a68' stroke-width='1.6'/%3E%3Cg transform='translate(20 7) rotate(12)'%3E%3Crect x='-2' y='-1' width='4' height='4' fill='%23315a4c'/%3E%3Cpath d='M0 3 C5 3 5 9 0 14 C-5 9 -5 3 0 3 Z' fill='%23f2c14e'/%3E%3C/g%3E%3Cg transform='translate(60 12) rotate(4)'%3E%3Crect x='-2' y='-1' width='4' height='4' fill='%23315a4c'/%3E%3Cpath d='M0 3 C5 3 5 9 0 14 C-5 9 -5 3 0 3 Z' fill='%23e5484d'/%3E%3C/g%3E%3Cg transform='translate(100 12) rotate(-4)'%3E%3Crect x='-2' y='-1' width='4' height='4' fill='%23315a4c'/%3E%3Cpath d='M0 3 C5 3 5 9 0 14 C-5 9 -5 3 0 3 Z' fill='%235cc8d7'/%3E%3C/g%3E%3Cg transform='translate(140 7) rotate(-12)'%3E%3Crect x='-2' y='-1' width='4' height='4' fill='%23315a4c'/%3E%3Cpath d='M0 3 C5 3 5 9 0 14 C-5 9 -5 3 0 3 Z' fill='%23fff1cf'/%3E%3C/g%3E%3C/svg%3E") repeat-x center top; pointer-events: none; }
+      :root.christmas .hero-bg { background: rgb(10 46 42); border-color: rgb(var(--amber500) / .55) !important; }
+      :root.christmas .hero-art { position: absolute; inset: 0; overflow: hidden; background: url('/hero-christmas.webp') right top / cover no-repeat; pointer-events: none; }
+      :root.christmas .hero-art::before, :root.christmas .hero-art::after { content: ""; position: absolute; left: 52%; right: 0; top: -360px; bottom: 0; background-size: 300px 360px; background-image: radial-gradient(circle at 40px 30px, rgb(255 255 255 / 0.8) 0 1.6px, transparent 2.4000000000000004px),radial-gradient(circle at 150px 90px, rgb(255 255 255 / 0.7) 0 1.2px, transparent 2.0px),radial-gradient(circle at 250px 50px, rgb(255 255 255 / 0.75) 0 1.8px, transparent 2.6px),radial-gradient(circle at 90px 190px, rgb(255 255 255 / 0.7) 0 1.3px, transparent 2.1px),radial-gradient(circle at 210px 240px, rgb(255 255 255 / 0.8) 0 1.6px, transparent 2.4000000000000004px),radial-gradient(circle at 20px 310px, rgb(255 255 255 / 0.6) 0 1.2px, transparent 2.0px),radial-gradient(circle at 140px 330px, rgb(255 255 255 / 0.75) 0 1.7px, transparent 2.5px); }
+      :root.christmas .hero-art::after { background-size: 420px 360px; background-image: radial-gradient(circle at 60px 60px, rgb(255 255 255 / 0.5) 0 2.6px, transparent 3.4000000000000004px),radial-gradient(circle at 230px 150px, rgb(255 255 255 / 0.45) 0 2.2px, transparent 3.0px),radial-gradient(circle at 370px 40px, rgb(255 255 255 / 0.5) 0 2.8px, transparent 3.5999999999999996px),radial-gradient(circle at 120px 280px, rgb(255 255 255 / 0.5) 0 2.4px, transparent 3.2px),radial-gradient(circle at 320px 310px, rgb(255 255 255 / 0.45) 0 2.2px, transparent 3.0px); }
+      @media (prefers-reduced-motion: no-preference) {      /* light snow for about 40 seconds, then it rests */
+        :root.christmas .hero-art::before { animation: xmas-snow 13s linear 3; } :root.christmas .hero-art::after { animation: xmas-snow 8s linear 5; }
+        @keyframes xmas-snow { to { transform: translateY(360px); } }
+      }
+      :root.christmas .hero-photo { display: none; }      /* the campus is already inside the picture */
+      :root.christmas .xmas-note { color: rgb(var(--amber300)); font: 400 1.15rem/1.3 "Berkshire Swash", Georgia, serif; }
+      :root.christmas .bg-blue-600 { background-color: rgb(176 32 46); } :root.christmas .hover\:bg-blue-500:hover { background-color: rgb(198 44 58); }
+      :root.christmas [class*="bg-blue-500/10"] { background-color: rgb(var(--amber500) / .14); border-color: rgb(var(--amber500) / .5); }
+      :root.christmas [class*="shadow-blue"] { --tw-shadow-color: rgb(0 0 0 / .3); --tw-shadow: var(--tw-shadow-colored); }
+      :root.christmas .stat-icon.bg-violet-500 { background-color: rgb(186 126 28); } :root.christmas .stat-icon.bg-emerald-500 { background-color: rgb(34 124 78); }
+      :root.christmas .stat-icon.bg-orange-500 { background-color: rgb(196 84 52); } :root.christmas .stat-icon.bg-teal-500 { background-color: rgb(40 118 134); }
+      :root.christmas ::selection { background: rgb(var(--amber500) / .4); }
+      /* books without a cover look like wrapped presents */
+      :root.christmas .cover-fallback { background: linear-gradient(90deg, transparent 0 13%, #e8b548 13% 19%, transparent 19%), linear-gradient(160deg, #1d6b4a, #0f4431) !important; }
+      :root.christmas .cover-fallback[data-motif="ai"], :root.christmas .cover-fallback[data-motif="business"], :root.christmas .cover-fallback[data-motif="cyber"], :root.christmas .cover-fallback[data-motif="khmer"] { background: linear-gradient(90deg, transparent 0 13%, #e8b548 13% 19%, transparent 19%), linear-gradient(160deg, #b3263a, #7a1526) !important; }
+      :root.christmas .cover-fallback > div { padding-left: 25%; } :root.christmas .cover-motif { color: rgb(255 240 208 / .75); left: 60%; } :root.christmas .cover-fallback .cover-cat { color: #ffe0a0; }
+      @media (max-width: 899px) { :root.christmas .hero-art::before, :root.christmas .hero-art::after { left: 0; } }
+      @media (max-width: 899px) { :root.christmas .hero-art { position: relative; inset: auto; height: 210px; margin: -24px -24px 18px; background-size: auto 100%; background-position: 82% 0; } }
+      @media (min-width: 640px) and (max-width: 899px) { :root.christmas .hero-art { height: 290px; margin: -40px -40px 22px; background-size: cover; background-position: right top; } }
       .theme-only { display: none; }
-      :root.engineer .theme-engineer, :root.khmer .theme-khmer, :root.architecture .theme-architecture { display: flex; }
+      :root.engineer .theme-engineer, :root.khmer .theme-khmer, :root.architecture .theme-architecture, :root.christmas .theme-christmas { display: flex; }
       /* Campus photo on the right of the home hero (light and dark themes) */
       .hero-photo { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; pointer-events: none;
         background: url('/hero-campus.jpg') right bottom / cover no-repeat;

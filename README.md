@@ -77,6 +77,7 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 ## Help for new people
 - `src/StartGuide.jsx`: three steps on the home page until the first reading day. `src/Help.jsx`: questions and answers, plus an admin guide only admins see.
 - Library admins earn points and are ranked as staff, on the same rules as everyone.
+- Christmas theme: `public/hero-christmas.webp` is an original picture (a tree made of books, the campus at night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
 - Khmer theme: `public/hero-khmer.webp` is an original picture (Angkor Wat, lotus pond and the campus at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
 - Architecture theme: `public/hero-architecture.webp` is an original picture (roof inspired by Techo International Airport, campus photo inside the arch); Jost font in `public/fonts` (SIL Open Font License).
 - Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button opens its category), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
@@ -96,7 +97,7 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 - Admin pages are loaded only for admins, so students download less.
 
 ## Theme and files
-Five themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
+Six themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
 - **Light** and **Dark**.
 - **Engineering**: blueprint grid paper, cyan ink, monospace headings, square corners; the banner shows Data & AI, Robotics, Cybersecurity, Software and Engineering.
 - **Khmer**: lacquer red and gold with Kbach ornament (a row of *phni pleung* flame motifs under the header and around the banner, a faint *chan* flower pattern on the page), Moul headings and Battambang text (Google Fonts, loaded only for this theme), and a Khmer line in the banner.
