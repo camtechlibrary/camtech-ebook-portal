@@ -20,11 +20,6 @@ const CH = {
   RESEARCH_BOOKS: 3,                 // Researcher: 3 or more different books...
   RESEARCH_TARGET_SEC: 12 * 60,      // ...totalling 12 active minutes (counting only qualifying books)
   BASE_PTS: 10,                      // earned after the target + the quick Q&A check
-  OVERTIME_MAX_PTS: 10,              // overtime on top of the base
-  DAILY_CAP: 20,                     // 10 base + 10 overtime, per day
-  OT_PTS_PER_BLOCK: 2,               // +2 per block
-  READER_OT_BLOCK_SEC: 10 * 60,      // Reader overtime block = 10 more active minutes
-  RESEARCH_OT_BOOKS_PER_BLOCK: 2,    // Researcher overtime block = 2 more unique books (2 active min each)
   STREAK_EVERY: 3, STREAK_BONUS: 5,  // +5 for every 3 valid days in a streak
   MAX_REST_PER_WEEK: 2, MAX_GAP_DAYS: 2,   // streak forgiveness: up to 2 rest days per week, never more than 2 days in a row
   ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 5,   // 2 Reader days + 2 Researcher days in one week
@@ -33,6 +28,15 @@ const CH = {
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
   BOOK_CLUB_PTS: 20,                 // points for attending one in-person Book Club session (added to Overall only)
 };
+
+// Extra points after the daily goal. Old days are counted again from their records, so every rule keeps its first day:
+// to change the numbers, ADD a line at the top with a new start date and leave the older lines as they are.
+// max = most extra points a day, pts = points per step, sec = Reader step (active seconds), books = Researcher step (more books, 2 active minutes each)
+const EXTRA = [
+  { from: '2026-12-28', max: 20, pts: 1, sec: 2 * 60, books: 1 },      // 30 points a day in total
+  { from: '', max: 10, pts: 2, sec: 10 * 60, books: 2 },               // 20 points a day in total
+];
+const extraRule = (date) => EXTRA.find((r) => String(date || '') >= r.from);
 
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
@@ -125,6 +129,7 @@ const saveDay = (email, d) => redis('HSET', `day:${email}`, d.date, JSON.stringi
 
 // What a day's reading adds up to (deterministic from the day record, so it can be recomputed any time)
 function evalDay(d) {
+  const X = extraRule(d.date);
   const entries = Object.entries(d.books || {});
   const secs = entries.map(([, v]) => v);
   const totalSec = secs.reduce((a, v) => a + v, 0);
@@ -134,22 +139,22 @@ function evalDay(d) {
   const qualSec = qual.reduce((a, [, v]) => a + v, 0);
   const readerReady = bestSec >= CH.READER_TARGET_SEC;
   const researcherReady = qual.length >= CH.RESEARCH_BOOKS && qualSec >= CH.RESEARCH_TARGET_SEC;
-  const maxBlocks = CH.OVERTIME_MAX_PTS / CH.OT_PTS_PER_BLOCK;
+  const maxBlocks = X.max / X.pts;
   const readerOtSecTotal = Math.max(0, totalSec - CH.READER_TARGET_SEC);
   const researcherExtraBooks = Math.max(0, qual.length - CH.RESEARCH_BOOKS);
   let overtimePts = 0;
   if (d.baseDone) {
     const blocks = d.track === 'reader'
-      ? Math.floor(readerOtSecTotal / CH.READER_OT_BLOCK_SEC)
-      : Math.floor(researcherExtraBooks / CH.RESEARCH_OT_BOOKS_PER_BLOCK);
-    overtimePts = CH.OT_PTS_PER_BLOCK * Math.min(maxBlocks, blocks);
+      ? Math.floor(readerOtSecTotal / X.sec)
+      : Math.floor(researcherExtraBooks / X.books);
+    overtimePts = X.pts * Math.min(maxBlocks, blocks);
   }
   const basePts = d.baseDone ? CH.BASE_PTS : 0;
   return {
     totalSec, bestSec, bestBookId, qual, qualSec, readerReady, researcherReady, basePts, overtimePts,
-    pts: Math.min(CH.DAILY_CAP, basePts + overtimePts),
-    readerOtSec: readerOtSecTotal % CH.READER_OT_BLOCK_SEC,
-    researcherExtra: researcherExtraBooks % CH.RESEARCH_OT_BOOKS_PER_BLOCK,
+    pts: basePts + overtimePts,
+    readerOtSec: readerOtSecTotal % X.sec,
+    researcherExtra: researcherExtraBooks % X.books,
   };
 }
 // Which track's quick check is open right now (null = none). Reader/Researcher mode can pin one track.
@@ -261,15 +266,15 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
 
 // Today's challenge state for the student (progress bars, quick-check readiness, streak, level...)
 function dayState(user, d) {
-  const ev = evalDay(d), mode = user.mode || 'auto';
+  const ev = evalDay(d), mode = user.mode || 'auto', X = extraRule(d.date);
   const opts = [];
   if (!d.baseDone) { if (ev.readerReady && mode !== 'researcher') opts.push('reader'); if (ev.researcherReady && mode !== 'reader') opts.push('researcher'); }
   return {
     date: d.date, mode, track: d.track, baseDone: !!d.baseDone, qaReady: qaTrackFor(d, ev, mode), qaOptions: opts,
-    basePts: ev.basePts, overtimePts: ev.overtimePts, pts: ev.pts, cap: CH.DAILY_CAP, baseMax: CH.BASE_PTS, overtimeMax: CH.OVERTIME_MAX_PTS,
+    basePts: ev.basePts, overtimePts: ev.overtimePts, pts: ev.pts, cap: CH.BASE_PTS + X.max, baseMax: CH.BASE_PTS, overtimeMax: X.max,
     reader: { bestSec: ev.bestSec, bestBookId: ev.bestBookId, targetSec: CH.READER_TARGET_SEC },
     researcher: { qualified: ev.qual.length, qualSec: ev.qualSec, needBooks: CH.RESEARCH_BOOKS, targetSec: CH.RESEARCH_TARGET_SEC, minBookSec: CH.RESEARCH_MIN_BOOK_SEC },
-    overtime: { readerSec: ev.readerOtSec, readerBlockSec: CH.READER_OT_BLOCK_SEC, researcherExtra: ev.researcherExtra, researcherPerBlock: CH.RESEARCH_OT_BOOKS_PER_BLOCK, pts: CH.OT_PTS_PER_BLOCK },
+    overtime: { readerSec: ev.readerOtSec, readerBlockSec: X.sec, researcherExtra: ev.researcherExtra, researcherPerBlock: X.books, pts: X.pts },
     books: d.books || {},
   };
 }

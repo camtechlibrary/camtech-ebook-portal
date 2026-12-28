@@ -115,7 +115,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         <div>
           <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
           {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. {challengeDates()}</p>}
-          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 20 points a day, plus streak and All-Rounder bonuses.</p>
+          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 30 points a day, plus streak and All-Rounder bonuses.</p>
           {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
