@@ -6,7 +6,7 @@ The CamTech library e-book site for students and staff: https://camtech-ebook-po
 - Back end: one Vercel serverless function, `api/portal.mjs`, with Upstash Redis.
 - `api/catalog.mjs` scans the Drive folder and Vercel keeps the list for 15 minutes, so new books reach readers within about 15-30 minutes (admins see them at once).
 - Backup: Admin -> Analytics -> Download backup, or weekly with `apps-script/Backup.gs`. Put one back with `restore_backup.mjs`.
-- Books: PDF and EPUB files in a Google Drive folder, read in the browser. There is no download button.
+- Books: PDF and EPUB files in a Google Drive folder, read in the browser. Readers cannot download by themselves: they ask, and an admin approves (see File requests).
 - Apps Script (Google): `apps-script/` holds copies of the scripts that import open-licence books and clean the Drive folder.
 
 ## Environment variables (Vercel -> Settings -> Environment Variables)
@@ -17,6 +17,7 @@ The CamTech library e-book site for students and staff: https://camtech-ebook-po
 | `BOOKCLUB_KEY` | Optional. The Book Club organiser password (ADMIN_KEY in that Apps Script). |
 | `CRON_SECRET` | Optional. Any long random text; lets Vercel run the Book Club import every evening (vercel.json crons). |
 | `BACKUP_KEY` | Optional. A long random password for the weekly backup (`apps-script/Backup.gs`). |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_LIBRARY_CHAT` | Optional. The bot token and the id of the library's private group. Sends a message for each new file request. |
 | `ADMIN_EMAILS` | Optional. Admin emails, comma-separated. If not set, the list at the top of `api/portal.mjs` is used. |
 | `VITE_GDRIVE_API_KEY` | Google API key that reads the Drive library folder. It is public (it is in the site's JavaScript), so restrict it (see below). |
 | `VITE_GDRIVE_FOLDER_ID` | The Drive library folder. |
@@ -42,7 +43,7 @@ Local development: `npm install`, then `npm run dev`. `npm run dev` does not run
 1. Application restrictions: **Websites**, add `https://camtech-ebook-portal.vercel.app/*` (and any custom domain).
 2. API restrictions: **Restrict key** -> only **Google Drive API**.
 
-Books must stay shared as "Anyone with the link" for the key to read them, so a person who has a file's Drive link can still download it outside the portal. The portal itself shows no download button.
+Books must stay shared as "Anyone with the link" for the key to read them, so a person who has a file's Drive link can still download it outside the portal. The portal itself gives a file only after an admin approves the request.
 
 ## Catalog
 - The catalog is read from Google Drive each time someone signs in: 8 folders at a time, with automatic retry if Google asks to slow down. The last catalog is kept in the browser, so the library appears at once and is refreshed in the background ("Checking Google Drive for new books…").
@@ -90,6 +91,8 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
 
 - Full screen reading: `big` in `src/App.jsx` (browser full screen for the whole page, so messages and the quick check still show). The bar at the top (`.reader-bar`) hides after 3 seconds and comes back when the mouse moves.
+
+- **File requests** (`src/FileRequests.jsx`, actions `files`, `fileAsk`, `fileAnswer`, `fileGet`; Redis hash `files`): a reader asks for the file of a book in the reader, an admin approves or declines in Admin -> Dashboard, and that person can download it for 7 days (`FILE_DAYS` in `src/fileRules.js`). Files marked by a website that shares books without permission cannot be requested (`siteOnly`, same file).
 
 ## Profiles
 - **On the leaderboard** every signed-in reader sees full names (since 29 December 2026). Photos and profiles stay hidden until the person chooses "Show my profile" (`user.showMe`). Admins see everyone. `public/privacy.html` says the same: change both together.

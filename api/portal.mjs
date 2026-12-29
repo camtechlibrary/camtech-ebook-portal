@@ -2,6 +2,7 @@
 // Storage: Upstash Redis (Vercel -> Storage -> Upstash for Redis)
 // Env vars: AUTH_SECRET, optional BOOKCLUB_URL + BOOKCLUB_KEY (Book Club import) and CRON_SECRET (daily import) (+ Redis vars added automatically by Vercel)
 import crypto from 'node:crypto';
+import { siteOnly, FILE_DAYS } from '../src/fileRules.js';
 
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
@@ -327,6 +328,34 @@ async function seedSeen() {
   await pipeline(cmds);
   await redis('HSET', 'settings', 'seenSeeded', '1');
 }
+// ---------- File requests: a reader asks for the file of a book, an admin approves, then only that person can download it for FILE_DAYS days ----------
+const fileState = (r) => (r.state === 'approved' && r.until <= Date.now() ? 'expired' : r.state);
+async function fileView(me, admin) {
+  const all = Object.values(await hgetall('files')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean).map((r) => ({ ...r, state: fileState(r) }));
+  const mine = all.filter((r) => r.email === me).sort((a, b) => b.at - a.at).map(({ bookId, title, format, state, reply, at, until, doneAt, got }) => ({ bookId, title, format, state, reply, at, until, doneAt, got }));
+  if (!admin) return { mine };
+  const list = all.sort((a, b) => (a.state === 'waiting' ? 0 : 1) - (b.state === 'waiting' ? 0 : 1) || (a.state === 'waiting' ? a.at - b.at : (b.doneAt || 0) - (a.doneAt || 0)));
+  return { mine, list: list.slice(0, 300) };
+}
+// The real file name in Google Drive (null when Drive does not answer)
+async function driveName(id) {
+  const key = process.env.VITE_GDRIVE_API_KEY, site = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (!key || !/^[\w-]{10,100}$/.test(id)) return null;
+  try {
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=name,originalFilename,size&key=${key}`, { headers: site ? { Referer: `https://${site}/` } : {}, signal: AbortSignal.timeout(6000) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+// Optional message to the library's private Telegram group
+async function tellLibrary(text) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_LIBRARY_CHAT;
+  if (!token || !chat) return;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text }), signal: AbortSignal.timeout(5000) });
+    if (!r.ok) console.error('Telegram did not accept the message', r.status);
+  } catch { console.error('Telegram did not answer'); }
+}
+
 // ---------- Removing an account: it waits in "removed" for 30 days and can come back; after that everything about the person is erased ----------
 const REMOVED_DAYS = 30;
 async function removeUser(email, by) {
@@ -354,6 +383,7 @@ async function eraseUser(email) {
   const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
   ['photos', 'scores', 'seen'].forEach((k) => cmds.push(['HDEL', k, email]));
   for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
+  for (const id of (await redis('HKEYS', 'files')) || []) if (id.startsWith(`${email}|`)) cmds.push(['HDEL', 'files', id]);
   for (const [id, x] of Object.entries(clubs)) { const c = parse(x); if (c?.attendees?.includes(email)) cmds.push(['HSET', 'bookclub', id, JSON.stringify({ ...c, attendees: c.attendees.filter((e) => e !== email), auto: c.auto?.filter((e) => e !== email) })]); }
   (logs || []).filter((x) => parse(x)?.email === email).forEach((x) => cmds.push(['LREM', 'logs', 0, x]));
   for (let i = 0; i <= 100; i++) cmds.push(['SREM', `active:${localDay(Date.now() - i * 86400000)}`, email]);
@@ -491,7 +521,7 @@ async function importBookClub(by) {
 }
 
 // ---------- Backup: everything except passwords, photos, covers and people's private notes ----------
-const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
+const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
 const BACKUP_PERSON = ['progress', 'day', 'bc', 'saved'];
 async function backupPart(offset) {
   const STEP = 25, emails = ((await redis('HKEYS', 'users')) || []).sort();
@@ -1079,6 +1109,45 @@ export default async function handler(req, res) {
       }
       const notes = Object.entries(all).filter(([k]) => k.startsWith(`${bookId}:`)).map(([, v]) => JSON.parse(v)).sort((a, b) => a.page - b.page || a.at - b.at);
       return res.json({ notes });
+    }
+    // ----- Request the file of a book: ask, approve, download -----
+    if (['files', 'fileAsk', 'fileCancel', 'fileAnswer', 'fileGet'].includes(action)) {
+      const bookId = bookIdOf(), id = action === 'fileAnswer' ? str(body.id, 300) : `${me}|${bookId}`;
+      const old = action === 'files' ? null : JSON.parse((await redis('HGET', 'files', id)) || 'null'), state = old && fileState(old);
+      const put = (r) => redis('HSET', 'files', id, JSON.stringify(r));
+      if (action === 'fileAsk') {
+        const reason = str(body.reason, 300);
+        if (!bookId) return fail(400, 'bookId required');
+        if (reason.length < 5) return fail(400, 'Please write why you need the file.');
+        if (state === 'waiting') return fail(400, 'You already asked for this file. The library will answer soon.');
+        if (state === 'approved') return fail(400, 'This file is already approved. You can download it.');
+        if ((await fileView(me, false)).mine.filter((r) => r.state === 'waiting').length >= 5) return fail(400, 'You already have 5 file requests waiting. Please wait for the library to answer.');
+        if (await overLimit(`rl:file:${me}`, 15)) return fail(429, 'Too many requests today. Please try again tomorrow.');
+        await bump(`rl:file:${me}`, 86400);
+        const f = await driveName(bookId), title = str(body.title, 200) || str(f?.name, 200);
+        if (siteOnly(f?.name, f?.originalFilename, title, str(body.fileName, 300))) return fail(400, 'This book can only be read on the site.');
+        await put({ id, email: me, name: user.name, bookId, title, format: body.format === 'EPUB' ? 'EPUB' : 'PDF', fileName: str(f?.originalFilename || f?.name || body.fileName, 300), size: f?.size ? `${(f.size / 1048576).toFixed(1)} MB` : '', reason, state: 'waiting', at: Date.now() });
+        await log(me, 'Requested a file', title);
+        await tellLibrary(`File request\n${user.name} asks for: ${title}\nAnswer it in Admin, Dashboard: https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || 'camtech-ebook-portal.vercel.app'}`);
+      }
+      if (action === 'fileCancel') {
+        if (state !== 'waiting') return fail(400, 'This request was already answered.');
+        await redis('HDEL', 'files', id);
+      }
+      if (action === 'fileAnswer') {
+        if (!admin) return fail(403, 'Admins only.');
+        if (!old || (body.at && old.at !== Number(body.at))) return fail(404, 'This request changed. Please refresh the page.');
+        if (state !== 'waiting' && !(state === 'approved' && body.ok !== true)) return fail(400, `Already answered by ${old.by}.`);
+        if (body.ok === true && siteOnly(old.fileName, old.title)) return fail(400, 'This book can only be read on the site.');
+        await put({ ...old, state: body.ok === true ? 'approved' : 'declined', until: body.ok === true ? Date.now() + FILE_DAYS * 86400000 : 0, reply: str(body.reply, 300), by: me, doneAt: Date.now() });
+        await log(old.email, body.ok === true ? `File approved by ${me}` : `File declined by ${me}`, old.title);
+      }
+      if (action === 'fileGet') {
+        if (state !== 'approved') return fail(403, state === 'expired' ? 'The download time is over. You can request it again.' : 'The library has not approved this file.');
+        await put({ ...old, got: (old.got || 0) + 1, gotAt: Date.now() });
+        if (!old.got) await log(me, 'Downloaded a file', old.title);
+      }
+      return res.json(await fileView(me, admin));
     }
     // ----- Request a book: ask, vote, and the library answers -----
     if (['requests', 'requestAdd', 'requestVote', 'requestStatus', 'requestDelete'].includes(action)) {

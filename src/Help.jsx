@@ -20,7 +20,7 @@ const FAQ = [
     ['How do I change the theme?', 'Click the theme button at the top of the page, next to Help. Your theme is kept with your account, so you see it on every device.'],
     ['How do I find books for my major?', 'Click "Choose subjects" above the books, or change them in Profile. Books for your subjects then come first.'],
     ['The book I want is not here.', 'Click "Request a book" above the book list. If someone already asked for it, add your vote.'],
-    ['Can I download a book?', 'No. Books are for reading here. The portal remembers your page, so you can continue on another device.'],
+    ['Can I download a book?', 'Yes, if the library agrees. Open the book and click "Request file", then write why you need it. When it is approved, a Download button appears on the home page for 7 days. Some books can only be read here. The file is for your own study only: please do not share it.'],
     ['A book does not open.', 'Check your internet and try again. If it still does not open, email the library with the title.'],
   ]],
   ['Book Club', [
@@ -34,7 +34,7 @@ const FAQ = [
 ];
 // For the person who runs the portal. No passwords or keys here.
 const ADMIN = [
-  ['Every week', ['The red number on Admin shows how many finished books wait for a score. Open Admin → Dashboard → Answers to check, read the answers, then give a score or reject.', 'Admin → Dashboard: check new accounts and book requests.', 'Before each Book Club session, add it on the Book Club dashboard and send the vote link. During the session press Attended or Absent. Use "Add person" for someone who did not reply.', 'The backup runs by itself on Sunday night. Check that a new file is in the private "Portal backups" folder in Google Drive. Never share that folder.']],
+  ['Every week', ['The red number on Admin shows how many finished books and file requests wait for you. Open Admin → Dashboard → Answers to check, read the answers, then give a score or reject.', 'Admin → Dashboard: check new accounts and book requests.', 'Admin → Dashboard → File requests: approve or decline. Approve only files the library may share.', 'Before each Book Club session, add it on the Book Club dashboard and send the vote link. During the session press Attended or Absent. Use "Add person" for someone who did not reply.', 'The backup runs by itself on Sunday night. Check that a new file is in the private "Portal backups" folder in Google Drive. Never share that folder.']],
   ['New books', ['Upload with Admin → Upload Books, or put the PDF or EPUB in the right category folder in Google Drive. It appears within about 30 minutes.', 'Admin → Catalog Manager: fix titles and hide duplicate copies.']],
   ['New term or new year', ['Leaderboard → Edit terms: add the name and dates. Points never reset.', 'Leaderboard → Winners: choose the dates, then print.', 'Reading Challenge name, dates and form links: src/ReadingChallenge.jsx in the portal code.', 'Book Club holidays: CLOSED in config.js in the Book Club code.']],
   ['People who left', ['Admin → Dashboard → Students & Staff: click "Remove accounts", choose "Not active for 90 days", tick the people, then click Remove. For one person: View → Remove account.', 'You can bring a removed account back for 30 days (same place, under "Removed accounts"). If the person signs in with Google in that time, it comes back by itself. After 30 days everything about them is deleted.']],

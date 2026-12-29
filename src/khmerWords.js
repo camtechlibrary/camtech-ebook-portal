@@ -489,8 +489,53 @@ How do I find books for my major? ⇒ តើខ្ញុំរកសៀវភៅ
 Click "Choose subjects" above the books, or change them in Profile. Books for your subjects then come first. ⇒ ចុច "ជ្រើសរើសមុខវិជ្ជា" ខាងលើសៀវភៅ ឬប្តូរក្នុងប្រវត្តិរូប។ បន្ទាប់មកសៀវភៅតាមមុខវិជ្ជារបស់អ្នកនឹងបង្ហាញមុនគេ។
 The book I want is not here. ⇒ គ្មានសៀវភៅដែលខ្ញុំចង់បាននៅទីនេះទេ។
 Click "Request a book" above the book list. If someone already asked for it, add your vote. ⇒ ចុច "ស្នើសុំសៀវភៅ" ខាងលើបញ្ជីសៀវភៅ។ បើមានអ្នកស្នើសុំរួចហើយ សូមបន្ថែមសំឡេងគាំទ្ររបស់អ្នក។
+Admin → Dashboard → File requests: approve or decline. Approve only files the library may share. ⇒ អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង → សំណើសុំឯកសារ៖ អនុម័ត ឬបដិសេធ។ អនុម័តតែឯកសារដែលបណ្ណាល័យអាចចែករំលែកបាន។
+Request file ⇒ ស្នើសុំឯកសារ
+File requested ⇒ បានស្នើសុំឯកសារ
+The library will answer soon ⇒ បណ្ណាល័យនឹងឆ្លើយតបឆាប់ៗ
+Download file ⇒ ទាញយកឯកសារ
+Downloading… ⇒ កំពុងទាញយក…
+Downloading {n}% ⇒ កំពុងទាញយក {1}%
+The library has your request. When it is approved, the Download button appears here and on the home page. ⇒ បណ្ណាល័យបានទទួលសំណើរបស់អ្នក។ ពេលបានអនុម័ត ប៊ូតុងទាញយកនឹងបង្ហាញនៅទីនេះ និងលើទំព័រដើម។
+The library did not approve your last request. ⇒ បណ្ណាល័យមិនបានអនុម័តសំណើចុងក្រោយរបស់អ្នកទេ។
+The library did not approve this request. ⇒ បណ្ណាល័យមិនបានអនុម័តសំណើនេះទេ។
+Why do you need the file? ⇒ ហេតុអ្វីអ្នកត្រូវការឯកសារនេះ?
+Example: to study at home without internet ⇒ ឧទាហរណ៍៖ ដើម្បីរៀននៅផ្ទះដោយគ្មានអ៊ីនធឺណិត
+For your own study only. Please do not share the file. ⇒ សម្រាប់ការសិក្សាផ្ទាល់ខ្លួនតែប៉ុណ្ណោះ។ សូមកុំចែករំលែកឯកសារ។
+Cancel request ⇒ បោះបង់សំណើ
+Request cancelled. ⇒ បានបោះបង់សំណើ។
+My file requests ⇒ សំណើសុំឯកសាររបស់ខ្ញុំ
+Your file is ready. Download it before {*}. ⇒ ឯកសាររបស់អ្នករួចរាល់ហើយ។ សូមទាញយកមុន {1}។
+Waiting for the library ⇒ កំពុងរង់ចាំបណ្ណាល័យ
+The download time is over. You can request it again. ⇒ រយៈពេលទាញយកបានផុតហើយ។ អ្នកអាចស្នើសុំម្តងទៀត។
+The file is in your Downloads folder. ⇒ ឯកសារនៅក្នុងថត Downloads របស់អ្នក។
+File requests ({n}) ⇒ សំណើសុំឯកសារ ({1})
+Approve lets this person download this book for {n} days. Check that the library may share the file. ⇒ ពេលអនុម័ត អ្នកនេះអាចទាញយកសៀវភៅនេះរយៈពេល {1} ថ្ងៃ។ សូមពិនិត្យថាបណ្ណាល័យអាចចែករំលែកឯកសារនេះបាន។
+No requests are waiting. ⇒ គ្មានសំណើកំពុងរង់ចាំទេ។
+Approve ⇒ អនុម័ត
+Approved ⇒ បានអនុម័ត
+Decline ⇒ បដិសេធ
+Declined ⇒ បានបដិសេធ
+Declined. ⇒ បានបដិសេធ។
+Time is over ⇒ ផុតរយៈពេល
+Take back ⇒ ដកការអនុម័ត
+Downloaded ⇒ បានទាញយក
+Approved. The reader can download it now. ⇒ បានអនុម័ត។ អ្នកអានអាចទាញយកបានឥឡូវនេះ។
+Show answered requests ({n}) ⇒ បង្ហាញសំណើដែលបានឆ្លើយ ({1})
+Hide answered requests ⇒ លាក់សំណើដែលបានឆ្លើយ
+Open in Drive ⇒ បើកក្នុង Drive
+Open in Google Drive ⇒ បើកក្នុង Google Drive
+{n} finished books and {n} file requests to check ⇒ សៀវភៅអានចប់ {1} និងសំណើសុំឯកសារ {2} ត្រូវពិនិត្យ
+Please write why you need the file. ⇒ សូមសរសេរមូលហេតុដែលអ្នកត្រូវការឯកសារ។
+You already asked for this file. The library will answer soon. ⇒ អ្នកបានស្នើសុំឯកសារនេះរួចហើយ។ បណ្ណាល័យនឹងឆ្លើយតបឆាប់ៗ។
+This file is already approved. You can download it. ⇒ ឯកសារនេះបានអនុម័តរួចហើយ។ អ្នកអាចទាញយកបាន។
+You already have 5 file requests waiting. Please wait for the library to answer. ⇒ អ្នកមានសំណើសុំឯកសារ 5 កំពុងរង់ចាំ។ សូមរង់ចាំបណ្ណាល័យឆ្លើយតប។
+Too many requests today. Please try again tomorrow. ⇒ សំណើច្រើនពេកនៅថ្ងៃនេះ។ សូមសាកម្តងទៀតថ្ងៃស្អែក។
+This book can only be read on the site. ⇒ សៀវភៅនេះអាចអានបានតែលើគេហទំព័រប៉ុណ្ណោះ។
+This request was already answered. ⇒ សំណើនេះបានឆ្លើយតបរួចហើយ។
+The library has not approved this file. ⇒ បណ្ណាល័យមិនទាន់អនុម័តឯកសារនេះទេ។
 Can I download a book? ⇒ តើខ្ញុំអាចទាញយកសៀវភៅបានទេ?
-No. Books are for reading here. The portal remembers your page, so you can continue on another device. ⇒ ទេ។ សៀវភៅសម្រាប់អាននៅទីនេះ។ គេហទំព័រចងចាំទំព័ររបស់អ្នក ដូច្នេះអ្នកអាចអានបន្តលើឧបករណ៍ផ្សេងបាន។
+Yes, if the library agrees. Open the book and click "Request file", then write why you need it. When it is approved, a Download button appears on the home page for 7 days. Some books can only be read here. The file is for your own study only: please do not share it. ⇒ បាន ប្រសិនបើបណ្ណាល័យយល់ព្រម។ បើកសៀវភៅ ហើយចុច "ស្នើសុំឯកសារ" រួចសរសេរមូលហេតុ។ ពេលបានអនុម័ត ប៊ូតុងទាញយកនឹងបង្ហាញលើទំព័រដើមរយៈពេល 7 ថ្ងៃ។ សៀវភៅខ្លះអាចអានបានតែនៅទីនេះប៉ុណ្ណោះ។ ឯកសារសម្រាប់ការសិក្សាផ្ទាល់ខ្លួនតែប៉ុណ្ណោះ សូមកុំចែករំលែក។
 A book does not open. ⇒ សៀវភៅមួយបើកមិនបាន។
 Check your internet and try again. If it still does not open, email the library with the title. ⇒ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្តងទៀត។ បើនៅតែបើកមិនបាន សូមផ្ញើអ៊ីមែលទៅបណ្ណាល័យដោយប្រាប់ចំណងជើងសៀវភៅ។
 How do I join? ⇒ តើខ្ញុំចូលរួមដោយរបៀបណា?
@@ -510,7 +555,7 @@ Visit the CamTech Library Service Desk, or write to ⇒ សូមមកកាន
 Admin guide ⇒ ការណែនាំសម្រាប់អ្នកគ្រប់គ្រង
 Only admins see this part. It is enough for another person to run both sites. ⇒ មានតែអ្នកគ្រប់គ្រងទេដែលឃើញផ្នែកនេះ។ វាគ្រប់គ្រាន់សម្រាប់អ្នកផ្សេងគ្រប់គ្រងគេហទំព័រទាំងពីរ។
 Every week ⇒ រៀងរាល់សប្តាហ៍
-The red number on Admin shows how many finished books wait for a score. Open Admin → Dashboard → Answers to check, read the answers, then give a score or reject. ⇒ លេខក្រហមលើ "អ្នកគ្រប់គ្រង" បង្ហាញចំនួនសៀវភៅអានចប់ដែលរង់ចាំពិន្ទុ។ បើក អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង → ចម្លើយត្រូវពិនិត្យ អានចម្លើយ រួចឱ្យពិន្ទុ ឬបដិសេធ។
+The red number on Admin shows how many finished books and file requests wait for you. Open Admin → Dashboard → Answers to check, read the answers, then give a score or reject. ⇒ លេខក្រហមលើ "អ្នកគ្រប់គ្រង" បង្ហាញចំនួនសៀវភៅអានចប់ និងសំណើសុំឯកសារដែលរង់ចាំអ្នក។ បើក អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង → ចម្លើយត្រូវពិនិត្យ អានចម្លើយ រួចឱ្យពិន្ទុ ឬបដិសេធ។
 Admin → Dashboard: check new accounts and book requests. ⇒ អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង៖ ពិនិត្យគណនីថ្មី និងសំណើសៀវភៅ។
 Before each Book Club session, add it on the Book Club dashboard and send the vote link. During the session press Attended or Absent. Use "Add person" for someone who did not reply. ⇒ មុនក្លឹបសៀវភៅម្តងៗ សូមបន្ថែមវាលើផ្ទាំងគ្រប់គ្រងក្លឹបសៀវភៅ ហើយផ្ញើតំណបោះឆ្នោត។ ពេលកំពុងប្រជុំ ចុច Attended ឬ Absent។ ប្រើ "Add person" សម្រាប់អ្នកដែលមិនបានឆ្លើយ។
 The backup runs by itself on Sunday night. Check that a new file is in the private "Portal backups" folder in Google Drive. Never share that folder. ⇒ ការបម្រុងទុកដំណើរការដោយស្វ័យប្រវត្តិនៅយប់ថ្ងៃអាទិត្យ។ សូមពិនិត្យថាមានឯកសារថ្មីក្នុងថតឯកជន "Portal backups" ក្នុង Google Drive។ កុំចែករំលែកថតនោះឱ្យសោះ។
