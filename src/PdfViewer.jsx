@@ -22,6 +22,7 @@ export default function PdfViewer({ url, startPage = 1, goTo, onLive, onSave, on
 
   const currentRef = useRef(startPage);
   const savedRef = useRef(0);
+  const partRef = useRef(0);             // how far down the current page we are (0 to 1)
   const timerRef = useRef(null);
   const startedRef = useRef(false);
   const cb = useRef({ onLive, onSave, onError });
@@ -87,8 +88,11 @@ export default function PdfViewer({ url, startPage = 1, goTo, onLive, onSave, on
   useLayoutEffect(() => {
     if (!numPages || !scale) return;
     const target = startedRef.current ? currentRef.current : Math.min(Math.max(1, startPage), numPages);
+    const again = startedRef.current, part = partRef.current;
     startedRef.current = true;
     scrollToPage(target);
+    const el = pagesRef.current[target - 1];
+    if (again && el && wrapRef.current) wrapRef.current.scrollTop = el.offsetTop + part * el.offsetHeight;     // same place on the page after zoom or full screen
     currentRef.current = target; setCurrent(target); setJump(String(target));
     if (savedRef.current === 0) savedRef.current = target;
     cb.current.onLive?.(target, numPages);
@@ -151,6 +155,7 @@ export default function PdfViewer({ url, startPage = 1, goTo, onLive, onSave, on
     let lo = 0, hi = pages.length - 1;
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pages[mid].offsetTop <= y) lo = mid; else hi = mid - 1; }
     const n = lo + 1;
+    partRef.current = (wrap.scrollTop - pages[lo].offsetTop) / (pages[lo].offsetHeight || 1);
     if (n !== currentRef.current) {
       currentRef.current = n; setCurrent(n); setJump(String(n));
       cb.current.onLive?.(n, totalRef.current);
@@ -175,7 +180,7 @@ export default function PdfViewer({ url, startPage = 1, goTo, onLive, onSave, on
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-950">
-      <div className="flex items-center justify-center gap-3 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+      <div className="reader-bar flex items-center justify-center gap-3 py-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
         <form onSubmit={go} className="flex items-center gap-1.5">
           <span>Page</span>
           <input value={jump} onChange={(e) => setJump(e.target.value.replace(/\D/g, ''))} className="w-14 text-center bg-slate-950 border border-slate-700 rounded-md py-1 text-slate-100 font-mono" />

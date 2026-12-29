@@ -157,7 +157,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
 
       {rows && user && (
         <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4">
-          <p className="text-sm text-slate-300 flex-1 basis-64">{user.showMe ? 'Other readers can see your name, photo, class or department, About me and reading totals.' : 'Your profile is hidden: other readers see only a short form of your name. You can show your name, photo, class or department, About me and reading totals.'}</p>
+          <p className="text-sm text-slate-300 flex-1 basis-64">{user.showMe ? 'Other readers can see your name, photo, class or department, About me and reading totals.' : 'Other readers see your name and points. Your photo, class or department, About me and reading totals stay hidden until you show your profile.'}</p>
           <button onClick={() => share(!user.showMe)} disabled={sharing} className={`px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-60 ${user.showMe ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-amber-500 hover:bg-amber-400 text-[#020617]'}`}>{user.showMe ? 'Hide my profile' : 'Show my profile'}</button>
         </div>
       )}

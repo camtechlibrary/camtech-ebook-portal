@@ -175,6 +175,9 @@ export default function EpubViewer({ url, startPage = 1, goTo, onLive, onSave, o
     if (doc.body?.childNodes.length) showHit();
     const ping = () => window.dispatchEvent(new Event('pointerdown'));
     ['scroll', 'wheel', 'keydown', 'pointerdown', 'touchstart', 'touchmove'].forEach((ev) => win.addEventListener(ev, ping, { passive: true }));
+    const near = (e) => window.dispatchEvent(new MouseEvent('pointermove', { screenX: e.screenX || 0, screenY: e.screenY || 0 }));      // brings the bar back in full screen
+    win.addEventListener('mousemove', near, { passive: true }); win.addEventListener('touchstart', () => window.dispatchEvent(new Event('touchstart')), { passive: true });
+    win.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
     win.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); });
     doc.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href]');
@@ -199,7 +202,7 @@ export default function EpubViewer({ url, startPage = 1, goTo, onLive, onSave, o
   const btn = 'p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40';
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-950">
-      <div className="flex flex-wrap items-center justify-center gap-2 py-2 px-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
+      <div className="reader-bar flex flex-wrap items-center justify-center gap-2 py-2 px-2 bg-slate-900 border-b border-slate-800 text-xs text-slate-300">
         <button onClick={prev} disabled={index === 0 || loading} className={btn} aria-label="Previous part"><ChevronLeft className="w-4 h-4" /></button>
         <select value={index} onChange={(e) => setIndex(Number(e.target.value))} disabled={loading} className="max-w-[55vw] sm:max-w-md bg-slate-950 border border-slate-700 rounded-md py-1 px-2 text-slate-100">
           {parts.map((label, i) => <option key={i} value={i}>{i + 1}. {label.slice(0, 80)}</option>)}

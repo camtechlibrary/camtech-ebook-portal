@@ -6,3 +6,11 @@ body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+/* full screen reading: the bar floats over the book and slides away */
+.reader-exit { position: absolute; top: 5px; right: 18px; z-index: 40; display: flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #020617; background: rgb(var(--amber500)); transition: transform .2s, opacity .2s; }
+.reader-big .reader-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; transition: transform .2s, visibility .2s; box-shadow: 0 6px 20px rgb(0 0 0 / .3); }
+.reader-big.bar-off .reader-bar { transform: translateY(-110%); visibility: hidden; }
+.reader-big.bar-off .reader-exit:not(.stay, :focus-visible) { transform: translateY(-60px); opacity: 0; }
+@media (max-width: 900px) { .reader-big .reader-bar { justify-content: flex-start; padding-left: 10px; } .reader-exit { top: auto; bottom: 14px; } .reader-big.bar-off .reader-exit:not(.stay, :focus-visible) { transform: translateY(80px); } }
+@media (prefers-reduced-motion: reduce) { .reader-exit, .reader-big .reader-bar { transition: none; } }

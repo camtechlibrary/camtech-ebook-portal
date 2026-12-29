@@ -228,11 +228,10 @@ async function refreshScore(user) {
   base.points = overallOf(ch.all) + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
-// Names of other people are masked (S••• C•••) unless they chose to show their profile; admins and the person themself see everything.
+// Names are shown to every signed-in reader. Photo and profile (class, About me, totals) only when the person chose "Show my profile"; admins and the person themself see everything.
 const readerId = (email) => crypto.createHmac('sha256', String(SECRET)).update('reader:' + email).digest('hex').slice(0, 20);     // stands for a person without giving away the email
 const parseUsers = (raw) => Object.values(raw).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
 const canSee = (u, me, asAdmin) => asAdmin || u.email === me || !!u.showMe;
-const maskName = (n) => n.trim().split(/\s+/).map((w) => w[0] + '•'.repeat(Math.min(3, w.length - 1))).join(' ');
 // board: reader | researcher | overall      scope: all (all-time, never resets) | a term id
 // group: student | staff | all (all = students and staff together on one board)
 async function leaderboard(me, asAdmin, board, scope, group, terms) {
@@ -260,7 +259,7 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
     if (x.points !== last) { rank = i + 1; last = x.points; }          // equal points share a rank
     const mine = x.email === me;
     const { email: _email, ...rest } = x, u = people.get(x.email), open = !!u && canSee(u, me, asAdmin);
-    return { rank, ...rest, name: open || mine ? x.name : maskName(x.name), isMe: mine, ...(open ? { id: readerId(x.email), photoV: u.photoV || 0 } : {}) };
+    return { rank, ...rest, isMe: mine, ...(open ? { id: readerId(x.email), photoV: u.photoV || 0 } : {}) };
   });
 }
 

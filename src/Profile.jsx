@@ -94,7 +94,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="border-b border-slate-800 pb-5"><h2 className="text-2xl font-bold text-slate-100 font-serif">My Profile</h2><p className="text-slate-400 text-sm">{user.showMe ? 'Other readers can open your profile from the leaderboard. They never see your email or which books you read.' : 'Your photo and details are seen by you and the library admins only.'}</p></div>
+      <div className="border-b border-slate-800 pb-5"><h2 className="text-2xl font-bold text-slate-100 font-serif">My Profile</h2><p className="text-slate-400 text-sm">{user.showMe ? 'Other readers can open your profile from the leaderboard. They never see your email or which books you read.' : 'Other readers see your name and points on the leaderboard. Your photo and details are seen by you and the library admins only.'}</p></div>
       {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {error}</div>}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

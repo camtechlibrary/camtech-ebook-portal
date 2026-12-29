@@ -32,7 +32,7 @@ import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from '.
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
-import { UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
+import { Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
 
 // ==========================================
 // CONFIG
@@ -249,6 +249,10 @@ export default function App() {
   const [saved, setSaved] = useState([]);                     // 'Want to read' (book ids, newest first)
   const [requestOpen, setRequestOpen] = useState(null);       // null | title to start with
   const [notesOpen, setNotesOpen] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1536px)').matches);      // room for the number of books in the menu
+  useEffect(() => { const m = window.matchMedia('(min-width: 1536px)'), on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  const [big, setBig] = useState(false);          // reader: the page fills the whole screen
+  const [barOn, setBarOn] = useState(true);       // full screen: the bar shows while the mouse moves
   const [goTo, setGoTo] = useState(null);                     // jump inside the open book: { page }
   const [subjectsOpen, setSubjectsOpen] = useState(false);    // 'Your subjects' window
   const [quick, setQuick] = useState('all');                  // all | featured | required
@@ -328,6 +332,33 @@ export default function App() {
 
   // ---------- reader + timer ----------
   const [activeBook, setActiveBook] = useState(null);
+  // Full screen reading. The whole page goes full screen (not only the book), so messages and the quick check still show on top.
+  const fullScreen = (on) => {
+    setBig(on); setBarOn(true);
+    const el = document.documentElement;
+    if (on) (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el)?.catch?.(() => {});      // where a browser cannot do it (iPhone), the book still fills the window
+    else if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
+  };
+  const reading = !!activeBook;
+  useEffect(() => { if (!reading && big) fullScreen(false); }, [reading]);
+  useEffect(() => {
+    if (!big) return undefined;
+    let t = null, x = null, y = null;
+    const busy = () => !!document.querySelector('.reader-bar:hover, .reader-bar input:focus, .reader-bar select:focus, .reader-exit:hover');
+    const later = () => { clearTimeout(t); t = setTimeout(() => (busy() ? later() : setBarOn(false)), 3000); };
+    const show = () => { setBarOn(true); later(); };
+    const move = (e) => { if (e.screenX === x && e.screenY === y) return; x = e.screenX; y = e.screenY; show(); };    // scrolling alone does not bring the bar back
+    const key = (e) => { if (e.key === 'Escape') fullScreen(false); else if (e.key === 'Tab') show(); };
+    const change = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement) setBig(false); };    // Esc in the browser's own full screen
+    later();
+    window.addEventListener('pointermove', move); window.addEventListener('touchstart', show, { passive: true }); window.addEventListener('keydown', key);
+    document.addEventListener('fullscreenchange', change); document.addEventListener('webkitfullscreenchange', change);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('pointermove', move); window.removeEventListener('touchstart', show); window.removeEventListener('keydown', key);
+      document.removeEventListener('fullscreenchange', change); document.removeEventListener('webkitfullscreenchange', change);
+    };
+  }, [big]);
   const [startPage, setStartPage] = useState(1);
   const [livePage, setLivePage] = useState({ page: 1, total: 0 });
   const [pdfFailed, setPdfFailed] = useState(false);
@@ -846,25 +877,25 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col selection:bg-amber-500 selection:text-[#020617]">
 
       <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl 2xl:max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 cursor-pointer shrink-0" onClick={() => setActiveTab('catalog')}>
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
               <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">Digital Library</span></div>
-              <p className="text-xs text-slate-400 hidden xl:block">Cambodia University of Technology and Science</p>
+              <p className="text-xs text-slate-400 hidden 2xl:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
           <nav className="hidden xl:flex items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
-            {navBtn('catalog', `Catalog (${books.length})`, Grid)}
+            {navBtn('catalog', wide ? `Catalog (${books.length})` : 'Catalog', Grid)}
             {navBtn('bookshelf', 'My Bookshelf', BookMarked)}
             {navBtn('leaderboard', challengeOn() ? 'Reading Challenge' : 'Leaderboard', Trophy)}
             {navBtn('profile', 'Profile', UserCircle)}
             {isAdmin && adminNavBtn('Admin')}
           </nav>
           <div className="flex items-center gap-2 bg-slate-800/60 pl-1.5 pr-1.5 py-1.5 rounded-xl border border-slate-700/60 shrink-0">
-            <button onClick={() => setActiveTab('profile')} title="My profile" className="flex items-center gap-2.5 text-left">
+            <button onClick={() => setActiveTab('profile')} title={`My profile: ${user.email}`} className="flex items-center gap-2.5 text-left">
               <Avatar name={user.name} photo={photo} size={34} />
-              <div className="hidden 2xl:block"><div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">{user.name}{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div><div className="text-[11px] text-amber-400 font-mono">{user.email}</div></div>
+              <div className="hidden 2xl:flex items-center gap-1.5 text-xs font-semibold text-slate-200"><span className="max-w-[110px] truncate">{user.name}</span>{!user.verified && <AlertCircle className="w-3.5 h-3.5 text-rose-400" title="Email not confirmed" />}</div>
             </button>
             <button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-700/50 rounded-lg transition" title="Help" aria-label="Help"><HelpCircle className="w-4 h-4" /></button>
             <ThemePicker theme={theme} setTheme={chooseTheme} />
@@ -1465,8 +1496,9 @@ export default function App() {
 
       {/* READER */}
       {activeBook && (
-        <div className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col">
-          <div className="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-4">
+        <div className={`fixed inset-0 z-50 flex flex-col ${big ? `reader-big bg-slate-950 ${barOn ? '' : 'bar-off'}` : 'bg-slate-950/95 backdrop-blur-md'}`}>
+          {big && <button onClick={() => fullScreen(false)} className={`reader-exit ${pdfFailed ? 'stay' : ''}`}><Minimize2 className="w-4 h-4" /> Exit full screen</button>}
+          <div className={`bg-slate-900 border-b border-slate-800 px-4 py-3 items-center justify-between gap-4 ${big ? 'hidden' : 'flex'}`}>
             <div className="flex items-center gap-3 overflow-hidden">
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"><ChevronLeft className="w-5 h-5" /></button>
               <div className="min-w-0"><h3 translate="no" className="font-bold text-slate-100 text-sm line-clamp-1">{activeBook.title}</h3><p className="text-xs text-slate-400">{activeBook.format}{activeBook.fileSize ? ` • ${activeBook.fileSize}` : ''}</p></div>
@@ -1475,14 +1507,15 @@ export default function App() {
               {!pdfFailed && livePage.total > 0 && <div className="hidden sm:block bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-slate-100">{activeBook.format === 'EPUB' ? 'Part' : 'Page'} {livePage.page} / {livePage.total}</div>}
               <div className="hidden sm:flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono font-bold text-amber-400"><Timer className="w-4 h-4" />{fmtTime(progress[activeBook.id]?.seconds)} read</div>
               {!pdfFailed && <button onClick={() => setNotesOpen(!notesOpen)} aria-expanded={notesOpen} title="Bookmarks and notes" aria-label="Bookmarks and notes" className={`p-2 rounded-lg ${notesOpen ? 'bg-amber-500 text-[#020617]' : 'bg-slate-800 text-slate-300 hover:text-amber-400'}`}><BookMarked className="w-4 h-4" /></button>}
+              <button onClick={() => fullScreen(true)} title="Full screen" aria-label="Full screen" className="p-2 lg:px-3 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:text-amber-400"><Maximize2 className="w-4 h-4" /> <span className="hidden lg:inline">Full screen</span></button>
               {!activeFinished && <button onClick={() => requestFinish(activeBook)} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 ${(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400'}`}>{(progress[activeBook.id]?.seconds || 0) >= MIN_READ_SECONDS ? <CheckCircle className="w-4 h-4" /> : <Lock className="w-4 h-4" />} Finish</button>}
               <button onClick={() => setActiveBook(null)} className="p-2 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white"><X className="w-4 h-4" /></button>
             </div>
           </div>
-          <ReadingSession key={activeBook.id} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF' ? readerReady || pdfFailed : readerReady && !pdfFailed} opening={!readerReady && !pdfFailed} senses={!pdfFailed || activeBook.format === 'PDF'}
+          <ReadingSession key={activeBook.id} big={big} api={api} bookId={activeBook.id} enabled={activeBook.format === 'PDF' ? readerReady || pdfFailed : readerReady && !pdfFailed} opening={!readerReady && !pdfFailed} senses={!pdfFailed || activeBook.format === 'PDF'}
             challenge={challenge} onResult={(d) => onReadResult(activeBook.id, d)} onOpenQa={() => setQaOpen(true)} />
           <div className="flex-1 min-h-0 flex flex-col relative">
-          {notesOpen && !pdfFailed && <BookNotes api={api} bookId={activeBook.id} page={livePage.page} unit={activeBook.format === 'EPUB' ? 'Part' : 'Page'} onGo={(page) => setGoTo({ page })} onClose={() => setNotesOpen(false)} />}
+          {notesOpen && !big && !pdfFailed && <BookNotes api={api} bookId={activeBook.id} page={livePage.page} unit={activeBook.format === 'EPUB' ? 'Part' : 'Page'} onGo={(page) => setGoTo({ page })} onClose={() => setNotesOpen(false)} />}
           <Lazy>
           {activeBook.format === 'EPUB' ? (pdfFailed ? (
             <div className="flex-1 flex items-center justify-center p-6"><p className="text-slate-300 text-sm text-center max-w-md">This EPUB file could not be opened. It may be damaged. Please tell the library so they can replace it.</p></div>

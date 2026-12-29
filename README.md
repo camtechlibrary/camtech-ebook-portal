@@ -89,9 +89,11 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
 - Catalog Manager: `src/BookCleanup.jsx` hides second copies (`meta.hidden`). Drive files are not changed.
 
+- Full screen reading: `big` in `src/App.jsx` (browser full screen for the whole page, so messages and the quick check still show). The bar at the top (`.reader-bar`) hides after 3 seconds and comes back when the mouse moves.
+
 ## Profiles
-- **On the leaderboard** names are masked and photos hidden until the person chooses "Show my profile" (`user.showMe`). Admins see everyone. `public/privacy.html` says the same: change both together.
-Every student and staff member has a **Profile** page (nav bar, or click your picture): photo, name, cohort or department, "About me", reading summary with all-time and per-term points, change password, sign out everywhere. Photos are cropped to a square and shrunk to a small JPEG in the browser and stored in Redis (`photos`). Leaderboards show masked names to other students and no photos. Admins can remove an unsuitable photo.
+- **On the leaderboard** every signed-in reader sees full names (since 29 December 2026). Photos and profiles stay hidden until the person chooses "Show my profile" (`user.showMe`). Admins see everyone. `public/privacy.html` says the same: change both together.
+Every student and staff member has a **Profile** page (nav bar, or click your picture): photo, name, cohort or department, "About me", reading summary with all-time and per-term points, change password, sign out everywhere. Photos are cropped to a square and shrunk to a small JPEG in the browser and stored in Redis (`photos`). Leaderboards show full names, and a photo only when the person shows their profile. Admins can remove an unsuitable photo.
 
 ## Admin pages
 - **Analytics:** daily/weekly/monthly active readers, hours read, completion rate, average time to finish and average quiz score per book and per subject. CSV export (opens in Excel) for engagement, books, categories, leaderboard (all-time + every term) and all users.

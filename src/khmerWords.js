@@ -479,7 +479,7 @@ Do points go back to zero? ⇒ តើពិន្ទុត្រឡប់ទៅ�
 No. All-time points stay forever. Each term and the Reading Challenge also have their own ranking. ⇒ ទេ។ ពិន្ទុគ្រប់ពេលនៅជារៀងរហូត។ វគ្គសិក្សានីមួយៗ និងការប្រកួតអានក៏មានចំណាត់ថ្នាក់ផ្ទាល់ខ្លួនដែរ។
 Leaderboard and profile ⇒ តារាងពិន្ទុ និងប្រវត្តិរូប
 Who can see my name and photo? ⇒ តើអ្នកណាអាចមើលឃើញឈ្មោះ និងរូបថតរបស់ខ្ញុំ?
-Other readers see only a short form of your name until you click "Show my profile" on the leaderboard. Library staff can see your account. Nobody else sees your email or which books you read. ⇒ អ្នកអានផ្សេងទៀតឃើញតែឈ្មោះខ្លីរបស់អ្នក រហូតដល់អ្នកចុច "បង្ហាញប្រវត្តិរូបរបស់ខ្ញុំ" លើតារាងពិន្ទុ។ បុគ្គលិកបណ្ណាល័យអាចមើលឃើញគណនីរបស់អ្នក។ គ្មានអ្នកណាផ្សេងទៀតឃើញអ៊ីមែល ឬសៀវភៅដែលអ្នកអានទេ។
+Everyone who signs in sees your name and points on the leaderboard. Your photo and class or department are shown only if you click "Show my profile". Library staff can see your account. Nobody else sees your email or which books you read. ⇒ អ្នកដែលចូលគណនីទាំងអស់ឃើញឈ្មោះ និងពិន្ទុរបស់អ្នកលើតារាងពិន្ទុ។ រូបថត និងថ្នាក់ ឬផ្នែករបស់អ្នក បង្ហាញតែពេលអ្នកចុច "បង្ហាញប្រវត្តិរូបរបស់ខ្ញុំ"។ បុគ្គលិកបណ្ណាល័យអាចមើលឃើញគណនីរបស់អ្នក។ គ្មានអ្នកណាផ្សេងទៀតឃើញអ៊ីមែល ឬសៀវភៅដែលអ្នកអានទេ។
 Why am I not on the leaderboard? ⇒ ហេតុអ្វីបានជាខ្ញុំមិនមាននៅលើតារាងពិន្ទុ?
 You appear after your first points. Library admins are ranked with staff. ⇒ អ្នកនឹងបង្ហាញបន្ទាប់ពីទទួលបានពិន្ទុដំបូង។ អ្នកគ្រប់គ្រងបណ្ណាល័យត្រូវបានចាត់ថ្នាក់ជាមួយបុគ្គលិក។
 Books ⇒ សៀវភៅ
@@ -599,7 +599,7 @@ streak ⇒ អានជាប់គ្នា
 You are not on the ⇒ អ្នកមិនទាន់មាននៅលើតារាង
 board yet. Complete a daily goal (and its quick check) to appear here. ⇒ ទេ។ សម្រេចគោលដៅប្រចាំថ្ងៃ (និងសំណួររហ័ស) ដើម្បីបង្ហាញនៅទីនេះ។
 Other readers can see your name, photo, class or department, About me and reading totals. ⇒ អ្នកអានផ្សេងទៀតអាចមើលឃើញឈ្មោះ រូបថត ថ្នាក់ ឬផ្នែក "អំពីខ្ញុំ" និងលទ្ធផលអានសរុបរបស់អ្នក។
-Your profile is hidden: other readers see only a short form of your name. You can show your name, photo, class or department, About me and reading totals. ⇒ ប្រវត្តិរូបរបស់អ្នកត្រូវបានលាក់៖ អ្នកអានផ្សេងទៀតឃើញតែឈ្មោះខ្លីរបស់អ្នក។ អ្នកអាចបង្ហាញឈ្មោះ រូបថត ថ្នាក់ ឬផ្នែក "អំពីខ្ញុំ" និងលទ្ធផលអានសរុប។
+Other readers see your name and points. Your photo, class or department, About me and reading totals stay hidden until you show your profile. ⇒ អ្នកអានផ្សេងទៀតឃើញឈ្មោះ និងពិន្ទុរបស់អ្នក។ រូបថត ថ្នាក់ ឬផ្នែក "អំពីខ្ញុំ" និងលទ្ធផលអានសរុប នៅលាក់រហូតដល់អ្នកបង្ហាញប្រវត្តិរូប។
 Hide my profile ⇒ លាក់ប្រវត្តិរូបរបស់ខ្ញុំ
 Show my profile ⇒ បង្ហាញប្រវត្តិរូបរបស់ខ្ញុំ
 (you) ⇒ (អ្នក)
@@ -624,7 +624,7 @@ Email confirmed. ⇒ បានបញ្ជាក់អ៊ីមែល។
 Sign out on every device, including this one? ⇒ ចាកចេញពីគ្រប់ឧបករណ៍ រួមទាំងឧបករណ៍នេះឬ?
 A book no longer in the library ⇒ សៀវភៅដែលលែងមានក្នុងបណ្ណាល័យ
 Other readers can open your profile from the leaderboard. They never see your email or which books you read. ⇒ អ្នកអានផ្សេងទៀតអាចបើកប្រវត្តិរូបរបស់អ្នកពីតារាងពិន្ទុ។ ពួកគេមិនឃើញអ៊ីមែល ឬសៀវភៅដែលអ្នកអានទេ។
-Your photo and details are seen by you and the library admins only. ⇒ មានតែអ្នក និងអ្នកគ្រប់គ្រងបណ្ណាល័យទេដែលឃើញរូបថត និងព័ត៌មានរបស់អ្នក។
+Other readers see your name and points on the leaderboard. Your photo and details are seen by you and the library admins only. ⇒ អ្នកអានផ្សេងទៀតឃើញឈ្មោះ និងពិន្ទុរបស់អ្នកលើតារាងពិន្ទុ។ រូបថត និងព័ត៌មានលម្អិត មានតែអ្នក និងអ្នកគ្រប់គ្រងបណ្ណាល័យប៉ុណ្ណោះដែលឃើញ។
 Change photo ⇒ ប្តូររូបថត
 Not confirmed ⇒ មិនទាន់បញ្ជាក់
 Use a clear photo of your face. It is cropped to a square. ⇒ សូមប្រើរូបថតមុខច្បាស់។ វានឹងត្រូវកាត់ជាការ៉េ។
@@ -685,6 +685,8 @@ Register by {*} ({*}). Read from {*} to {*}. ⇒ ចុះឈ្មោះត្�
 Read and send your reviews by {*} ({*}). ⇒ អាន និងផ្ញើមតិរបស់អ្នកត្រឹមថ្ងៃទី {1} ({2})។
 The reading period is over. Awards are given at Reading Day in September. ⇒ រយៈពេលអានបានចប់ហើយ។ រង្វាន់នឹងប្រគល់ជូននៅទិវាអំណាន ខែកញ្ញា។
 See the leaderboard ⇒ មើលតារាងពិន្ទុ
+Full screen ⇒ ពេញអេក្រង់
+Exit full screen ⇒ ចេញពីពេញអេក្រង់
 The timer starts when the book is open ⇒ នាឡិកាចាប់ផ្តើមពេលសៀវភៅបើក
 Time counts only while a book is open in the portal viewer ⇒ ពេលវេលារាប់តែពេលសៀវភៅបើកក្នុងគេហទំព័រនេះ
 Counting your reading time ⇒ កំពុងរាប់ពេលអានរបស់អ្នក

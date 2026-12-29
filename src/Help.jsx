@@ -13,7 +13,7 @@ const FAQ = [
     ['Do points go back to zero?', 'No. All-time points stay forever. Each term and the Reading Challenge also have their own ranking.'],
   ]],
   ['Leaderboard and profile', [
-    ['Who can see my name and photo?', 'Other readers see only a short form of your name until you click "Show my profile" on the leaderboard. Library staff can see your account. Nobody else sees your email or which books you read.'],
+    ['Who can see my name and photo?', 'Everyone who signs in sees your name and points on the leaderboard. Your photo and class or department are shown only if you click "Show my profile". Library staff can see your account. Nobody else sees your email or which books you read.'],
     ['Why am I not on the leaderboard?', 'You appear after your first points. Library admins are ranked with staff.'],
   ]],
   ['Books', [
