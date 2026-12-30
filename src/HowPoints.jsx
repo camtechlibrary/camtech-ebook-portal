@@ -3,12 +3,12 @@ import { X } from 'lucide-react';
 
 // The rules in simple words. The numbers must match CH at the top of api/portal.mjs.
 const RULES = [
-  ['Reader', '10 points', 'Read one book for 15 minutes in a day, then answer the quick check.'],
-  ['Researcher', '10 points', 'Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then answer the quick check.'],
-  ['Extra points', 'up to 20 more', 'After your daily goal: +1 for every 2 more minutes (Reader), or +1 for every new book you read for 2 minutes (Researcher).'],
-  ['Streak', '+5', 'For every 3 reading days in a row. You may rest up to 2 days a week without losing it.'],
-  ['All-Rounder', '+5 a week', 'Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday).'],
-  ['Book Club', '+20 a session', 'Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0.'],
+  ['Reader', '100 points', 'Read one book for 15 minutes in a day, then answer the quick check.'],
+  ['Researcher', '100 points', 'Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then answer the quick check.'],
+  ['Extra points', 'up to 200 more', 'After your daily goal: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher).'],
+  ['Streak', '+50', 'For every 3 reading days in a row. You may rest up to 2 days a week without losing it.'],
+  ['All-Rounder', '+50 a week', 'Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday).'],
+  ['Book Club', '+200 a session', 'Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0.'],
 ];
 export default function HowPoints({ onClose }) {
   return (
@@ -20,7 +20,8 @@ export default function HowPoints({ onClose }) {
             <dt className="font-bold text-slate-100">{name}</dt><dd className="font-mono text-amber-400 font-semibold">{pts}</dd><dd className="text-slate-300">{text}</dd>
           </div>))}
       </dl>
-      <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 30 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
+      <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 300 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
+      <p className="text-xs text-slate-400">On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change.</p>
     </section>
   );
 }

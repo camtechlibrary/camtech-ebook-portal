@@ -20,22 +20,23 @@ const CH = {
   RESEARCH_MIN_BOOK_SEC: 2 * 60,     // Researcher: a book counts only after 2 active minutes (tab-hopping = 0)
   RESEARCH_BOOKS: 3,                 // Researcher: 3 or more different books...
   RESEARCH_TARGET_SEC: 12 * 60,      // ...totalling 12 active minutes (counting only qualifying books)
-  BASE_PTS: 10,                      // earned after the target + the quick Q&A check
-  STREAK_EVERY: 3, STREAK_BONUS: 5,  // +5 for every 3 valid days in a streak
+  BASE_PTS: 100,                     // earned after the target + the quick Q&A check
+  STREAK_EVERY: 3, STREAK_BONUS: 50, // +50 for every 3 valid days in a streak
   MAX_REST_PER_WEEK: 2, MAX_GAP_DAYS: 2,   // streak forgiveness: up to 2 rest days per week, never more than 2 days in a row
-  ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 5,   // 2 Reader days + 2 Researcher days in one week
+  ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 50,   // 2 Reader days + 2 Researcher days in one week
   LEVELS: [['Starter', 10], ['Regular', 30], ['Devoted', 60], ['Master', 100]],   // total valid reading days (Bronze to Platinum are the challenge awards for books)
   FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
-  BOOK_CLUB_PTS: 20,                 // points for attending one in-person Book Club session (added to Overall only)
+  BOOK_CLUB_PTS: 200,                // points for attending one in-person Book Club session (added to Overall only)
 };
 
+// On 30 December 2026 every number was made 10 times bigger, for old and new days, so nobody's rank changed (see readScore).
 // Extra points after the daily goal. Old days are counted again from their records, so every rule keeps its first day:
 // to change the numbers, ADD a line at the top with a new start date and leave the older lines as they are.
 // max = most extra points a day, pts = points per step, sec = Reader step (active seconds), books = Researcher step (more books, 2 active minutes each)
 const EXTRA = [
-  { from: '2026-12-28', max: 20, pts: 1, sec: 2 * 60, books: 1 },      // 30 points a day in total
-  { from: '', max: 10, pts: 2, sec: 10 * 60, books: 2 },               // 20 points a day in total
+  { from: '2026-12-28', max: 200, pts: 10, sec: 2 * 60, books: 1 },     // 300 points a day in total
+  { from: '', max: 100, pts: 20, sec: 10 * 60, books: 2 },             // 200 points a day in total
 ];
 const extraRule = (date) => EXTRA.find((r) => String(date || '') >= r.from);
 
@@ -221,11 +222,19 @@ function calcScore(user, progress) {
   }
   return s;
 }
+// Saved totals from before 30 December 2026 have the small numbers (no v): make them 10 times bigger when they are read.
+const SCORE_V = 2;
+function readScore(raw) {
+  const s = JSON.parse(raw);
+  if (s.v === SCORE_V) return s;
+  const big = (x) => (x ? { ...x, ...Object.fromEntries(['reader', 'researcher', 'allr', 'bookclub'].map((k) => [k, (x[k] || 0) * 10])) } : x);
+  return { ...s, v: SCORE_V, points: (s.points || 0) * 10, ...(s.ch ? { ch: { ...s.ch, all: big(s.ch.all), terms: Object.fromEntries(Object.entries(s.ch.terms || {}).map(([k, x]) => [k, big(x)])) } } : {}) };
+}
 async function refreshScore(user) {
   const [prog, daysRaw, terms, bcRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`)]);
   const base = calcScore(user, prog);
   const ch = buildCh(validDaysFrom(daysRaw), terms, bcDatesFrom(bcRaw));
-  base.ch = ch;
+  base.ch = ch; base.v = SCORE_V;
   base.points = overallOf(ch.all) + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
 }
@@ -241,7 +250,7 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
   const today = localDay();
   const rows = [];
   for (const r of Object.values(raw)) {
-    let rec; try { rec = JSON.parse(r); } catch { continue; }
+    let rec; try { rec = readScore(r); } catch { continue; }
     const ch = rec.ch; if (!ch) continue;
     if (group !== 'all' && (rec.type || 'student') !== group) continue;
     const s = scope === 'all' ? ch.all : termOf(ch, terms, scope);
@@ -737,7 +746,7 @@ export default async function handler(req, res) {
       user.mode = m; await redis('HSET', 'users', me, JSON.stringify(user));
       return res.json({ challenge: await fullChallenge(user), user: publicUser(user) });
     }
-    // The quick check that unlocks the 10 base points
+    // The quick check that unlocks the 100 base points
     if (action === 'challengeQa') {
       const today = localDay();
       const d = await getDay(me, today);
@@ -930,7 +939,7 @@ export default async function handler(req, res) {
       const id = String(body.id || ''), u = parseUsers(await hgetall('users')).find((x) => readerId(x.email) === id);
       if (!u || !canSee(u, me, admin)) return fail(404, 'This person does not show a profile.');
       const [photo, sc] = await Promise.all([u.photoV ? redis('HGET', 'photos', u.email) : '', redis('HGET', 'scores', u.email)]);
-      const rec = sc ? JSON.parse(sc) : {}, all = rec.ch?.all || {};
+      const rec = sc ? readScore(sc) : {}, all = rec.ch?.all || {};
       return res.json({ profile: { photo: photo || '', group: (userType(u) === 'staff' ? u.department : u.cohort) || '', bio: u.bio || '', points: rec.ch ? overallOf(all) : 0, days: all.days || 0, best: all.best || 0,
         level: levelOf(all.days || 0).name, allRounderWeeks: all.weeks || 0, bcSessions: all.bcSessions || 0, finished: rec.finished || 0 } });
     }
@@ -971,7 +980,7 @@ export default async function handler(req, res) {
       const came = {};                                   // coming to the Book Club counts as active too
       Object.values(clubs).forEach((x) => { try { const c = JSON.parse(x), t = Date.parse(c.date); c.attendees.forEach((e) => { came[e] = Math.max(came[e] || 0, t); }); } catch {} });
       const students = Object.values(users).map((u) => JSON.parse(u)).filter((u) => !isAdminEmail(u.email)).map((u) => {
-        const s = scores[u.email] ? JSON.parse(scores[u.email]) : { inProgress: 0, finished: 0, points: 0, seconds: 0 };
+        const s = scores[u.email] ? readScore(scores[u.email]) : { inProgress: 0, finished: 0, points: 0, seconds: 0 };
         return { name: u.name, email: u.email, type: userType(u), verified: !!u.verified, hasPhoto: !!u.photoV, cohort: u.cohort || '', department: u.department || '', major: u.major || '', interests: u.interests || [], registeredAt: u.registeredAt, lastLogin: u.lastLogin || '', lastActive: Math.max(Number(seen[u.email]) || 0, Date.parse(u.lastLogin) || 0, came[u.email] || 0), loginCount: u.loginCount || 0, inProgress: s.inProgress, finished: s.finished, points: s.points, seconds: s.seconds };
       });
       return res.json({ students, removed, logs: logs.map((l) => JSON.parse(l)), totalViews: Object.values(views).reduce((a, v) => a + Number(v), 0), adminCount: Object.keys(users).filter(isAdminEmail).length });
@@ -985,7 +994,7 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(await hgetall(`progress:${email}`))) progress[k] = JSON.parse(v);
       const su = JSON.parse(raw);
       const sc = await redis('HGET', 'scores', email); let chal = null;
-      try { const rec = sc ? JSON.parse(sc) : null; if (rec?.ch) chal = { days: rec.ch.all.days, readerDays: rec.ch.all.readerDays, researcherDays: rec.ch.all.researcherDays, reader: rec.ch.all.reader, researcher: rec.ch.all.researcher, allRounderWeeks: rec.ch.all.weeks, best: rec.ch.all.best, level: levelOf(rec.ch.all.days).name }; } catch {}
+      try { const rec = sc ? readScore(sc) : null; if (rec?.ch) chal = { days: rec.ch.all.days, readerDays: rec.ch.all.readerDays, researcherDays: rec.ch.all.researcherDays, reader: rec.ch.all.reader, researcher: rec.ch.all.researcher, allRounderWeeks: rec.ch.all.weeks, best: rec.ch.all.best, level: levelOf(rec.ch.all.days).name }; } catch {}
       const photo = su.photoV ? await redis('HGET', 'photos', email) : '';
       return res.json({ student: { ...publicUser(su), lastLogin: su.lastLogin || '', loginCount: su.loginCount || 0 }, photo: photo || '', progress, challenge: chal });
     }
@@ -1526,7 +1535,7 @@ export default async function handler(req, res) {
       const [scoresRaw, usersRaw, terms] = await Promise.all([hgetall('scores'), hgetall('users'), getTerms()]);
       const cohortOf = {}; Object.values(usersRaw).forEach((u) => { const x = JSON.parse(u); cohortOf[x.email] = x.cohort || ''; });
       const today = localDay(), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0, bookclub: 0, bcSessions: 0 };
-      const rows = Object.values(scoresRaw).map((x) => JSON.parse(x)).filter((x) => x.ch && (x.ch.all.days > 0 || x.ch.all.bcSessions > 0)).map((x) => ({
+      const rows = Object.values(scoresRaw).map((x) => readScore(x)).filter((x) => x.ch && (x.ch.all.days > 0 || x.ch.all.bcSessions > 0)).map((x) => ({
         name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '',
         all: x.ch.all, terms: terms.map((t) => termOf(x.ch, terms, t.id) || zero),
         level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds,

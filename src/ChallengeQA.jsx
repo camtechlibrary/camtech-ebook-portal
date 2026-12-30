@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, HelpCircle, Check, AlertCircle } from 'lucide-react';
 
 const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
-// The quick check that unlocks the 10 base points
+// The quick check that unlocks the 100 base points
 export default function ChallengeQA({ challenge: c, books, api, onClose, onDone }) {
   const opts = c.qaOptions?.length ? c.qaOptions : c.qaReady ? [c.qaReady] : [];
   const [track, setTrack] = useState(c.qaReady || opts[0] || 'reader');

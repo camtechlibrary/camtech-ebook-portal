@@ -8,6 +8,7 @@ import { RC, challengeOn, challengeDates, ChallengeLinks } from './ReadingChalle
 import { LevelBadge } from './ChallengePanel.jsx';
 
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
+const num = (n) => Number(n || 0).toLocaleString('en-US');      // 1,250
 // Where the Overall points come from: one column each
 const PARTS = [['Reader', (r) => r.reader || 0], ['Researcher', (r) => r.researcher || 0], ['Book Club', (r) => r.bookclub || 0], ['All-Rounder', (r) => (r.allRounderWeeks || 0) * 5]];
 const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
@@ -115,7 +116,8 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         <div>
           <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
           {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. {challengeDates()}</p>}
-          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 30 points a day, plus streak and All-Rounder bonuses.</p>
+          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 300 points a day, plus streak and All-Rounder bonuses.</p>
+          {today <= '2027-01-15' && <p className="text-amber-400 text-sm">On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change.</p>}
           {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -146,7 +148,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
           {me ? (<>
             <div><div className="text-xs text-slate-400">Your rank · {label}</div><div className="text-3xl font-extrabold text-amber-400 font-mono">#{me.rank}</div></div>
             <div className="flex gap-6 text-center font-mono flex-wrap">
-              <div><div className="text-xl font-bold text-slate-100">{me.points}</div><div className="text-[11px] text-slate-400">points</div></div>
+              <div><div className="text-xl font-bold text-slate-100">{num(me.points)}</div><div className="text-[11px] text-slate-400">points</div></div>
               <div><div className="text-xl font-bold text-slate-100">{me.days}</div><div className="text-[11px] text-slate-400">reading days</div></div>
               <div><div className="text-xl font-bold text-orange-400 flex items-center justify-center gap-1"><Flame className="w-4 h-4" />{me.streak}</div><div className="text-[11px] text-slate-400">streak</div></div>
             </div>
@@ -168,7 +170,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
             <div key={r.rank + r.name} className={`min-w-0 rounded-2xl border p-3 sm:p-5 text-center space-y-1 ${r.rank === 1 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800'}`}>
               <div className="relative w-fit mx-auto mb-2"><Avatar name={r.name} photo={photoOf(r)} size={phone ? 48 : 72} /><span className="absolute -bottom-1 -right-2 p-0.5 sm:p-1 rounded-full bg-slate-900 border border-slate-700"><Medal className={`w-5 h-5 ${medal[Math.min(r.rank, 3) - 1]}`} /></span></div>
               <div className="font-bold text-slate-100 text-xs sm:text-base truncate">{r.id ? <button onClick={() => setCard(r)} className="max-w-full truncate align-bottom hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
-              <div className="text-xl sm:text-2xl font-extrabold font-mono text-amber-400">{r.points}</div>
+              <div className="text-xl sm:text-2xl font-extrabold font-mono text-amber-400">{num(r.points)}</div>
               <div className="hidden sm:block text-[11px] text-slate-400">{r.days} reading days · 🔥 {r.streak}</div>
               <div className="hidden sm:flex justify-center gap-1.5 pt-1"><LevelBadge name={r.level} small />{r.allRounderWeeks > 0 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{r.allRounderWeeks}</span>}</div>
             </div>))}
@@ -186,8 +188,8 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
                 <tr key={i} className={r.isMe ? 'bg-amber-500/10' : 'hover:bg-slate-800/50'}>
                   <td className="p-3 font-mono font-bold text-slate-100">#{r.rank}</td>
                   <td className="p-3 font-bold text-slate-100 whitespace-nowrap"><Avatar name={r.name} photo={photoOf(r)} size={32} className="!inline-flex align-middle mr-3" />{r.id ? <button onClick={() => setCard(r)} title={`See the profile of ${r.name}`} className="hover:text-amber-400 hover:underline">{r.name}</button> : r.name}{r.isMe && <span className="text-amber-400 font-normal"> (you)</span>}{group === 'all' && <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase align-middle ${r.type === 'staff' ? 'bg-purple-600/20 text-purple-300' : 'bg-blue-600/20 text-blue-300'}`}>{r.type === 'staff' ? 'Staff' : 'Student'}</span>}</td>
-                  <td className="p-3 font-mono font-bold text-amber-400 text-sm">{r.points}</td>
-                  {board === 'overall' && PARTS.map(([t, get]) => { const v = get(r); return <td key={t} className={`p-3 text-center font-mono ${v ? 'text-slate-100' : 'text-slate-500'}`}>{v}</td>; })}
+                  <td className="p-3 font-mono font-bold text-amber-400 text-sm">{num(r.points)}</td>
+                  {board === 'overall' && PARTS.map(([t, get]) => { const v = get(r); return <td key={t} className={`p-3 text-center font-mono ${v ? 'text-slate-100' : 'text-slate-500'}`}>{num(v)}</td>; })}
                   <td className="p-3 font-mono">{r.days}</td>
                   <td className="p-3 font-mono text-orange-400">{r.streak ? `🔥 ${r.streak}` : '—'}</td>
                   <td className="p-3"><LevelBadge name={r.level} small />{!r.level && <span className="text-slate-500">—</span>}</td>

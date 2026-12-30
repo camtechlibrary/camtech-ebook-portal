@@ -65,14 +65,15 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 
 ## Reading Challenge, terms and leaderboards
 - **The Leaderboard page is the CamTech Reading Challenge ranking.** Name, dates and form links: `src/ReadingChallenge.jsx`. For a board with only the challenge days, add a term with those dates (Edit terms).
-- **Reader track:** 15 active minutes on 1 book -> quick check ("one key idea") -> +10.
-- **Researcher track:** 3+ different books, 2+ active minutes each, 12+ active minutes in total -> quick check (pick 2 sources + what you found) -> +10.
-- **Overtime (after the base):** Reader +1 per 2 more active minutes; Researcher +1 per new book (2 active minutes). Max +20, so **30 points per day**. This rule counts from 28 December 2026; earlier days keep the old rule (+2 per 10 minutes or 2 books, max +10). Rules and their first days: `EXTRA` in `api/portal.mjs`.
-- **Streak:** +5 for every 3 valid days (up to 2 rest days per week, never more than 2 days in a row). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +5 and a badge. **Levels:** Starter 10, Regular 30, Devoted 60, Master 100 valid days.
+- **Reader track:** 15 active minutes on 1 book -> quick check ("one key idea") -> +100.
+- **Researcher track:** 3+ different books, 2+ active minutes each, 12+ active minutes in total -> quick check (pick 2 sources + what you found) -> +100.
+- **Overtime (after the base):** Reader +10 per 2 more active minutes; Researcher +10 per new book (2 active minutes). Max +200, so **300 points per day**. This rule counts from 28 December 2026; earlier days keep the old rule (+20 per 10 minutes or 2 books, max +100). Rules and their first days: `EXTRA` in `api/portal.mjs`.
+- **Streak:** +50 for every 3 valid days (up to 2 rest days per week, never more than 2 days in a row). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +50 and a badge. **Levels:** Starter 10, Regular 30, Devoted 60, Master 100 valid days.
 - **Boards:** Overall, Top Readers, Top Researchers; for All / Students / Staff.
 - **All time:** every point since the challenge started. It never resets (not at the end of a term or year).
 - **Terms (admin):** Leaderboard -> "Edit terms": add each term's name, first day and last day. Each term gets its own board with only the points earned inside it. Saving recalculates everyone's term points (a progress bar shows it). Students and staff see their all-time points and every term's points on their Profile.
-- **Book Club (in person):** Admin -> **Book Club**: pick the date, enter the book or topic, tick who came (or paste emails from a sign-in sheet) and save. Each attendee gets **+20 points** (`CH.BOOK_CLUB_PTS`) on the **Overall** board, for All time and for the term the session falls in; Top Readers / Top Researchers are not changed. Sessions can be edited or deleted later (points follow). Emails with no portal account are listed and get nothing until the person registers. Data in Redis: `bookclub` (sessions) and `bc:<email>`.
+- **Book Club (in person):** Admin -> **Book Club**: pick the date, enter the book or topic, tick who came (or paste emails from a sign-in sheet) and save. Each attendee gets **+200 points** (`CH.BOOK_CLUB_PTS`) on the **Overall** board, for All time and for the term the session falls in; Top Readers / Top Researchers are not changed. Sessions can be edited or deleted later (points follow). Emails with no portal account are listed and get nothing until the person registers. Data in Redis: `bookclub` (sessions) and `bc:<email>`.
+- On 30 December 2026 all points became 10 times bigger. Old days are counted again from their records; saved totals without `v` are converted by `readScore`.
 - All numbers live in `CH` at the top of `api/portal.mjs`. Finishing a book + 10 answers records completion for the bookshelf and analytics but gives no points (`CH.FINISH_BONUS = 0`).
 - Data in Redis: `day:<email>` (one record per day), `scores` (totals per person), `settings.terms`.
 

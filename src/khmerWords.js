@@ -470,7 +470,7 @@ Next ⇒ បន្ទាប់
 Downloading book… {*} ⇒ កំពុងទាញយកសៀវភៅ… {1}
 Reading and points ⇒ ការអាន និងពិន្ទុ
 How do I get points? ⇒ តើខ្ញុំទទួលពិន្ទុដោយរបៀបណា?
-Read one book for 15 minutes in a day, then answer the quick check. That gives 10 points. After that, every 2 more minutes gives 1 extra point. You can get up to 30 points a day from reading. Coming to a Book Club session gives 20 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 10 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 1 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 30 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 20 ពិន្ទុ។
+Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 200 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 200 ពិន្ទុ។
 Why did the reading timer stop? ⇒ ហេតុអ្វីបានជានាឡិការាប់ពេលអានឈប់?
 It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again. ⇒ វាផ្អាកពេលអ្នកមិនធ្វើអ្វីរយៈពេល 90 វិនាទី ឬពេលអ្នកទៅផ្ទាំង ឬកម្មវិធីផ្សេង។ រំកិល ចុច ឬបើកទំព័រ នោះវានឹងចាប់ផ្តើមវិញ។
 I read a book but got no points. Why? ⇒ ខ្ញុំបានអានសៀវភៅ ប៉ុន្តែមិនបានពិន្ទុ។ ហេតុអ្វី?
@@ -585,17 +585,18 @@ Admin list: ADMIN_EMAILS in Vercel for the portal, ADMIN_EMAILS_DEFAULT in the A
 Read one book for 15 minutes in a day, then answer the quick check. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។
 Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then answer the quick check. ⇒ អានសៀវភៅ 3 ក្បាលផ្សេងគ្នាក្នុងមួយថ្ងៃ យ៉ាងតិច 2 នាទីក្នុងមួយក្បាល និងសរុប 12 នាទី រួចឆ្លើយសំណួររហ័ស។
 Extra points ⇒ ពិន្ទុបន្ថែម
-up to 20 more ⇒ រហូតដល់ 20 ទៀត
-After your daily goal: +1 for every 2 more minutes (Reader), or +1 for every new book you read for 2 minutes (Researcher). ⇒ ក្រោយសម្រេចគោលដៅប្រចាំថ្ងៃ៖ +1 រាល់ 2 នាទីទៀត (អ្នកអាន) ឬ +1 រាល់សៀវភៅថ្មីមួយក្បាលដែលអ្នកអានបាន 2 នាទី (អ្នកស្រាវជ្រាវ)។
+up to 200 more ⇒ រហូតដល់ 200 ទៀត
+After your daily goal: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher). ⇒ ក្រោយសម្រេចគោលដៅប្រចាំថ្ងៃ៖ +10 រាល់ 2 នាទីទៀត (អ្នកអាន) ឬ +10 រាល់សៀវភៅថ្មីមួយក្បាលដែលអ្នកអានបាន 2 នាទី (អ្នកស្រាវជ្រាវ)។
 For every 3 reading days in a row. You may rest up to 2 days a week without losing it. ⇒ សម្រាប់ការអាន 3 ថ្ងៃជាប់គ្នា។ អ្នកអាចសម្រាកបាន 2 ថ្ងៃក្នុងមួយសប្តាហ៍ដោយមិនបាត់បង់វា។
 All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោយ
-+5 a week ⇒ +5 ក្នុងមួយសប្តាហ៍
++50 a week ⇒ +50 ក្នុងមួយសប្តាហ៍
+On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change. ⇒ នៅថ្ងៃទី 30 ខែធ្នូ ឆ្នាំ 2026 ពិន្ទុទាំងអស់ត្រូវបានគុណនឹង 10 សម្រាប់អ្នកទាំងអស់គ្នា។ ចំណាត់ថ្នាក់មិនបានផ្លាស់ប្តូរទេ។
 Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ ធ្វើជាអ្នកអាន 2 ថ្ងៃ និងអ្នកស្រាវជ្រាវ 2 ថ្ងៃក្នុងសប្តាហ៍តែមួយ (ចន្ទ ដល់ អាទិត្យ)។
-+20 a session ⇒ +20 ក្នុងមួយលើក
++200 a session ⇒ +200 ក្នុងមួយលើក
 Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0. ⇒ មកចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់។ អ្នករៀបចំបញ្ជាក់វត្តមានរបស់អ្នក។ អវត្តមានបាន 0។
 How points work ⇒ របៀបគិតពិន្ទុ
 Close ⇒ បិទ
-Each day counts as Reader or Researcher, not both, with at most 30 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset. ⇒ មួយថ្ងៃរាប់ជាអ្នកអាន ឬអ្នកស្រាវជ្រាវ មិនមែនទាំងពីរទេ ហើយបានច្រើនបំផុត 30 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ពេលវេលារាប់តែពេលសៀវភៅបើក ហើយអ្នកកំពុងអាន។ ពិន្ទុមិនត្រឡប់ទៅសូន្យទេ។
+Each day counts as Reader or Researcher, not both, with at most 300 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset. ⇒ មួយថ្ងៃរាប់ជាអ្នកអាន ឬអ្នកស្រាវជ្រាវ មិនមែនទាំងពីរទេ ហើយបានច្រើនបំផុត 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ពេលវេលារាប់តែពេលសៀវភៅបើក ហើយអ្នកកំពុងអាន។ ពិន្ទុមិនត្រឡប់ទៅសូន្យទេ។
 Saved. Your books now come first. ⇒ បានរក្សាទុក។ សៀវភៅរបស់អ្នកនឹងបង្ហាញមុនគេ។
 All set. Happy reading! ⇒ រួចរាល់ហើយ។ សូមរីករាយក្នុងការអាន!
 Question 1 of 2 ⇒ សំណួរ 1 ក្នុង 2
@@ -633,7 +634,7 @@ Your profile is now shown on the leaderboard. ⇒ ប្រវត្តិរូ
 Your profile is hidden again. ⇒ ប្រវត្តិរូបរបស់អ្នកត្រូវបានលាក់វិញហើយ។
 CamTech Reading Challenge 2027: Leaderboard ⇒ ការប្រកួតអាន CamTech 2027៖ តារាងពិន្ទុ
 This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. ⇒ តារាងនេះជាចំណាត់ថ្នាក់នៃការប្រកួតអាន។ អាននៅទីនេះរាល់ថ្ងៃ ហើយចូលរួមក្លឹបសៀវភៅ ដើម្បីឡើងចំណាត់ថ្នាក់។
-Reading gives up to 30 points a day, plus streak and All-Rounder bonuses. ⇒ ការអានទទួលបានរហូតដល់ 30 ពិន្ទុក្នុងមួយថ្ងៃ បូកពិន្ទុបន្ថែមសម្រាប់ការអានជាប់គ្នា និងអ្នកអានគ្រប់ជ្រុងជ្រោយ។
+Reading gives up to 300 points a day, plus streak and All-Rounder bonuses. ⇒ ការអានទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃ បូកពិន្ទុបន្ថែមសម្រាប់ការអានជាប់គ្នា និងអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 All time ⇒ គ្រប់ពេល
 Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
@@ -657,7 +658,7 @@ Badges ⇒ ស្លាក
 See the profile of {*} ⇒ មើលប្រវត្តិរូបរបស់ {1}
 No one on this board yet. Finish a daily goal to get on it. ⇒ មិនទាន់មានអ្នកណានៅលើតារាងនេះទេ។ សម្រេចគោលដៅប្រចាំថ្ងៃដើម្បីមាននៅលើវា។
 Next Book Club · ⇒ ក្លឹបសៀវភៅបន្ទាប់ ·
-+20 points ⇒ +20 ពិន្ទុ
++200 points ⇒ +200 ពិន្ទុ
 by ⇒ ដោយ
 · Read: {*} ⇒ · អាន៖ {1}
 Please choose a picture file (JPG or PNG). ⇒ សូមជ្រើសរើសឯកសាររូបភាព (JPG ឬ PNG)។

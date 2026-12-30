@@ -27,7 +27,7 @@ export default function ReaderCard({ api, row, photo, onClose }) {
         {!p && !err && <p className="mt-5 text-sm text-slate-400 flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 animate-spin" /> Loading…</p>}
         {p && (<>
           {p.bio && <p className="mt-3 text-sm text-slate-300 whitespace-pre-line break-words">{p.bio}</p>}
-          <p className="mt-4 text-3xl font-extrabold font-mono text-amber-400">{p.points}<span className="ml-1.5 text-xs font-sans font-normal text-slate-400">points, all time</span></p>
+          <p className="mt-4 text-3xl font-extrabold font-mono text-amber-400">{Number(p.points || 0).toLocaleString('en-US')}<span className="ml-1.5 text-xs font-sans font-normal text-slate-400">points, all time</span></p>
           <ul className="mt-3 text-sm text-slate-300 space-y-1">
             <li>{n(p.days, 'reading day')}, best streak {p.best}</li>
             <li>{n(p.finished, 'book')} finished</li>
