@@ -3,7 +3,7 @@
 // Env vars: AUTH_SECRET, optional BOOKCLUB_URL + BOOKCLUB_KEY (Book Club import) and CRON_SECRET (daily import) (+ Redis vars added automatically by Vercel)
 import crypto from 'node:crypto';
 import { siteOnly, FILE_DAYS } from '../src/fileRules.js';
-import { LIB, libPoints } from '../src/libraryRules.js';
+import { EARLY, LIB, libPoints } from '../src/libraryRules.js';
 
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
@@ -205,7 +205,7 @@ const validDaysFrom = (daysRaw) => Object.values(daysRaw)
 // bcDates: dates of the Book Club sessions the person attended (recorded by an admin)
 // lib: library books with a checked answer sheet [{ d: day, p: points }]
 function buildCh(valid, terms, bcDates = [], lib = []) {
-  const withBc = (sum, dates, books) => ({ ...sum, bcSessions: dates.length, bookclub: dates.length * CH.BOOK_CLUB_PTS, libBooks: books.length, library: books.reduce((a, x) => a + x.p, 0) });
+  const withBc = (sum, dates, books) => ({ ...sum, bcSessions: dates.length, bookclub: dates.length * CH.BOOK_CLUB_PTS, libBooks: books.filter((x) => x.t !== EARLY.TITLE).length, library: books.reduce((a, x) => a + x.p, 0) });
   const ch = { termsKey: termsKey(terms), terms: {}, all: withBc(summarize(valid), bcDates, lib) };
   for (const t of terms) ch.terms[t.id] = withBc(summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end)), bcDates.filter((d) => d >= t.start && d <= t.end), lib.filter((x) => x.d >= t.start && x.d <= t.end));
   return ch;
@@ -394,7 +394,7 @@ async function eraseUser(email) {
   const parse = (x) => { try { return JSON.parse(x); } catch { return null; } };
   const [reqs, clubs, logs] = await Promise.all([hgetall('requests'), hgetall('bookclub'), redis('LRANGE', 'logs', 0, 199)]);
   const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
-  ['photos', 'scores', 'seen', 'library'].forEach((k) => cmds.push(['HDEL', k, email]));
+  ['photos', 'scores', 'seen', 'library', 'kohaold'].forEach((k) => cmds.push(['HDEL', k, email]));
   for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
   for (const x of readLoans(await hgetall('koha'))) if (x.e === email) cmds.push(['HDEL', 'koha', x.id]);
   for (const id of (await redis('HKEYS', 'files')) || []) if (id.startsWith(`${email}|`)) cmds.push(['HDEL', 'files', id]);
@@ -535,7 +535,7 @@ async function importBookClub(by) {
 }
 
 // ---------- Backup: everything except passwords, photos, covers and people's private notes ----------
-const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'library', 'koha', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
+const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'library', 'koha', 'kohaold', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
 const BACKUP_PERSON = ['progress', 'day', 'bc', 'saved'];
 async function backupPart(offset) {
   const STEP = 25, emails = ((await redis('HKEYS', 'users')) || []).sort();
@@ -574,18 +574,26 @@ const titleKey = (t) => String(t || '').toLowerCase().normalize('NFKC').replace(
 const readLoans = (raw) => Object.entries(raw).map(([id, x]) => { try { return { id, ...JSON.parse(x) }; } catch { return null; } }).filter(Boolean);
 async function saveLoans(rows) {
   const have = new Map(readLoans(await hgetall('koha')).map((x) => [x.id, x])), cmds = [], old = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  // Returns from EARLY.FROM to EARLY.TO have no answer sheet: only the person and the last day are kept (hash "kohaold"), until an admin gives the points
+  const [lib, before] = await Promise.all([hgetall('library'), hgetall('kohaold')]), early = new Map(Object.entries(before));
   let added = 0;
   for (const row of rows) {
     const [id, mail, title, due, day] = (Array.isArray(row) ? row : []).map((v) => String(v ?? '').trim()), email = String(mail || '').toLowerCase(), was = have.get(id);
-    if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || day < old || was?.x) continue;
+    if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || day < old || (was?.x && !(day >= EARLY.FROM && day <= EARLY.TO))) continue;
     const x = { e: /^[^\s@|]{1,64}@[^\s@|]+$/.test(email) && email.endsWith(`@${DOMAIN}`) ? email : '', t: str(title, 200), due: DATE_RE.test(due || '') ? due : '', d: day };
+    if (day >= EARLY.FROM && day <= EARLY.TO) {
+      if (was) cmds.push(['HDEL', 'koha', id]);
+      if (x.e && !parseLib(lib[x.e])[EARLY.ID] && !(early.get(x.e) >= day)) { early.set(x.e, day); cmds.push(['HSET', 'kohaold', x.e, day]); }
+      continue;
+    }
     if (!was) added++; else if (was.e === x.e && was.t === x.t && was.due === x.due && was.d === x.d) continue;
     cmds.push(['HSET', 'koha', id, JSON.stringify(x)]);
   }
+  for (const [e, d] of early) if (d < old) { early.delete(e); cmds.push(['HDEL', 'kohaold', e]); }
   for (const x of have.values()) if (x.d < old) cmds.push(['HDEL', 'koha', x.id]);
   for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
   await redis('SET', 'koha:last', String(Date.now()));
-  return { added };
+  return { added, early: early.size };
 }
 
 // ---------- Handler ----------
@@ -833,7 +841,7 @@ export default async function handler(req, res) {
     }
     // ----- Library books: the score of a paper answer sheet. Redis hash "library": email -> books. People without an account are kept too,
     // so their points are ready when they register (refreshScore reads this hash). -----
-    if (['libList', 'libSave', 'libDelete', 'libHide'].includes(action)) {
+    if (['libList', 'libSave', 'libDelete', 'libHide', 'libEarly'].includes(action)) {
       if (!admin) return fail(403, 'Admins only.');
       const hideLoans = async (ids) => {            // checked, or no answer sheet: the book leaves the list and stays away
         const list = ids.map(String).filter((x) => /^\d{1,12}$/.test(x)).slice(0, 1000), raws = list.length ? await redis('HMGET', 'koha', ...list) : [];
@@ -841,6 +849,19 @@ export default async function handler(req, res) {
         for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
       };
       if (action === 'libHide') await hideLoans(Array.isArray(body.ids) ? body.ids : []);
+      if (action === 'libEarly') {                 // the thank-you for returns before the answer sheets, once for each person
+        const [old, lib, users] = await Promise.all([hgetall('kohaold'), hgetall('library'), hgetall('users')]);
+        for (const [email, d] of Object.entries(old)) {
+          const books = parseLib(lib[email]);
+          if (!books[EARLY.ID] && DATE_RE.test(d)) {
+            books[EARLY.ID] = { t: EARLY.TITLE, s: EARLY.PTS, late: false, p: EARLY.PTS, d, by: me };
+            await redis('HSET', 'library', email, JSON.stringify(books));
+            if (users[email]) await refreshScore(JSON.parse(users[email]));
+            await log(email, `Thank-you points for earlier library books from ${me}: +${EARLY.PTS}`, '');
+          }
+          await redis('HDEL', 'kohaold', email);
+        }
+      }
       if (['libSave', 'libDelete'].includes(action)) {
         const email = str(body.email, 120).toLowerCase(), books = parseLib(await redis('HGET', 'library', email));
         let what = '';
@@ -852,7 +873,7 @@ export default async function handler(req, res) {
           if (!Number.isInteger(score) || score < LIB.STEP || score > LIB.MAX || score % LIB.STEP) return fail(400, `The score must be from ${LIB.STEP} to ${LIB.MAX}.`);
           const all = Object.values(books);
           if (all.some((x) => titleKey(x.t) === titleKey(title))) return fail(409, 'This person already has points for this book.');
-          if (all.filter((x) => x.d.slice(0, 7) === date.slice(0, 7)).length >= LIB.MAX_MONTH) return fail(409, `This person already has points for ${LIB.MAX_MONTH} books in this month.`);
+          if (all.filter((x) => x.t !== EARLY.TITLE && x.d.slice(0, 7) === date.slice(0, 7)).length >= LIB.MAX_MONTH) return fail(409, `This person already has points for ${LIB.MAX_MONTH} books in this month.`);
           const p = libPoints(score, late);
           books[crypto.randomBytes(5).toString('hex')] = { t: title, s: score, late, p, d: date, by: me };
           what = `Library book checked by ${me}: +${p}`;
@@ -867,11 +888,12 @@ export default async function handler(req, res) {
         if (action === 'libSave' && body.loan) await hideLoans([body.loan]);
         await log(email, what, str(body.title, 200));
       }
-      const [all, users, koha, last] = await Promise.all([hgetall('library'), hgetall('users'), hgetall('koha'), redis('GET', 'koha:last')]);
+      const [all, users, koha, last, old] = await Promise.all([hgetall('library'), hgetall('users'), hgetall('koha'), redis('GET', 'koha:last'), hgetall('kohaold')]);
       const people = parseUsers(users).map((u) => ({ email: u.email, name: u.name, type: userType(u) })), names = new Map(people.map((p) => [p.email, p.name]));
       const books = Object.entries(all).flatMap(([email, raw]) => Object.entries(parseLib(raw)).map(([id, x]) => ({ id, email, name: names.get(email) || '', title: x.t, score: x.s, late: !!x.late, points: x.p, date: x.d }))).sort((a, b) => b.date.localeCompare(a.date) || a.email.localeCompare(b.email));
       const loans = readLoans(koha).filter((x) => !x.x).map((x) => ({ id: x.id, email: x.e, name: names.get(x.e) || '', title: x.t, due: x.due, date: x.d, late: !!x.due && x.d > x.due })).sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
-      return res.json({ books, people, loans, kohaLast: Number(last) || 0 });
+      const early = Object.entries(old).map(([email, date]) => ({ email, name: names.get(email) || '', date })).sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+      return res.json({ books, people, loans, early, kohaLast: Number(last) || 0 });
     }
     // ----- Book Club (in-person sessions): an admin records who attended; each session = CH.BOOK_CLUB_PTS on Overall -----
     if (action === 'bcSessions') {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookDown, Library, Printer, Save, Trash2, X } from 'lucide-react';
-import { LIB, libPoints } from './libraryRules.js';
+import { BookDown, Gift, Library, Printer, Save, Trash2, X } from 'lucide-react';
+import { EARLY, LIB, libPoints } from './libraryRules.js';
 
 // Admin -> Library Books: when a paper book comes back with its answer sheet, type the score here. The points are added at once.
 const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);      // Cambodia time
@@ -44,12 +44,22 @@ export default function LibraryAdmin({ api, flash, questions }) {
     form.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const hide = async (ids) => { if (ids.length > 1 && !window.confirm(`Remove all ${ids.length} books from this list? Nobody loses points.`)) return; if (await send('libHide', { ids })) flash?.('Removed from the list.'); };
+  const early = data?.early || [];
+  const giveEarly = async () => { if (window.confirm(`Give ${EARLY.PTS} points to ${early.length} people? Each person gets them once.`) && await send('libEarly', {})) flash?.('The points are added.'); };
   const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-6">
       <div><h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Library className="w-6 h-6 text-amber-400" /> Library Books</h2>
         <p className="text-slate-400 text-sm">Give the answer sheet with the book. When both come back, check the answers and type the score here. A book gives up to {LIB.MAX} points, a late book half. At most {LIB.MAX_MONTH} books a month for one person.</p>
         <div className="flex flex-wrap gap-2 mt-3">{[['english', 'Print the sheet (English)'], ['khmer', 'Print the sheet (Khmer)']].map(([k, t]) => <a key={k} href={`/answer-sheet-a5-${k}.pdf`} target="_blank" rel="noreferrer" className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Printer className="w-4 h-4" /> {t}</a>)}</div></div>
+      {early.length > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex-1 basis-72"><h3 className="font-bold text-slate-100 flex items-center gap-2"><Gift className="w-5 h-5 text-amber-400" /> Returned before the answer sheets ({early.length} people)</h3>
+            <p className="text-xs text-slate-400">These people returned library books from 20 October to 31 December 2026. Each person gets {EARLY.PTS} points once, for one book or many.</p></div>
+          <button type="button" onClick={giveEarly} disabled={busy} className={`${btn} bg-emerald-600 hover:bg-emerald-500 text-white`}>{busy ? 'Please wait...' : `Give ${EARLY.PTS} points to each`}</button>
+        </div>
+        <details><summary className="text-xs font-semibold text-slate-300 cursor-pointer">Show the people</summary><div className="mt-2 max-h-60 overflow-y-auto divide-y divide-slate-800">{early.map((p) => <div key={p.email} className="py-1.5 flex flex-wrap justify-between gap-2 text-xs"><span translate="no" className="text-slate-300">{p.name ? `${p.name}, ` : ''}{p.email}{!p.name && ' (no account yet)'}</span><span className="font-mono text-slate-400">{p.date}</span></div>)}</div></details>
+      </section>}
       {data?.kohaLast > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><h3 className="font-bold text-slate-100 flex items-center gap-2"><BookDown className="w-5 h-5 text-amber-400" /> Came back, from Koha ({loans.length})</h3>

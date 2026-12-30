@@ -593,6 +593,7 @@ Library Books ⇒ សៀវភៅបណ្ណាល័យ
 up to 1000 a book ⇒ រហូតដល់ 1000 ក្នុងមួយក្បាល
 Borrow a paper book from the library and answer the 10 questions on the answer sheet. The library checks it when you return the book. A late book gives half. Up to 4 books a month. ⇒ ខ្ចីសៀវភៅក្រដាសពីបណ្ណាល័យ ហើយឆ្លើយសំណួរ 10 លើសន្លឹកចម្លើយ។ បណ្ណាល័យពិនិត្យវា ពេលអ្នកសងសៀវភៅ។ សងយឺតបានពាក់កណ្តាលពិន្ទុ។ រហូតដល់ 4 ក្បាលក្នុងមួយខែ។
 {n} checked: +{n} points ⇒ បានពិនិត្យ {1} ក្បាល៖ +{2} ពិន្ទុ
++{n} points ⇒ +{1} ពិន្ទុ
 Do I get points for library books? ⇒ តើខ្ញុំបានពិន្ទុសម្រាប់សៀវភៅបណ្ណាល័យដែរឬទេ?
 Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a paper book. Read the book, answer the 10 questions in your own words, and bring back the book and the sheet together. The library checks your answers and adds the points. ⇒ បាន រហូតដល់ 1000 ពិន្ទុក្នុងមួយក្បាល។ សុំសន្លឹកចម្លើយ ពេលអ្នកខ្ចីសៀវភៅក្រដាស។ អានសៀវភៅ ឆ្លើយសំណួរទាំង 10 ដោយប្រើពាក្យផ្ទាល់ខ្លួន ហើយសងសៀវភៅ និងសន្លឹកចម្លើយជាមួយគ្នា។ បណ្ណាល័យពិនិត្យចម្លើយរបស់អ្នក ហើយបន្ថែមពិន្ទុ។
 Admin → Library Books: when a book comes back with its answer sheet, give the score. ⇒ អ្នកគ្រប់គ្រង → សៀវភៅបណ្ណាល័យ៖ ពេលសៀវភៅត្រឡប់មកវិញជាមួយសន្លឹកចម្លើយ សូមដាក់ពិន្ទុ។
