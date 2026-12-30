@@ -5,9 +5,9 @@ export const LIB = {
   STEP: 50,                                // an answer gets 0, 50 or 100
   MAX_MONTH: 4,                            // at most this many books a month for one person
 };
-// Books that came back before the answer sheets existed: one thank-you of PTS for each person (not for each book), given once by an admin.
-// It is dated on the day of the last return, so it counts in that term and in All time, not in the challenge that starts on 1 January 2027.
-export const EARLY = { FROM: '2026-10-20', TO: '2026-12-31', PTS: 300, ID: 'early', TITLE: 'Books returned before the answer sheets' };
+// Books that came back before the answer sheets: PTS for each book, added by itself when the list comes from Koha (api/portal.mjs, giftBooks).
+// Dated on the day of the return, so they count in that term and in All time, not in the challenge that starts on 1 January 2027.
+export const EARLY = { FROM: '2026-10-20', TO: '2026-12-31', PTS: 300 };
 export const libPoints = (score, late) => (late ? Math.round(score / 2) : score);      // a late book gives half
 
 // Who is this Koha reader on the site? First the school email, then the name: same words in any order ("Pich Soksovann" = "SOKSOVANN Pich").

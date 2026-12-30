@@ -81,17 +81,17 @@ def read_koha(c):
 
 
 def send(c, rows):
-    added = early = 0
+    added = given = waiting = 0
     for i in range(0, max(len(rows), 1), 500):
         body = json.dumps({'action': 'kohaPush', 'key': c['key'], 'rows': rows[i:i + 500]}).encode()
         try:
             with urllib.request.urlopen(urllib.request.Request(c['portal'] + '/api/portal', body, {'Content-Type': 'application/json'}), timeout=60) as r:
-                d = json.load(r); added += d['added']; early = d.get('early', 0)
+                d = json.load(r); added += d['added']; given += d.get('given', 0); waiting = d.get('waiting', 0)
         except urllib.error.HTTPError as e:
             try: msg = json.load(e)['error']
             except Exception: msg = f'error {e.code}'
             raise Problem(f'The library website said: {msg}')
-    return added, early
+    return added, given, waiting
 
 
 def week():
@@ -120,10 +120,10 @@ def run():
     bad = sum(not r[4] for r in rows)
     print(f'{len(rows)} returned books in Koha: {sum(bool(r[1]) for r in rows)} with a school email, {sum(bool(r[3]) and r[4] > r[3] for r in rows)} late.' + (f' {bad} have a date I cannot read.' if bad else ''))
     if rows and not any(r[6] for r in rows): print('The report has no names yet, so people are found by email only.')
-    try: added, early = send(c, rows)
+    try: added, given, waiting = send(c, rows)
     except OSError as e: raise Problem(f'The library website does not answer ({e}).')
     with open(CONF, 'w') as f: json.dump({**c, 'sent': week()}, f)
-    print(f'{time.strftime("%Y-%m-%d %H:%M")} Sent. {added} new books to check.' + (f' {early} people wait for the thank-you points.' if early else '') + ' See Admin -> Library Books.')
+    print(f'{time.strftime("%Y-%m-%d %H:%M")} Sent. {added} new books to check.' + (f' {given} books got 300 points.' if given else '') + (f' {waiting} books wait for an account or a check.' if waiting else '') + ' See Admin -> Library Books.')
 
 
 def ctl(*a):
