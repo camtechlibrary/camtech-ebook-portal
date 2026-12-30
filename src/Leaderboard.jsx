@@ -37,7 +37,7 @@ function TermEditor({ api, terms, onClose, onSaved, flash }) {
         <h3 className="font-bold text-slate-100 flex items-center gap-2"><CalendarDays className="w-4 h-4 text-amber-400" /> Terms</h3>
         <button onClick={onClose} className="text-slate-400 hover:text-slate-100" aria-label="Close"><X className="w-4 h-4" /></button>
       </div>
-      <p className="text-[11px] text-slate-400">Each term gets its own board with only the points earned between its first and last day. All-time points are never reset.</p>
+      <p className="text-[11px] text-slate-400">Each term gets its own board (you can also add a year, e.g. 2027) with only the points earned between its first and last day. All-time points are never reset.</p>
       <div className="space-y-2">
         {list.map((t, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2">
@@ -61,7 +61,9 @@ function TermEditor({ api, terms, onClose, onSaved, flash }) {
 export default function Leaderboard({ api, isAdmin, myType = 'student', flash, user, setUser }) {
   const [board, setBoard] = useState('overall');   // opens on Overall
   const [group, setGroup] = useState('all');   // opens on All (students and staff together)
-  const [scope, setScope] = useState('all');   // 'all' = all time, or a term id
+  const [pick, setScope] = useState('');       // '' = let the server choose (this year's board, or All time), 'all' = all time, or a term id
+  const [auto, setAuto] = useState('all');
+  const scope = pick || auto;
   const [terms, setTerms] = useState([]);
   const [editing, setEditing] = useState(false);
   const [showHow, setShowHow] = useState(false);
@@ -75,11 +77,11 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
 
   const load = useCallback(async () => {
     try {
-      const d = await api('leaderboard', { board, scope, group });
+      const d = await api('leaderboard', { board, scope: pick || 'auto', group });
       setRows(d.leaderboard); setTerms(d.terms || []); setErr('');
-      if (d.scope !== scope) setScope(d.scope);                        // a term that was removed falls back to All time
+      if (!pick) setAuto(d.scope); else if (d.scope !== pick) setScope(d.scope);                        // a term that was removed falls back to All time
     } catch (e) { setErr(e.message); }
-  }, [api, board, scope, group]);
+  }, [api, board, pick, group]);
   useEffect(() => { setRows(null); load(); }, [load]);
   const phone = typeof window !== 'undefined' && window.innerWidth < 640;
   const picKey = (r) => `${r.id}:${r.photoV}`;
@@ -137,7 +139,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       {winners && isAdmin && <Winners api={api} flash={flash} onClose={() => setWinners(false)} />}
       {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started, and all library books returned before 2027. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}

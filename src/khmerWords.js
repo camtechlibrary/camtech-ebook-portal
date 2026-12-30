@@ -648,7 +648,7 @@ All time ⇒ គ្រប់ពេល
 Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
 {*}: points earned from {*} to {*}. ⇒ {1}៖ ពិន្ទុដែលទទួលបានពី {2} ដល់ {3}។
-All time: every point since the portal started. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម។ វាមិនត្រឡប់ទៅសូន្យទេ។
+All time: every point since the portal started, and all library books returned before 2027. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម និងសៀវភៅបណ្ណាល័យទាំងអស់ដែលបានសងមុនឆ្នាំ 2027។ វាមិនត្រឡប់ទៅសូន្យទេ។
 Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + សៀវភៅបណ្ណាល័យ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 {*} counts only {*}-day points (streak bonuses go to the track of the 3rd day). ⇒ {1} រាប់តែពិន្ទុនៅថ្ងៃ{2} (ពិន្ទុអានជាប់គ្នាចូលទៅប្រភេទនៃថ្ងៃទី 3)។
 Your rank · ⇒ ចំណាត់ថ្នាក់របស់អ្នក ·

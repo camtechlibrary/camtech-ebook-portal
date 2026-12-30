@@ -11,5 +11,4 @@ JOIN borrowers b ON b.borrowernumber = o.borrowernumber
 LEFT JOIN items it ON it.itemnumber = o.itemnumber
 LEFT JOIN biblio bib ON bib.biblionumber = it.biblionumber
 WHERE o.issue_id > <<After>>
-  AND o.returndate >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
 ORDER BY o.issue_id

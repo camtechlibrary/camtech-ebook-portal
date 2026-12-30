@@ -124,7 +124,8 @@ async function getTerms() {
   } catch { return []; }
 }
 const termsKey = (terms) => terms.map((t) => `${t.id}:${t.start}:${t.end}`).join('|');
-const currentTerm = (terms, today = localDay()) => terms.find((t) => today >= t.start && today <= t.end) || null;
+const currentTerm = (terms, today = localDay()) => terms.filter((t) => today >= t.start && today <= t.end).sort((a, b) => dayDiff(a.start, a.end) - dayDiff(b.start, b.end))[0] || null;      // "Term 1" before "2027"
+const currentYear = (terms, today = localDay()) => terms.filter((t) => today >= t.start && today <= t.end).sort((a, b) => dayDiff(b.start, b.end) - dayDiff(a.start, a.end))[0] || null;      // the longest one: "2027" before "Term 1"
 
 const emptyDay = (date) => ({ date, books: {}, track: null, baseDone: false, ready: null, qa: null });
 async function getDay(email, date) { const r = await redis('HGET', `day:${email}`, date); return r ? JSON.parse(r) : emptyDay(date); }
@@ -599,28 +600,29 @@ async function settleGifts(users, by, pick = (x, m) => m.how === 'email' || m.ho
 }
 async function saveLoans(rows) {
   const have = new Map(readLoans(await hgetall('koha')).map((x) => [x.id, x])), cmds = [], old = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
-  // Returns from EARLY.FROM to EARLY.TO have no answer sheet: they give points by themselves. Older ones give nothing
+  // Returns up to EARLY.TO have no answer sheet: they give points by themselves
+  const users = parseUsers(await hgetall('users')), match = matcher(users);
   const gifts = new Map(readLoans(await hgetall('kohagift')).map((x) => [x.id, x])), older = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
   let added = 0;
   for (const row of rows) {
     const [id, mail, title, due, day, , name] = (Array.isArray(row) ? row : []).map((v) => String(v ?? '').trim()), email = String(mail || '').toLowerCase(), was = have.get(id);
-    if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || day < old || (was?.x && day > EARLY.TO)) continue;
+    if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || (day > EARLY.TO && (day < old || was?.x))) continue;
     const x = { e: /^[^\s@|]{1,64}@[^\s@|]+$/.test(email) && email.endsWith(`@${DOMAIN}`) ? email : '', n: str(name, 80), t: str(title, 200), due: DATE_RE.test(due || '') ? due : '', d: day };
     if (day <= EARLY.TO) {
       if (was) cmds.push(['HDEL', 'koha', id]);
-      const g = gifts.get(id), y = { e: x.e, n: x.n, t: x.t, d: day };
-      if (day >= EARLY.FROM && !g?.x && (x.e || x.n) && !(g && g.e === y.e && g.n === y.n && g.t === y.t && g.d === day)) cmds.push(['HSET', 'kohagift', id, JSON.stringify(y)]);
+      const g = gifts.get(id), y = { e: x.e, n: x.n, t: x.t, d: day, a: g?.a || localDay() };
+      if (!g?.x && (x.e || x.n) && (day >= EARLY.KEEP || match(x.e, x.n).to) && !(g && g.e === y.e && g.n === y.n && g.t === y.t && g.d === day)) cmds.push(['HSET', 'kohagift', id, JSON.stringify(y)]);
       continue;
     }
     if (!was) added++; else if (was.e === x.e && was.n === x.n && was.t === x.t && was.due === x.due && was.d === x.d) continue;
     cmds.push(['HSET', 'koha', id, JSON.stringify(x)]);
   }
-  for (const x of gifts.values()) if (x.d < older) cmds.push(['HDEL', 'kohagift', x.id]);
+  for (const x of gifts.values()) if (!x.x && (x.a || x.d) < older) cmds.push(['HDEL', 'kohagift', x.id]);
   cmds.push(['DEL', 'kohaold']);                    // from v23 and v24
   for (const x of have.values()) if (x.d < old) cmds.push(['HDEL', 'koha', x.id]);
   for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
   await redis('SET', 'koha:last', String(Date.now()));
-  return { added, ...(await settleGifts(parseUsers(await hgetall('users')), 'from Koha')) };
+  return { added, ...(await settleGifts(users, 'from Koha')) };
 }
 
 // ---------- Handler ----------
@@ -862,7 +864,7 @@ export default async function handler(req, res) {
         while (!id || used.has(id)) id = 't' + crypto.randomBytes(5).toString('hex');
         used.add(id); terms.push({ id, name, start, end });
       }
-      terms.sort((a, b) => a.start.localeCompare(b.start));
+      terms.sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
       await redis('HSET', 'settings', 'terms', JSON.stringify(terms));
       await log(me, 'Updated the terms', terms.map((t) => `${t.name} ${t.start}..${t.end}`).join(', ').slice(0, 300) || '(none)');
       return res.json({ terms });
@@ -1044,7 +1046,7 @@ export default async function handler(req, res) {
       const board = ['reader', 'researcher', 'overall'].includes(body.board) ? body.board : 'reader';
       const group = ['staff', 'student'].includes(body.group) ? body.group : 'all';
       const terms = await getTerms();
-      const scope = terms.some((t) => t.id === body.scope) ? body.scope : 'all';
+      const scope = terms.some((t) => t.id === body.scope) ? body.scope : body.scope === 'auto' ? currentYear(terms)?.id || 'all' : 'all';
       const rows = await leaderboard(me, admin, board, scope, group, terms);
       return res.json({ leaderboard: rows, board, scope, group, terms, current: currentTerm(terms)?.id || '' });
     }
