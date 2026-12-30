@@ -730,6 +730,7 @@ Register by {*} ({*}). Read from {*} to {*}. ⇒ ចុះឈ្មោះត្�
 Read and send your reviews by {*} ({*}). ⇒ អាន និងផ្ញើមតិរបស់អ្នកត្រឹមថ្ងៃទី {1} ({2})។
 The reading period is over. Awards are given at Reading Day in September. ⇒ រយៈពេលអានបានចប់ហើយ។ រង្វាន់នឹងប្រគល់ជូននៅទិវាអំណាន ខែកញ្ញា។
 See the leaderboard ⇒ មើលតារាងពិន្ទុ
+Added {*} ⇒ បានបន្ថែម {1}
 Full screen ⇒ ពេញអេក្រង់
 Exit full screen ⇒ ចេញពីពេញអេក្រង់
 The timer starts when the book is open ⇒ នាឡិកាចាប់ផ្តើមពេលសៀវភៅបើក

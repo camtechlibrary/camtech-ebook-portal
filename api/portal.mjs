@@ -672,10 +672,11 @@ export default async function handler(req, res) {
       let advisors = null; try { advisors = advRaw ? JSON.parse(advRaw) : null; } catch {}
       const links = Object.values(await hgetall('maglinks')).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
       const saved = await hgetall(`saved:${me}`);
+      const newBooks = Object.fromEntries(Object.entries(await hgetall('newbooks')).map(([k, v]) => [k, Number(v)]).sort((a, b) => b[1] - a[1]).slice(0, 200));
       const week = await Promise.all([...Array(7)].map((_, i) => hgetall(`vw:${localDay(Date.now() - i * 86400000)}`).catch(() => ({}))));
       const weekViews = {};
       week.forEach((d) => { for (const [k, v] of Object.entries(d || {})) weekViews[k] = (weekViews[k] || 0) + Number(v); });
-      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, weekViews, links, saved: Object.keys(saved).sort((a, b) => saved[b] - saved[a]), progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
+      return res.json({ user: publicUser(user), photo: photo || '', views: viewsNum, newBooks, weekViews, links, saved: Object.keys(saved).sort((a, b) => saved[b] - saved[a]), progress, leaderboard: lb, meta, categories, advisors, challenge, terms });
     }
 
     if (action === 'open') {
@@ -1571,6 +1572,9 @@ export default async function handler(req, res) {
         removedIds.slice(0, 100).forEach((id) => events.push(evt('removed', id, prev[id], 'No longer found in Google Drive')));
         if (removedIds.length > 100) events.push(evt('removed', '', `${removedIds.length - 100} more books removed`, ''));
         errors.forEach((e) => events.push(evt('error', '', 'Some folders could not be read', e)));
+        // "New arrivals": when a book was first seen here. Google Drive keeps the old date of a file that was moved in from another folder.
+        for (let i = 0; i < newIds.length; i += 300) cmds.push(['HSET', 'newbooks', ...newIds.slice(i, i + 300).flatMap((id) => [id, Date.now()])]);
+        for (let i = 0; i < removedIds.length; i += 300) cmds.push(['HDEL', 'newbooks', ...removedIds.slice(i, i + 300)]);
         cmds.push(['SET', 'sync:snapshot', JSON.stringify(errors.length && prev ? { ...prev, ...cur } : cur)]);
       }
       const issuesNow = await hgetall('issues');

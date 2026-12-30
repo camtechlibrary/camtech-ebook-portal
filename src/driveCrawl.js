@@ -110,7 +110,7 @@ export async function crawlDrive({ driveKey, folderId, advisorFolder = 'CamTech 
               if (!isPdf && !isEpub) continue;                          // only PDF and EPUB books can be read on the site
               const category = cur.cat || guessCategory(f.name, cur.path);   // category folder first, else guessed from the file name
               all.push({
-                id: f.id, driveFileId: f.id, added: (f.createdTime || '').slice(0, 10),
+                id: f.id, driveFileId: f.id, added: (f.createdTime || '').slice(0, 16),      // day and time (UTC)
                 title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
                 author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : 'EPUB',
                 fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',

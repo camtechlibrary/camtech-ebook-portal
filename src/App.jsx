@@ -205,6 +205,7 @@ export default function App() {
 
   // ---------- server data ----------
   const [views, setViews] = useState({});
+  const [newSeen, setNewSeen] = useState({});        // book id -> when the library first saw it (see addedAt)
   const [weekViews, setWeekViews] = useState({});
   const [links, setLinks] = useState([]);              // magazine links added by the library
   const [linkForm, setLinkForm] = useState(null);      // admin: link being added / edited
@@ -387,7 +388,7 @@ export default function App() {
 
   const loadInit = useCallback(async () => {
     const d = await api('init');
-    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setLinks(d.links || []); setSaved(d.saved || []); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
+    setUser(d.user); setPhoto(d.photo || ''); setViews(d.views); setWeekViews(d.weekViews || {}); setNewSeen(d.newBooks || {}); setLinks(d.links || []); setSaved(d.saved || []); setProgress(d.progress); setChallenge(d.challenge); setMeta(d.meta || {}); setCatConfig(d.categories && d.categories.list ? d.categories : { list: DEFAULT_CATS, alias: {} });
     setAdvConfig(d.advisors && Array.isArray(d.advisors.list) ? { list: d.advisors.list, alias: d.advisors.alias || {}, hidden: d.advisors.hidden || [] } : { list: [], alias: {}, hidden: [] });
   }, []);
 
@@ -698,12 +699,15 @@ export default function App() {
   const mySubjectsKey = mySubjects.join('|');
   const isRequiredForMe = (b) => (b.required || []).includes('ALL') || (!!myCohort && (b.required || []).includes(myCohort));
   // New arrivals: the 100 books added to Drive most recently
-  const newIds = useMemo(() => new Set(books.filter((b) => b.added && b.zone !== 'magazine').sort((a, b) => b.added.localeCompare(a.added)).slice(0, 100).map((b) => b.id)), [books]);
+  // The date is the upload time. A file moved in from another Drive folder keeps an old date, so then the day it was first seen here counts.
+  const addedAt = useMemo(() => new Map(books.filter((b) => b.added).map((b) => { const up = Date.parse(b.added.length > 10 ? `${b.added}Z` : b.added) || 0, seen = newSeen[b.id] || 0; return [b.id, seen - up > 2 * 86400000 ? seen : up]; })), [books, newSeen]);
+  const byNew = (a, b) => (addedAt.get(b.id) || 0) - (addedAt.get(a.id) || 0) || (b.added || '').localeCompare(a.added || '');
+  const newIds = useMemo(() => new Set(books.filter((b) => b.added && b.zone !== 'magazine').sort(byNew).slice(0, 100).map((b) => b.id)), [books, addedAt]);
   const filteredBooks = useMemo(() => {
     const words = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const popular = quick === 'popular' && collection === 'all';   // "Most popular": viewed books only, most views first
     const newest = quick === 'new' && collection === 'all';
-    const rank = (b) => (newest ? (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0) : popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
+    const rank = (b) => (newest || popular ? 0 : (b.featured ? 8 : 0) + (isRequiredForMe(b) ? 4 : 0) + (b.category === myMajor ? 2 : myInterests.includes(b.category) ? 1 : 0));
     return books.filter((b) => {
       const t = `${b.title} ${(b.tags || []).join(' ')} ${(b.advisors || []).join(' ')}`.toLowerCase();
       const inCollection = collection === 'all' || (collection === 'stem' && b.zone === 'stem') || (collection === 'advisor' && (b.advisors || []).length > 0) || (collection === 'magazine' && b.zone === 'magazine');
@@ -714,8 +718,8 @@ export default function App() {
         && (collection !== 'magazine' || magPick === 'All' || b.magazine === magPick)
         && (quick === 'all' || (quick === 'popular' && (collection !== 'all' || (views[b.id] || 0) > 0)) || (quick === 'new' && (collection !== 'all' || newIds.has(b.id))) || (quick === 'featured' && b.featured) || (quick === 'required' && isRequiredForMe(b)));
     }).map((b, i) => [b, i])
-      // pinned (featured / required) first, then the person's major, then their interests; inside each: the most viewed books, then A-Z
-      .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || (newest ? (c.added || '').localeCompare(a.added || '') : 0) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
+      // New arrivals: only the date counts, newest first. Otherwise pinned (featured / required) first, then the person's major, then their interests; inside each: the most viewed books, then A-Z
+      .sort(([a, i], [c, j]) => (rank(c) - rank(a)) || (newest ? byNew(a, c) : 0) || ((views[c.id] || 0) - (views[a.id] || 0)) || (i - j)).map(([b]) => b);
   }, [books, views, searchQuery, collection, selectedCategory, professor, quick, myCohort, mySubjectsKey, newIds]);
   const featuredCount = books.filter((b) => b.featured).length;
   const requiredCount = books.filter(isRequiredForMe).length;
@@ -729,7 +733,7 @@ export default function App() {
     const q = adminQuery.trim().toLowerCase();
     return (adminData?.students || []).filter((x) => (adminType === 'all' || (x.type || 'student') === adminType)
       && (!adminQuiet || quietDays(x) >= adminQuiet)
-      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q) || (x.major || '').toLowerCase().includes(q))).sort((a, b) => (adminQuiet ? quietDays(b) - quietDays(a) : 0));
+      && (!q || x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q) || (x.cohort || '').toLowerCase().includes(q) || (x.department || '').toLowerCase().includes(q) || (x.major || '').toLowerCase().includes(q))).sort((a, b) => (adminQuiet ? quietDays(b) - quietDays(a) : (b.lastActive || 0) - (a.lastActive || 0) || (Date.parse(b.registeredAt) || 0) - (Date.parse(a.registeredAt) || 0)));      // last active on top; when looking for quiet accounts: longest away on top
   }, [adminData, adminQuery, adminType, adminQuiet]);
   const pickedShown = adminStudents.filter((s) => pickedPeople.includes(s.email)).map((s) => s.email);      // only people you can see in the list are ever removed
   const removeAccounts = async (emails) => {
@@ -1128,24 +1132,26 @@ export default function App() {
                     <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}{theme === 'khmer' && <KbachShine />}
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
+                        <button onClick={() => openBook(book)} tabIndex={-1} title={`Read ${book.title}`} aria-label={`Read ${book.title}`} className="absolute inset-0 rounded-xl cursor-pointer" />
                         {picking && collection === 'stem' && <button aria-label="Select book" onClick={() => setPicked((s) => { const n = new Set(s); if (n.has(book.id)) n.delete(book.id); else n.add(book.id); return n; })}
                           className={`absolute inset-0 z-10 rounded-xl flex items-end justify-end p-2 ${picked.has(book.id) ? 'ring-4 ring-amber-500 bg-amber-500/20' : 'bg-black/10 hover:bg-black/20'}`}>
                           <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-sm font-bold ${picked.has(book.id) ? 'bg-amber-500 text-[#020617]' : 'bg-white/90 text-slate-500'}`}>{picked.has(book.id) ? '✓' : ''}</span></button>}
-                        <span className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase backdrop-blur-sm ${book.format === 'PDF' ? 'bg-rose-500/80 text-white' : 'bg-emerald-500/80 text-white'}`}>{book.format}</span>
-                        <span className="absolute top-2 right-2 flex items-center gap-1 bg-black/60 backdrop-blur-sm text-white text-[11px] font-mono px-2 py-0.5 rounded-full"><Eye className="w-3 h-3 text-blue-300" />{views[book.id] || 0}</span>
+                        <span className={`pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase backdrop-blur-sm ${book.format === 'PDF' ? 'bg-rose-500/80 text-white' : 'bg-emerald-500/80 text-white'}`}>{book.format}</span>
+                        <span className="pointer-events-none absolute top-2 right-2 flex items-center gap-1 bg-black/60 backdrop-blur-sm text-white text-[11px] font-mono px-2 py-0.5 rounded-full"><Eye className="w-3 h-3 text-blue-300" />{views[book.id] || 0}</span>
                         {isAdmin && <button onClick={() => setEditBook(book)} title="Edit book details" className="absolute top-9 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-amber-500 hover:text-[#020617] transition"><Pencil className="w-3 h-3" /></button>}
                         {isAdmin && <a href={driveLink(book.driveFileId)} target="_blank" rel="noreferrer" title="Open in Google Drive" aria-label="Open in Google Drive" className="absolute top-[4.25rem] right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-amber-500 hover:text-[#020617] transition"><ExternalLink className="w-3 h-3" /></a>}
-                        <div className="absolute top-9 left-2 flex flex-col gap-1 items-start max-w-[70%]">
+                        <div className="pointer-events-none absolute top-9 left-2 flex flex-col gap-1 items-start max-w-[70%]">
                           {book.featured && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-[#020617] flex items-center gap-1"><Star className="w-3 h-3" /> Featured</span>}
                           {(isAdmin ? (book.required || []).length > 0 : isRequiredForMe(book)) && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white flex items-center gap-1 truncate max-w-full"><GraduationCap className="w-3 h-3 shrink-0" /> {isAdmin ? `Required: ${book.required.join(', ')}` : 'Required'}</span>}
                         </div>
-                        {p?.isFinished && <span className="absolute bottom-2 right-2 bg-emerald-500 text-[#020617] p-1 rounded-full shadow-lg"><CheckCircle className="w-4 h-4" /></span>}
+                        {p?.isFinished && <span className="pointer-events-none absolute bottom-2 right-2 bg-emerald-500 text-[#020617] p-1 rounded-full shadow-lg"><CheckCircle className="w-4 h-4" /></span>}
                       </div>
                       <div className="mt-3 flex-1 space-y-1">
                         <h4 translate="no" className="font-bold text-slate-100 text-sm line-clamp-2 group-hover:text-amber-400 transition-colors">{book.title}</h4>
                         <p className="text-xs text-slate-400 line-clamp-1">{book.author}</p>
                         {book.advisors.length > 0 && <p className="text-[11px] text-amber-400 line-clamp-1" title={book.advisors.join(', ')}>Recommended by {book.advisors.join(', ')}</p>}
                         <p className="text-[11px] text-slate-500"><span className="book-cat" data-major={motifFor(book.category)}>{book.category}</span>{book.fileSize ? ` • ${book.fileSize}` : ''}</p>
+                        {quick === 'new' && collection === 'all' && addedAt.has(book.id) && <p className="text-[11px] text-emerald-400">{`Added ${new Date(addedAt.get(book.id)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}</p>}
                         {book.tags.length > 0 && <div className="flex flex-wrap gap-1 pt-0.5">{book.tags.slice(0, 3).map((t) => <span key={t} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">{t}</span>)}</div>}
                       </div>
                       <ReadStatus p={p} unit={book.format === 'EPUB' ? 'Part' : 'Page'} />
@@ -1173,7 +1179,7 @@ export default function App() {
                       const p = progress[book.id];
                       return (
                         <tr key={book.id} className="hover:bg-slate-800/50">
-                          <td className="py-3 px-4"><div className="flex items-center gap-3"><BookCover book={book} cover={covers[book.id]} className="w-9 h-12 rounded shrink-0" /><span translate="no" className="font-bold text-slate-100">{book.title}{book.featured && <Star className="inline w-3.5 h-3.5 text-amber-400 ml-1.5 -mt-0.5" />}{(isAdmin ? (book.required || []).length > 0 : isRequiredForMe(book)) && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold align-middle">Required</span>}</span></div></td>
+                          <td className="py-3 px-4"><div className="flex items-center gap-3"><button onClick={() => openBook(book)} tabIndex={-1} title={`Read ${book.title}`} aria-label={`Read ${book.title}`} className="shrink-0"><BookCover book={book} cover={covers[book.id]} className="w-9 h-12 rounded" /></button><span translate="no" className="font-bold text-slate-100">{book.title}{book.featured && <Star className="inline w-3.5 h-3.5 text-amber-400 ml-1.5 -mt-0.5" />}{(isAdmin ? (book.required || []).length > 0 : isRequiredForMe(book)) && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold align-middle">Required</span>}</span></div></td>
                           <td className="py-3 px-4 text-slate-400">{book.category}</td><td className="py-3 px-4 font-mono">{book.format}</td>
                           <td className="py-3 px-4 font-mono text-blue-300">{views[book.id] || 0}</td>
                           <td className="py-3 px-4 font-mono text-amber-400">{p ? (p.isFinished ? 'Completed' : fmtTime(p.seconds)) : '—'}</td>
