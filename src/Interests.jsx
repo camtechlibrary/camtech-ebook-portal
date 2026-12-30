@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, X, BookOpen, Palette } from 'lucide-react';
-import { THEMES } from './themes.js';
+import { THEMES, warmTheme } from './themes.js';
 
 // "Your subjects": one major (or field, for staff) + any number of interests. Their books come first in the catalog.
 // Opens once after registering (and once for older accounts), and again from Profile or the catalog.
@@ -42,7 +42,7 @@ export default function Interests({ user, categories, major: major0, interests: 
         </div>
         <div role="group" aria-label="Themes" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {THEMES.map((t) => { const on = theme === t.id; return (
-            <button key={t.id} type="button" aria-pressed={on} onClick={() => setTheme(t.id)} className={`relative text-left rounded-xl overflow-hidden border-2 bg-slate-950 transition ${on ? 'border-amber-500' : 'border-slate-700 hover:border-amber-500/60'}`}>
+            <button key={t.id} type="button" aria-pressed={on} onPointerEnter={() => warmTheme(t.id)} onClick={() => setTheme(t.id)} className={`relative text-left rounded-xl overflow-hidden border-2 bg-slate-950 transition ${on ? 'border-amber-500' : 'border-slate-700 hover:border-amber-500/60'}`}>
               <img src={`/theme-${t.id}.webp`} alt="" width="480" height="240" className="block w-full h-auto" />
               <span className="flex items-center gap-2 px-3 py-2 text-sm font-semibold text-slate-100"><t.Icon className="w-4 h-4 shrink-0 text-amber-400" />{t.name}</span>
               {on && <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-500 text-[#020617] flex items-center justify-center"><Check className="w-4 h-4" /></span>}

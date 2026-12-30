@@ -23,6 +23,8 @@ Dark ⇒ ងងឹត
 Calm and dark ⇒ ងងឹត និងស្រាលភ្នែក
 A robot reads: data, AI, robotics, software, security ⇒ រ៉ូបូតអានសៀវភៅ៖ ទិន្នន័យ AI រ៉ូបូត សូហ្វវែរ សន្តិសុខ
 Sunrise at Angkor Wat, red and gold ⇒ ថ្ងៃរះនៅអង្គរវត្ត ពណ៌ក្រហម និងមាស
+Halloween ⇒ ហាឡូវីន
+A pumpkin with a witch hat, a cat and the moon ⇒ ល្ពៅពាក់មួកមេធ្មប់ ឆ្មា និងព្រះចន្ទ
 Christmas ⇒ ណូអែល
 A snowy tree, lights and presents ⇒ ដើមឈើព្រិល ភ្លើង និងកាដូ
 Loading… ⇒ កំពុងផ្ទុក…

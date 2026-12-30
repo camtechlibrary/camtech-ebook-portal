@@ -17,7 +17,8 @@ import ChallengeQA from './ChallengeQA.jsx';
 import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
 import RemovedAccounts from './RemovedAccounts.jsx';
-import { THEMES } from './themes.js';
+import { THEMES, warmTheme } from './themes.js';
+import HalloweenGuest from './HalloweenGuest.jsx';
 import NextClub from './NextClub.jsx';
 import StartGuide from './StartGuide.jsx';
 import ReadingChallenge, { challengeOn } from './ReadingChallenge.jsx';
@@ -70,7 +71,7 @@ function ThemePicker({ theme, setTheme, big = false }) {
         <div role="menu" className="absolute right-0 mt-2 w-56 z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1.5">
           <div className="px-2.5 pt-1 pb-1.5 text-[10px] uppercase tracking-wider font-bold text-slate-500">Theme</div>
           {THEMES.map((t) => (
-            <button key={t.id} role="menuitemradio" aria-checked={theme === t.id} onClick={() => { setTheme(t.id); setOpen(false); }}
+            <button key={t.id} role="menuitemradio" aria-checked={theme === t.id} onPointerEnter={() => warmTheme(t.id)} onFocus={() => warmTheme(t.id)} onClick={() => { setTheme(t.id); setOpen(false); }}
               className={`w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition ${theme === t.id ? 'bg-amber-500/15 text-amber-400' : 'text-slate-300 hover:bg-slate-800'}`}>
               <t.Icon className="w-4 h-4 shrink-0" />
               <span className="flex-1"><span className="block text-sm font-semibold">{t.name}</span><span className="block text-[11px] text-slate-500">{t.note}</span></span>
@@ -1129,7 +1130,7 @@ export default function App() {
                 {filteredBooks.slice(0, visibleCount).map((book) => {
                   const p = progress[book.id];
                   return (
-                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}{theme === 'khmer' && <KbachShine />}
+                    <div key={book.id} data-major={motifFor(book.category)} className="group has-snow bg-slate-900 rounded-2xl border border-slate-800 hover:border-slate-700 p-3 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1"><BoxSnow />{theme === 'engineer' && <SittingBot kind={motifFor(book.category)} />}{theme === 'khmer' && <KbachShine />}{theme === 'halloween' && <HalloweenGuest kind={motifFor(book.category)} />}
                       <div className="relative">
                         <BookCover book={book} cover={covers[book.id]} className="w-full aspect-[3/4] rounded-xl shadow-inner" />
                         <button onClick={() => openBook(book)} tabIndex={-1} title={`Read ${book.title}`} aria-label={`Read ${book.title}`} className="absolute inset-0 rounded-xl cursor-pointer" />

@@ -36,7 +36,7 @@ export default function ReadingChallenge({ onLeaderboard }) {
   const bank = useBank();
   if (!challengeOn()) return null;
   return (
-    <div className={bank ? "pt-7" : undefined}><div className="relative">{bank === 'khmer' ? <WaterBank figure="boat" start={0.4} seed={1} /> : bank && <SnowBank key={bank} skin={bank} figure={bank === 'christmas' ? 'snowman' : 'bot'} start={0.62} seed={1} />}<section className="banked has-snow bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3"><BoxSnow />
+    <div className={bank ? "pt-7" : undefined}><div className="relative">{bank === 'khmer' ? <WaterBank figure="boat" start={0.4} seed={1} /> : bank && <SnowBank key={bank} skin={bank} figure={bank === 'christmas' ? 'snowman' : bank === 'halloween' ? 'ghost' : 'bot'} start={0.62} seed={1} />}<section className="banked has-snow bg-slate-900 border border-amber-500/40 rounded-2xl shadow-lg px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-3"><BoxSnow />
       <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 shrink-0"><Trophy className="w-5 h-5" /></div>
       <div className="min-w-0 flex-1 basis-64">
         <h3 className="font-bold text-slate-100 text-sm font-serif">{RC.title}: {RC.slogan}</h3>

@@ -1237,7 +1237,7 @@ export default async function handler(req, res) {
     }
     // Favourite theme: kept with the account, so every device shows the same one (ids must match THEMES in src/themes.js)
     if (action === 'setTheme') {
-      if (!['light', 'dark', 'engineer', 'khmer', 'christmas'].includes(body.theme)) return fail(400, 'Please choose a theme from the list.');
+      if (!['light', 'dark', 'engineer', 'khmer', 'halloween', 'christmas'].includes(body.theme)) return fail(400, 'Please choose a theme from the list.');
       user.theme = body.theme;
       await redis('HSET', 'users', me, JSON.stringify(user));
       return res.json({ user: publicUser(user) });

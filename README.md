@@ -84,7 +84,8 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 - Kbach frame around the books (Khmer): CSS in `index.html` (`--kbach-corners`, `.book-grid > .group::before/::after`), an original drawing.
 - The Khmer theme also shows the site in Khmer: `src/khmer.js` swaps the words on the page, `src/khmerWords.js` is the list ("English ⇒ Khmer", one per line). A new English text without a line there stays in English. Book titles, names and answers are never translated (`translate="no"`).
 - Snow (Christmas): CSS in `index.html` (`.box-snow`, `.book-cover::before`). Robots that sit on the books (Engineering): `src/SittingBot.jsx`; the movable bank on the two long boxes is `src/SnowBank.jsx` (`skin`).
-- Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/App.jsx`.
+- Christmas theme: `public/hero-christmas.webp` is an original picture (a snowy fir tree, the campus on a winter night); Berkshire Swash and Nunito fonts in `public/fonts` (SIL Open Font License). To hide it after the season, remove its line from `THEMES` in `src/themes.js`.
+- Halloween theme: `public/hero-halloween.webp` is an original 3D picture; Almendra font (SIL Open Font License). Guests on the books: `src/HalloweenGuest.jsx`; the movable leaves: `src/SnowBank.jsx`; slime, cobwebs, spiders, header lights: CSS in `index.html`. To hide it after the season, remove its line from `THEMES` in `src/themes.js`.
 - Khmer theme: `public/hero-khmer.webp` is an original picture (the whole of Angkor Wat and a lotus pond at sunrise); Marcellus, Alegreya Sans, Moul and Battambang fonts in `public/fonts` (SIL Open Font License).
 - Engineering theme: `HeroScene` and `MajorButtons` in `src/coverArt.jsx` (robot picture `public/hero-robot.webp`, made for this portal; each button and dashboard opens its category; the dashboard numbers come from `majorStats`: books, opens, % opened), colours `--major` in `index.html`, Barlow fonts in `public/fonts` (SIL Open Font License).
 - Winners (Leaderboard, admins): top 3 students and staff between two dates, action `winners`.
@@ -107,14 +108,15 @@ Every student and staff member has a **Profile** page (nav bar, or click your pi
 - Admin pages are loaded only for admins, so students download less.
 
 ## Theme and files
-Five themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
+Six themes, picked from the theme button in the header (or on the sign-in page) and remembered in the browser:
 - **Light** and **Dark**.
 - **Engineering**: dark navy; a robot reads a book and the five majors rise from it, one colour per subject.
 - **Khmer**: lacquer red and gold; the whole of Angkor Wat at sunrise over a lotus pond, a row of Kbach ornament under the header.
+- **Halloween**: purple and orange; a pumpkin with a witch hat on library books, a black cat, the campus by moonlight.
 - **Christmas**: evergreen, red and gold; a snowy tree beside the campus, snow on the book covers.
 
 Books with no cover picture get a line drawing for their subject (`src/coverArt.jsx`): neural network (Data & AI), robot arm (Robotics), shield (Cybersecurity), code brackets (Software), gears (Engineering), building (Architecture), temple tower (Khmer), chart (Business), open book (others). Each theme colours these drawings its own way.
 
-Theme colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.khmer`, `:root.christmas`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
+Theme colours are CSS variables in `index.html` (`:root`, `:root.light`, `:root.engineer`, `:root.khmer`, `:root.halloween`, `:root.christmas`); `tailwind.config.js` maps Tailwind's colours to them. Logo files are in `public/`. The privacy policy is `public/privacy.html`.
 
 Helper scripts (run on a computer with Calibre installed): `local_convert.mjs` converts EPUB files in a folder to PDF; `drive_convert.mjs` does the same for EPUBs in the Drive folder (needs `VITE_GDRIVE_FOLDER_ID` and `VITE_GDRIVE_API_KEY` in `.env.local`).

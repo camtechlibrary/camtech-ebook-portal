@@ -111,7 +111,7 @@ const DRAW = {
   ),
 };
 
-// Snow inside a box: shown only in the Christmas theme; the box needs the class has-snow
+// Snow (Christmas) or leaves (Halloween) inside a box; the box needs the class has-snow
 export const BoxSnow = () => <span className="box-snow" aria-hidden="true"><i /></span>;
 
 export function Motif({ kind, className = '' }) {
@@ -255,6 +255,7 @@ export function ThemeBanners({ categories = [], selected = '', onPick }) {
     <>
       <MajorButtons categories={categories} selected={selected} onPick={onPick} />
       <p className="theme-only theme-christmas xmas-note">Merry Christmas and happy reading!</p>
+      <p className="theme-only theme-halloween hw-note">Happy Halloween! Read a book, if you dare.</p>
       <div className="theme-only theme-khmer khmer-sub items-center gap-3 pt-1">
         <span className="kbach-dot" aria-hidden="true" />
         <span lang="km">ចេះមកពីរៀន មានមកពីរក</span>

@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // Christmas theme: a thick bank of snow on top of a long box. Push the snow with the mouse or a finger; it slowly fills up again.
 // Engineering theme: the same bank, drawn as a row of light bars in the colours of the five majors.
+// Halloween theme: a pile of autumn leaves with a ghost or a pumpkin on it.
 // Khmer theme: water with a boat or a lantern instead (WaterBank.jsx).
 // A small figure stands on the snow and can be dragged (or moved with the arrow keys). Nothing is saved, and nothing runs while it is still.
 export function useBank() {      // the theme that has a bank now, or ''
-  const read = () => ['christmas', 'engineer', 'khmer'].find((c) => document.documentElement.classList.contains(c)) || '';
+  const read = () => ['christmas', 'engineer', 'khmer', 'halloween'].find((c) => document.documentElement.classList.contains(c)) || '';
   const [on, setOn] = useState(read);
   useEffect(() => {
     const o = new MutationObserver(() => setOn(read()));
@@ -74,28 +75,59 @@ function Rover() {
     </svg>
   );
 }
-const FIGURES = { snowman: ['Snowman', Snowman], penguin: ['Penguin', Penguin], bot: ['Robot', Bot], rover: ['Rover', Rover] };
+
+// Halloween theme: a ghost that reads, and a pumpkin with a witch hat
+function GhostReader() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <path d="M14 120 V58 C14 14 82 14 82 58 V120 L71 111 L60 121 L48 112 L36 121 L25 111 Z" fill="#f6f1fc" /><path d="M68 28 Q82 38 82 60 V120 L72 112 Q80 64 60 24 Z" fill="#d3c2e8" />
+      <ellipse cx="37" cy="54" rx="5" ry="7.4" fill="#1d1030" /><ellipse cx="59" cy="54" rx="5" ry="7.4" fill="#1d1030" /><circle cx="38.8" cy="51" r="1.9" fill="#fff" /><circle cx="60.8" cy="51" r="1.9" fill="#fff" /><ellipse cx="27" cy="65" rx="5" ry="3" fill="#f3a7b8" /><ellipse cx="69" cy="65" rx="5" ry="3" fill="#f3a7b8" /><path d="M42 66 Q48 72 54 66" fill="none" stroke="#1d1030" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M22 82 L47 88 V107 L22 101 Z M74 82 L49 88 V107 L74 101 Z" fill="#c4540f" /><path d="M26 80 Q39 79 48 86 Q57 79 70 80 V84 L48 91 L26 84 Z" fill="#fff6e4" /><path d="M16 88 Q22 82 28 90 M80 88 Q74 82 68 90" fill="none" stroke="#f6f1fc" strokeWidth="8" strokeLinecap="round" />
+    </svg>
+  );
+}
+function PumpkinHat() {
+  return (
+    <svg viewBox="0 0 96 124" width={FIG_W} height={FIG_H} aria-hidden="true">
+      <ellipse cx="26" cy="90" rx="21" ry="30" fill="#c95a0c" /><ellipse cx="70" cy="90" rx="21" ry="30" fill="#c95a0c" /><ellipse cx="48" cy="90" rx="23" ry="33" fill="#f5862a" /><path d="M71 62 Q93 72 89 98 Q84 118 68 120 Q84 100 71 62 Z" fill="#a8460a" />
+      <path d="M19 86 L38 88 L28 71 Z M77 86 L58 88 L68 71 Z M48 88 L52 95 H44 Z" fill="#ffe9a0" /><path d="M17 97 Q48 128 79 97 L68 103 L62 98 L55 106 H43 L36 98 L30 103 Z" fill="#ffe9a0" />
+      <path d="M24 57 Q34 42 38 24 Q42 8 60 5 Q53 14 58 27 Q63 44 74 57 Z" fill="#5b2a91" /><path d="M66 45 Q70 52 74 57 H52 Q62 42 52 14 Q55 8 60 5 Q53 14 58 27 Z" fill="#44206e" /><path d="M25 55 Q48 64 73 55 L67 45 Q48 53 31 45 Z" fill="#f78e2a" /><rect x="42" y="47" width="13" height="11" rx="2" fill="none" stroke="#ffe08a" strokeWidth="3" /><ellipse cx="48" cy="60" rx="43" ry="7.6" fill="#6d36ab" />
+    </svg>
+  );
+}
+const FIGURES = { ghost: ['Ghost', GhostReader], pumpkin: ['Pumpkin', PumpkinHat], snowman: ['Snowman', Snowman], penguin: ['Penguin', Penguin], bot: ['Robot', Bot], rover: ['Rover', Rover] };
 
 export default function SnowBank({ skin = 'christmas', figure = 'snowman', start = 0.2, seed = 1 }) {
   const cv = useRef(null), fig = useRef(null), sim = useRef(null);
   useEffect(() => {
     const canvas = cv.current, man = fig.current, ctx = canvas.getContext('2d');
-    const tech = skin === 'engineer', calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tech = skin === 'engineer', leafy = skin === 'halloween', calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const S = { w: 0, h: [], rest: [], low: [], bits: [], x: 0, y: 0, vy: 0, held: false, air: false, tilt: 0, raf: 0, last: 0, until: 0, px: null, py: 0 };
     sim.current = S;
     // paper-like grain
     const grain = document.createElement('canvas'); grain.width = grain.height = 96;
     { const g = grain.getContext('2d'); let r = 7 + seed; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 1500; i++) { g.fillStyle = rnd() > .5 ? `rgba(255,255,255,${rnd() * .5})` : `rgba(120,150,170,${rnd() * .17})`; g.fillRect(rnd() * 96, rnd() * 96, 1.3, 1.3); } }
+    // autumn leaves: a few ready-made pictures, placed all over the pile
+    const TINT = ['#e8701a', '#f29a2e', '#c8431a', '#f6bd4a', '#a83214', '#d9822b', '#8d3f1c', '#7a4a9c'], art = [], lay = [], K = 28;
+    if (leafy) TINT.forEach((c, n) => {
+      const e = document.createElement('canvas'); e.width = e.height = K * 2; const g = e.getContext('2d'); g.scale(2, 2); g.translate(K / 2, K / 2);
+      const p = n % 2 ? new Path2D('M0 -11 C7 -7 7 3 0 9 C-7 3 -7 -7 0 -11 Z') : new Path2D('M0 -10 L2.4 -5.4 L7.2 -7 L5.8 -2.2 L10 .4 L5.2 2.4 L5 6.6 L1 4.6 L.6 10.6 L-.6 10.6 L-1 4.6 L-5 6.6 L-5.2 2.4 L-10 .4 L-5.8 -2.2 L-7.2 -7 L-2.4 -5.4 Z');
+      g.shadowColor = 'rgba(20,6,10,.55)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fillStyle = c; g.fill(p); g.shadowColor = 'transparent';
+      g.save(); g.clip(p); g.fillStyle = 'rgba(255,230,160,.22)'; g.fillRect(-12, -12, 12, 24); g.restore();
+      g.strokeStyle = 'rgba(70,20,10,.55)'; g.lineWidth = .9; g.beginPath(); g.moveTo(0, -8); g.lineTo(0, 10.5); if (n % 2 === 0) { g.moveTo(0, 2); g.lineTo(6, 0); g.moveTo(0, 2); g.lineTo(-6, 0); } g.stroke(); art.push(e);
+    });
+    const leaf = (n, x, y, a, k) => { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(art[n], -K / 2 * k, -K / 2 * k, K * k, K * k); ctx.restore(); };
     const wave = (x, a, b, c) => Math.sin(x * .011 + a + seed) * b + Math.sin(x * .027 + a * 2.3 + seed * 1.7) * c + Math.sin(x * .061 + seed * 3.1) * 1.1;
     const size = () => {
       const w = canvas.clientWidth; if (!w || w === S.w) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1); canvas.width = Math.round(w * dpr); canvas.height = Math.round(TOP * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const keep = S.w ? S.x / S.w : start; S.w = w; const n = Math.ceil(w / STEP) + 1; S.rest = []; S.low = [];
       for (let i = 0; i < n; i++) { const x = i * STEP, end = Math.min(x, w - x), round = Math.sqrt(clamp(1 - (1 - clamp(end / 20, 0, 1)) ** 2, 0, 1)); S.rest.push(tech ? (end < 8 ? 0 : 18 + wave(x, 0, 6, 4.5)) : (17 + wave(x, 0, 3.2, 2)) * round); S.low.push((8 + wave(x, 2, 1.6, 1.4) + (end < 26 ? (26 - end) * .32 : 0)) * Math.min(1, round * 1.3)); }
+      if (leafy) { lay.length = 0; let r = 31 + seed * 17; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 12; i++) rnd(); for (let k = 0; k < 7; k++) for (let x = 6 + rnd() * 9; x < w - 5; x += 9 + rnd() * 8) lay.push([x, 1.02 - k / 6 * 1.12, Math.floor(rnd() * 8), rnd() * 6.3, .56 + rnd() * .34]); }
       S.h = S.rest.slice(); S.x = clamp(keep * w, FIG_W / 2, w - FIG_W / 2); S.y = floor(S.x); place(); draw();
     };
     const at = (x) => { const i = clamp(x / STEP, 0, S.h.length - 1), a = Math.floor(i), f = i - a; return S.h[a] * (1 - f) + (S.h[Math.min(a + 1, S.h.length - 1)] || 0) * f; };
-    const floor = (x) => BASE - (at(x - 9) + at(x) + at(x + 9)) / 3 + (tech ? 1 : 5);        // feet a little inside the snow
+    const floor = (x) => BASE - (at(x - 9) + at(x) + at(x + 9)) / 3 + (tech ? 1 : leafy ? 6 : 5);        // feet a little inside the snow
     const place = () => { man.style.transform = `translate(${S.x - FIG_W / 2}px, ${S.y - FIG_H}px) rotate(${S.tilt}deg)`; };
     // light bars: small blocks, brighter at the top, coloured from left to right like the five majors
     const HUES = [[196, 178, 255], [125, 190, 255], [255, 176, 112], [255, 158, 172], [134, 224, 160]];
@@ -107,15 +139,22 @@ export default function SnowBank({ skin = 'christmas', figure = 'snowman', start
       }
       for (const b of S.bits) { ctx.globalAlpha = clamp(b.t * 2, 0, 1); ctx.fillStyle = b.r > 1.7 ? '#ffd27a' : '#8ff0ff'; ctx.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); } ctx.globalAlpha = 1;
     };
+    const drawLeaves = () => {
+      const { w, h, low } = S, n = h.length; ctx.clearRect(0, 0, w, TOP);
+      ctx.fillStyle = '#4a1c12'; ctx.beginPath(); ctx.moveTo(6, BASE); for (let i = 2; i < n - 2; i++) ctx.lineTo(i * STEP, BASE - Math.max(0, h[i] - 5)); ctx.lineTo(w - 6, BASE); ctx.closePath(); ctx.fill();
+      for (const [x, f, c, a, k] of lay) { const i = Math.min(n - 1, Math.round(x / STEP)), t = h[i]; if (t < 3 && f > .3) continue; const y = f >= 0 ? BASE - t * f + 4 * f : BASE - f * low[i] * 3; leaf(c, x, y, a + (t - S.rest[i]) * .06, k); }
+      for (const b of S.bits) { ctx.globalAlpha = clamp(b.t * 2, 0, 1); leaf(Math.floor(b.r * 9) % 8, b.x, b.y, b.x * .05 + b.y * .07, .34 + b.r * .14); } ctx.globalAlpha = 1;
+    };
     const draw = () => {
       if (tech) { drawTech(); return; }
+      if (leafy) { drawLeaves(); return; }
       const { w, h, low } = S, n = h.length; ctx.clearRect(0, 0, w, TOP);
       const path = () => { ctx.beginPath(); ctx.moveTo(0, BASE); for (let i = 0; i < n - 1; i++) { const x = i * STEP; ctx.quadraticCurveTo(x, BASE - h[i], x + STEP / 2, BASE - (h[i] + h[i + 1]) / 2); } ctx.lineTo(w, BASE); for (let i = n - 1; i > 0; i--) { const x = i * STEP, k = Math.min(1, h[i] / 6), k2 = Math.min(1, h[i - 1] / 6); ctx.quadraticCurveTo(x, BASE + low[i] * k, x - STEP / 2, BASE + (low[i] * k + low[i - 1] * k2) / 2); } ctx.closePath(); };
       ctx.save(); ctx.shadowColor = 'rgba(0,14,20,.45)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2; const g = ctx.createLinearGradient(0, BASE - 26, 0, BASE + 12); g.addColorStop(0, '#ffffff'); g.addColorStop(.55, '#f0f5f7'); g.addColorStop(1, '#c8dae3'); ctx.fillStyle = g; path(); ctx.fill(); ctx.restore();
       ctx.save(); path(); ctx.clip(); ctx.fillStyle = ctx.createPattern(grain, 'repeat'); ctx.fillRect(0, 0, w, TOP); ctx.restore();
       ctx.fillStyle = '#fff'; for (const b of S.bits) { ctx.globalAlpha = clamp(b.t * 2, 0, 1); ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     };
-    const puff = (x, y, n, dir = 0) => { if (calm) return; for (let i = 0; i < n && S.bits.length < 90; i++) S.bits.push({ x: x + (Math.random() - .5) * 16, y, vx: dir * 60 * Math.random() + (Math.random() - .5) * 70, vy: -40 - Math.random() * 90, r: .8 + Math.random() * 1.8, t: .5 + Math.random() * .5 }); };
+    const puff = (x, y, n, dir = 0) => { if (calm) return; for (let i = 0; i < n && S.bits.length < 90; i++) S.bits.push({ x: x + (Math.random() - .5) * 16, y, vx: dir * 60 * Math.random() + (Math.random() - .5) * 70, vy: (-40 - Math.random() * 90) * (leafy ? .6 : 1), r: .8 + Math.random() * 1.8, t: .5 + Math.random() * .5 }); };
     const wake = () => { S.until = performance.now() + 16000; if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick); } };
     // cut a bowl under the hand and pile that snow up in front of it
     const push = (x, y, dir, reach = 15) => {
