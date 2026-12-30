@@ -396,6 +396,7 @@ async function eraseUser(email) {
   const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
   ['photos', 'scores', 'seen', 'library'].forEach((k) => cmds.push(['HDEL', k, email]));
   for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
+  for (const x of readLoans(await hgetall('koha'))) if (x.e === email) cmds.push(['HDEL', 'koha', x.id]);
   for (const id of (await redis('HKEYS', 'files')) || []) if (id.startsWith(`${email}|`)) cmds.push(['HDEL', 'files', id]);
   for (const [id, x] of Object.entries(clubs)) { const c = parse(x); if (c?.attendees?.includes(email)) cmds.push(['HSET', 'bookclub', id, JSON.stringify({ ...c, attendees: c.attendees.filter((e) => e !== email), auto: c.auto?.filter((e) => e !== email) })]); }
   (logs || []).filter((x) => parse(x)?.email === email).forEach((x) => cmds.push(['LREM', 'logs', 0, x]));
@@ -534,7 +535,7 @@ async function importBookClub(by) {
 }
 
 // ---------- Backup: everything except passwords, photos, covers and people's private notes ----------
-const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'library', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
+const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'library', 'koha', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
 const BACKUP_PERSON = ['progress', 'day', 'bc', 'saved'];
 async function backupPart(offset) {
   const STEP = 25, emails = ((await redis('HKEYS', 'users')) || []).sort();
@@ -568,6 +569,25 @@ async function nextClub(track) {
 const REQUEST_STATUS = ['open', 'planned', 'added', 'declined'];
 const titleKey = (t) => String(t || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
 
+// ---------- Books that came back in Koha (sent by koha/koha-sync.py). They only fill in the form on Admin -> Library Books; points still need a checked answer sheet.
+// Redis hash "koha": loan number -> { e: school email, t: title, due, d: day it came back, x: 1 = checked or hidden } ----------
+const readLoans = (raw) => Object.entries(raw).map(([id, x]) => { try { return { id, ...JSON.parse(x) }; } catch { return null; } }).filter(Boolean);
+async function saveLoans(rows) {
+  const have = new Map(readLoans(await hgetall('koha')).map((x) => [x.id, x])), cmds = [], old = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  let added = 0;
+  for (const row of rows) {
+    const [id, mail, title, due, day] = (Array.isArray(row) ? row : []).map((v) => String(v ?? '').trim()), email = String(mail || '').toLowerCase(), was = have.get(id);
+    if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || day < old || was?.x) continue;
+    const x = { e: /^[^\s@|]{1,64}@[^\s@|]+$/.test(email) && email.endsWith(`@${DOMAIN}`) ? email : '', t: str(title, 200), due: DATE_RE.test(due || '') ? due : '', d: day };
+    if (!was) added++; else if (was.e === x.e && was.t === x.t && was.due === x.due && was.d === x.d) continue;
+    cmds.push(['HSET', 'koha', id, JSON.stringify(x)]);
+  }
+  for (const x of have.values()) if (x.d < old) cmds.push(['HDEL', 'koha', x.id]);
+  for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
+  await redis('SET', 'koha:last', String(Date.now()));
+  return { added };
+}
+
 // ---------- Handler ----------
 export default async function handler(req, res) {
   // Daily Book Club import, called by the Vercel cron in vercel.json (Vercel sends "Bearer CRON_SECRET")
@@ -594,6 +614,16 @@ export default async function handler(req, res) {
       const r = await applyBookClub({ track: body.track, at: Math.min(Number(body.at) || Date.now(), Date.now()), sessions: body.sessions.slice(0, 500), checkins: body.checkins.slice(0, 20000), by: 'Book Club dashboard' });
       await redis('DEL', `cache:bcnext:${body.track}`);          // a new or changed session shows on the home page at once
       return res.json({ ok: true, points: CH.BOOK_CLUB_PTS, ...r });
+    }
+
+    // ----- Koha -> portal: books that came back (needs KOHA_KEY) -----
+    if (action === 'kohaPush') {
+      const ip = clientIp(req);
+      if (!process.env.KOHA_KEY) return fail(503, 'KOHA_KEY is not set in the portal (Vercel).');
+      if (await overLimit(`rl:koha:${ip}`, LIMITS.ipFails)) return tooMany(res);
+      if (!sameSecret(body.key, process.env.KOHA_KEY)) { await bump(`rl:koha:${ip}`, LIMITS.window); return fail(401, 'KOHA_KEY in Vercel is not the same as on this computer.'); }
+      if (!Array.isArray(body.rows) || body.rows.length > 1000) return fail(400, 'Send up to 1000 books at a time.');
+      return res.json({ ok: true, ...(await saveLoans(body.rows)) });
     }
 
     // ----- weekly backup, asked for by the Backup Apps Script (needs BACKUP_KEY) -----
@@ -803,9 +833,15 @@ export default async function handler(req, res) {
     }
     // ----- Library books: the score of a paper answer sheet. Redis hash "library": email -> books. People without an account are kept too,
     // so their points are ready when they register (refreshScore reads this hash). -----
-    if (['libList', 'libSave', 'libDelete'].includes(action)) {
+    if (['libList', 'libSave', 'libDelete', 'libHide'].includes(action)) {
       if (!admin) return fail(403, 'Admins only.');
-      if (action !== 'libList') {
+      const hideLoans = async (ids) => {            // checked, or no answer sheet: the book leaves the list and stays away
+        const list = ids.map(String).filter((x) => /^\d{1,12}$/.test(x)).slice(0, 1000), raws = list.length ? await redis('HMGET', 'koha', ...list) : [];
+        const cmds = list.flatMap((id, i) => { try { return raws[i] ? [['HSET', 'koha', id, JSON.stringify({ ...JSON.parse(raws[i]), e: '', t: '', x: 1 })]] : []; } catch { return []; } });
+        for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
+      };
+      if (action === 'libHide') await hideLoans(Array.isArray(body.ids) ? body.ids : []);
+      if (['libSave', 'libDelete'].includes(action)) {
         const email = str(body.email, 120).toLowerCase(), books = parseLib(await redis('HGET', 'library', email));
         let what = '';
         if (action === 'libSave') {
@@ -828,12 +864,14 @@ export default async function handler(req, res) {
         if (Object.keys(books).length) await redis('HSET', 'library', email, JSON.stringify(books)); else await redis('HDEL', 'library', email);
         const u = await redis('HGET', 'users', email);
         if (u) await refreshScore(JSON.parse(u));
+        if (action === 'libSave' && body.loan) await hideLoans([body.loan]);
         await log(email, what, str(body.title, 200));
       }
-      const [all, users] = await Promise.all([hgetall('library'), hgetall('users')]);
+      const [all, users, koha, last] = await Promise.all([hgetall('library'), hgetall('users'), hgetall('koha'), redis('GET', 'koha:last')]);
       const people = parseUsers(users).map((u) => ({ email: u.email, name: u.name, type: userType(u) })), names = new Map(people.map((p) => [p.email, p.name]));
       const books = Object.entries(all).flatMap(([email, raw]) => Object.entries(parseLib(raw)).map(([id, x]) => ({ id, email, name: names.get(email) || '', title: x.t, score: x.s, late: !!x.late, points: x.p, date: x.d }))).sort((a, b) => b.date.localeCompare(a.date) || a.email.localeCompare(b.email));
-      return res.json({ books, people });
+      const loans = readLoans(koha).filter((x) => !x.x).map((x) => ({ id: x.id, email: x.e, name: names.get(x.e) || '', title: x.t, due: x.due, date: x.d, late: !!x.due && x.d > x.due })).sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+      return res.json({ books, people, loans, kohaLast: Number(last) || 0 });
     }
     // ----- Book Club (in-person sessions): an admin records who attended; each session = CH.BOOK_CLUB_PTS on Overall -----
     if (action === 'bcSessions') {

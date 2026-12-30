@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Library, Printer, Save, Trash2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookDown, Library, Printer, Save, Trash2, X } from 'lucide-react';
 import { LIB, libPoints } from './libraryRules.js';
 
 // Admin -> Library Books: when a paper book comes back with its answer sheet, type the score here. The points are added at once.
@@ -20,6 +20,8 @@ export default function LibraryAdmin({ api, flash, questions }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [q, setQ] = useState('');
+  const [loan, setLoan] = useState('');           // the Koha loan that filled in the form
+  const form = useRef(null);
   useEffect(() => { api('libList').then(setData).catch((e) => setErr(e.message)); }, [api]);
   const people = useMemo(() => data?.people || [], [data]), books = data?.books || [];
   const person = people.find((p) => p.email === email), typed = who.trim().toLowerCase();
@@ -29,19 +31,38 @@ export default function LibraryAdmin({ api, flash, questions }) {
   const send = useCallback(async (action, body) => { setBusy(true); setErr(''); try { setData(await api(action, body)); setBusy(false); return true; } catch (e) { setErr(e.message); setBusy(false); return false; } }, [api]);
   const save = async (e) => {
     e.preventDefault();
-    if (ready && await send('libSave', { email: target, title, date, late, score })) {
+    if (ready && await send('libSave', { email: target, title, date, late, score, loan })) {
       flash?.(`Saved: +${libPoints(score, late)} points${person ? ` for ${person.name}` : '. They are added when this person registers'}.`);
-      setWho(''); setEmail(''); setTitle(''); setLate(false); setMarks(empty()); setDate(today());
+      setWho(''); setEmail(''); setTitle(''); setLate(false); setMarks(empty()); setDate(today()); setLoan('');
     }
   };
   const remove = async (b) => { if (window.confirm(`Take back ${b.points} points for "${b.title}" from ${b.name || b.email}?`) && await send('libDelete', { email: b.email, id: b.id })) flash?.('Points taken back.'); };
+  const loans = data?.loans || [];
+  const check = (l) => {
+    const known = people.some((p) => p.email === l.email);
+    setErr(''); setLoan(l.id); setEmail(known ? l.email : ''); setWho(known ? '' : l.email); setTitle(l.title); setDate(l.date); setLate(l.late); setMarks(empty());
+    form.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  const hide = async (ids) => { if (ids.length > 1 && !window.confirm(`Remove all ${ids.length} books from this list? Nobody loses points.`)) return; if (await send('libHide', { ids })) flash?.('Removed from the list.'); };
   const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-6">
       <div><h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Library className="w-6 h-6 text-amber-400" /> Library Books</h2>
         <p className="text-slate-400 text-sm">Give the answer sheet with the book. When both come back, check the answers and type the score here. A book gives up to {LIB.MAX} points, a late book half. At most {LIB.MAX_MONTH} books a month for one person.</p>
         <div className="flex flex-wrap gap-2 mt-3">{[['english', 'Print the sheet (English)'], ['khmer', 'Print the sheet (Khmer)']].map(([k, t]) => <a key={k} href={`/answer-sheet-a5-${k}.pdf`} target="_blank" rel="noreferrer" className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Printer className="w-4 h-4" /> {t}</a>)}</div></div>
-      <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+      {data?.kohaLast > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><h3 className="font-bold text-slate-100 flex items-center gap-2"><BookDown className="w-5 h-5 text-amber-400" /> Came back, from Koha ({loans.length})</h3>
+            <p className="text-xs text-slate-400">Click Check when you have the answer sheet. Click No sheet if there is none. New books come once a week. Last update from Koha: {new Date(data.kohaLast).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p></div>
+          {loans.length > 1 && <button type="button" onClick={() => hide(loans.map((l) => l.id))} disabled={busy} className="text-xs font-semibold text-slate-400 hover:text-slate-100 hover:underline">Remove all from the list</button>}
+        </div>
+        {!loans.length ? <p className="text-sm text-slate-400">No books are waiting.</p> : <div className="divide-y divide-slate-800 max-h-96 overflow-y-auto">{loans.slice(0, 300).map((l) => <div key={l.id} className={`py-2.5 flex flex-wrap items-center gap-3 ${loan === l.id ? 'bg-amber-500/10' : ''}`}>
+          <div className="flex-1 basis-64 min-w-0"><div translate="no" className="text-sm font-semibold text-slate-100">{l.title || 'No title'}</div><div className="text-xs text-slate-400">{l.email ? <span translate="no">{l.name ? `${l.name}, ` : ''}{l.email}</span> : 'No school email in Koha'}{l.email && !l.name && ' (no account yet)'}</div></div>
+          <div className="text-xs font-mono text-slate-400">{l.date}{l.late && <b className="ml-2 font-sans text-rose-400">late</b>}</div>
+          <button type="button" onClick={() => check(l)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Check</button>
+          <button type="button" onClick={() => hide([l.id])} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">No sheet</button></div>)}</div>}
+      </section>}
+      <form ref={form} onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-1.5"><label htmlFor="lib-who" className="text-sm font-semibold text-slate-300">Person</label>
             {email ? <div className={`${input} flex items-center justify-between gap-2`}><span translate="no"><b>{person?.name}</b> <span className="text-xs text-slate-400">{email}</span></span><button type="button" onClick={() => { setEmail(''); setWho(''); }} aria-label="Choose another person" className="text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button></div>
