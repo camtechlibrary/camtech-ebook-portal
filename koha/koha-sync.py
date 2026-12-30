@@ -77,7 +77,7 @@ def read_koha(c):
     if rows and any(k not in rows[0] for k in need): raise Problem('The report does not have the right columns.')
     # an email that is not a school email never leaves this computer
     school = lambda m: m if m.endswith('@camtech.edu.kh') else ''
-    return [[r['issue_id'].strip(), school((r['email'] or '').strip().lower()), re.sub(r'[\s/:;,]+$', '', r['title'] or ''), day(r['date_due']), day(r['returndate'])] for r in rows]
+    return [[r['issue_id'].strip(), school((r['email'] or '').strip().lower()), re.sub(r'[\s/:;,]+$', '', r['title'] or ''), day(r['date_due']), day(r['returndate']), (r.get('borrowernumber') or '').strip(), ' '.join((r.get('name') or '').split())] for r in rows]
 
 
 def send(c, rows):
@@ -108,6 +108,7 @@ def auto():
 def run():
     if not os.path.exists(CONF): raise Problem('Run setup first: python3 koha-sync.py setup')
     with open(CONF) as f: c = json.load(f)
+    if os.path.exists(COPY) and os.path.abspath(__file__) != COPY: shutil.copy(__file__, COPY)      # the weekly timer uses this version too
     if c.get('refused'): raise Problem('Koha refused this user name or password last time. Run setup again.')
     print('Reading Koha. This can take 1 to 3 minutes...', flush=True)
     try: rows = read_koha(c)
@@ -118,6 +119,7 @@ def run():
         print(f'Koha does not answer ({e}). Are you on the campus network? It tries again later.'); return
     bad = sum(not r[4] for r in rows)
     print(f'{len(rows)} returned books in Koha: {sum(bool(r[1]) for r in rows)} with a school email, {sum(bool(r[3]) and r[4] > r[3] for r in rows)} late.' + (f' {bad} have a date I cannot read.' if bad else ''))
+    if rows and not any(r[6] for r in rows): print('The report has no names yet, so people are found by email only.')
     try: added, early = send(c, rows)
     except OSError as e: raise Problem(f'The library website does not answer ({e}).')
     with open(CONF, 'w') as f: json.dump({**c, 'sent': week()}, f)

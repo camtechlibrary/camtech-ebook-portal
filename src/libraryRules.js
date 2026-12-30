@@ -9,3 +9,21 @@ export const LIB = {
 // It is dated on the day of the last return, so it counts in that term and in All time, not in the challenge that starts on 1 January 2027.
 export const EARLY = { FROM: '2026-10-20', TO: '2026-12-31', PTS: 300, ID: 'early', TITLE: 'Books returned before the answer sheets' };
 export const libPoints = (score, late) => (late ? Math.round(score / 2) : score);      // a late book gives half
+
+// Who is this Koha reader on the site? First the school email, then the name: same words in any order ("Pich Soksovann" = "SOKSOVANN Pich").
+const words = (n) => [...new Set(String(n || '').normalize('NFKC').toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean))].sort();
+export const nameKey = (n) => { const k = words(n).join(''); return k.length >= 6 ? k : ''; };      // too short is not safe to match
+// people: [{ email, name }] -> (email, name in Koha) -> { to: account email or '', how: 'email' | 'name' | 'check' (email and name do not agree) | 'many' | '' }
+export function matcher(people) {
+  const mails = new Map(people.map((p) => [p.email, p.name])), byName = new Map();
+  for (const p of people) { const k = nameKey(p.name); if (k) byName.set(k, [...(byName.get(k) || []), p.email]); }
+  return (email, name) => {
+    const same = byName.get(nameKey(name)) || [];
+    if (mails.has(email)) {
+      const mine = words(mails.get(email));
+      if (!words(name).length || same.includes(email) || words(name).some((w) => w.length > 1 && mine.includes(w))) return { to: email, how: 'email' };
+      return { to: same.length === 1 ? same[0] : email, how: 'check' };
+    }
+    return same.length === 1 ? { to: same[0], how: 'name' } : { to: '', how: same.length ? 'many' : '' };
+  };
+}

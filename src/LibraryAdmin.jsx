@@ -9,6 +9,16 @@ const btn = 'px-4 py-2.5 rounded-xl text-sm font-bold inline-flex items-center j
 const empty = () => Array(LIB.QUESTIONS).fill(null);
 const CHOICES = Array.from({ length: LIB.EACH / LIB.STEP + 1 }, (_, i) => i * LIB.STEP);
 
+// How a Koha reader was found on the site
+function Found({ x }) {
+  const koha = <>In Koha: <span translate="no">{[x.koha, x.email].filter(Boolean).join(', ') || 'no name, no school email'}</span></>;
+  if (x.how === 'email') return <span className="block text-xs text-slate-400"><span translate="no">{x.to}</span> (same email)</span>;
+  if (x.how === 'name') return <span className="block text-xs text-slate-400"><span translate="no">{x.to}</span> <b className="text-amber-400">(found by name)</b> {koha}</span>;
+  if (x.how === 'check') return <span className="block text-xs text-slate-400"><span translate="no">{x.to}</span> <b className="text-rose-400">Please check: the email and the name are different people.</b> {koha}</span>;
+  if (x.how === 'many') return <span className="block text-xs text-slate-400"><b className="text-rose-400">More than one account has this name. Correct the email in Koha.</b> {koha}</span>;
+  return <span className="block text-xs text-slate-400">No account yet.{x.ok && ' Gets the points when registering with this email.'} {koha}</span>;
+}
+
 export default function LibraryAdmin({ api, flash, questions }) {
   const [data, setData] = useState(null);
   const [who, setWho] = useState('');             // what is typed: a name or an email
@@ -39,13 +49,14 @@ export default function LibraryAdmin({ api, flash, questions }) {
   const remove = async (b) => { if (window.confirm(`Take back ${b.points} points for "${b.title}" from ${b.name || b.email}?`) && await send('libDelete', { email: b.email, id: b.id })) flash?.('Points taken back.'); };
   const loans = data?.loans || [];
   const check = (l) => {
-    const known = people.some((p) => p.email === l.email);
-    setErr(''); setLoan(l.id); setEmail(known ? l.email : ''); setWho(known ? '' : l.email); setTitle(l.title); setDate(l.date); setLate(l.late); setMarks(empty());
+    setErr(''); setLoan(l.id); setEmail(l.to); setWho(l.to ? '' : l.email || l.koha); setTitle(l.title); setDate(l.date); setLate(l.late); setMarks(empty());
     form.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   const hide = async (ids) => { if (ids.length > 1 && !window.confirm(`Remove all ${ids.length} books from this list? Nobody loses points.`)) return; if (await send('libHide', { ids })) flash?.('Removed from the list.'); };
   const early = data?.early || [];
-  const giveEarly = async () => { if (window.confirm(`Give ${EARLY.PTS} points to ${early.length} people? Each person gets them once.`) && await send('libEarly', {})) flash?.('The points are added.'); };
+  const [ticks, setTicks] = useState({});        // person -> ticked or not; at first everyone who is matched without doubt
+  const can = early.filter((p) => p.to), isOn = (p) => ticks[p.id] ?? p.how !== 'check', chosen = can.filter(isOn), later = early.filter((p) => !p.to && p.email && !p.ok).length;
+  const giveEarly = async () => { if (window.confirm(`Give ${EARLY.PTS} points to ${chosen.length} people? Each person gets them once.`) && await send('libEarly', { ids: chosen.map((p) => p.id) })) flash?.('The points are added.'); };
   const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="space-y-6">
@@ -55,10 +66,13 @@ export default function LibraryAdmin({ api, flash, questions }) {
       {early.length > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex-1 basis-72"><h3 className="font-bold text-slate-100 flex items-center gap-2"><Gift className="w-5 h-5 text-amber-400" /> Returned before the answer sheets ({early.length} people)</h3>
-            <p className="text-xs text-slate-400">These people returned library books from 20 October to 31 December 2026. Each person gets {EARLY.PTS} points once, for one book or many.</p></div>
-          <button type="button" onClick={giveEarly} disabled={busy} className={`${btn} bg-emerald-600 hover:bg-emerald-500 text-white`}>{busy ? 'Please wait...' : `Give ${EARLY.PTS} points to each`}</button>
+            <p className="text-xs text-slate-400">These people returned library books from 20 October to 31 December 2026. Each person gets {EARLY.PTS} points once, for one book or many. Check the names, then give the points. People with no account and a correct school email get them when they register.</p></div>
+          <button type="button" onClick={giveEarly} disabled={busy || !(chosen.length || later)} className={`${btn} bg-emerald-600 hover:bg-emerald-500 text-white`}>{busy ? 'Please wait...' : `Give ${EARLY.PTS} points to ${chosen.length} people`}</button>
         </div>
-        <details><summary className="text-xs font-semibold text-slate-300 cursor-pointer">Show the people</summary><div className="mt-2 max-h-60 overflow-y-auto divide-y divide-slate-800">{early.map((p) => <div key={p.email} className="py-1.5 flex flex-wrap justify-between gap-2 text-xs"><span translate="no" className="text-slate-300">{p.name ? `${p.name}, ` : ''}{p.email}{!p.name && ' (no account yet)'}</span><span className="font-mono text-slate-400">{p.date}</span></div>)}</div></details>
+        <div className="max-h-96 overflow-y-auto divide-y divide-slate-800">{early.map((p) => <label key={p.id} className="py-2 flex items-center gap-3 text-sm">
+          <input type="checkbox" checked={!!p.to && isOn(p)} disabled={!p.to || busy} onChange={(e) => setTicks({ ...ticks, [p.id]: e.target.checked })} className="w-4 h-4 accent-amber-500 shrink-0" />
+          <span className="flex-1 min-w-0"><span translate="no" className="block text-slate-100 font-semibold">{p.name || p.koha || p.email}</span><Found x={p} /></span>
+          <span className="font-mono text-xs text-slate-400">{p.date}</span></label>)}</div>
       </section>}
       {data?.kohaLast > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -67,7 +81,7 @@ export default function LibraryAdmin({ api, flash, questions }) {
           {loans.length > 1 && <button type="button" onClick={() => hide(loans.map((l) => l.id))} disabled={busy} className="text-xs font-semibold text-slate-400 hover:text-slate-100 hover:underline">Remove all from the list</button>}
         </div>
         {!loans.length ? <p className="text-sm text-slate-400">No books are waiting.</p> : <div className="divide-y divide-slate-800 max-h-96 overflow-y-auto">{loans.slice(0, 300).map((l) => <div key={l.id} className={`py-2.5 flex flex-wrap items-center gap-3 ${loan === l.id ? 'bg-amber-500/10' : ''}`}>
-          <div className="flex-1 basis-64 min-w-0"><div translate="no" className="text-sm font-semibold text-slate-100">{l.title || 'No title'}</div><div className="text-xs text-slate-400">{l.email ? <span translate="no">{l.name ? `${l.name}, ` : ''}{l.email}</span> : 'No school email in Koha'}{l.email && !l.name && ' (no account yet)'}</div></div>
+          <div className="flex-1 basis-64 min-w-0"><div translate="no" className="text-sm font-semibold text-slate-100">{l.title || 'No title'}</div>{l.name && <div translate="no" className="text-xs text-slate-300">{l.name}</div>}<Found x={l} /></div>
           <div className="text-xs font-mono text-slate-400">{l.date}{l.late && <b className="ml-2 font-sans text-rose-400">late</b>}</div>
           <button type="button" onClick={() => check(l)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Check</button>
           <button type="button" onClick={() => hide([l.id])} disabled={busy} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">No sheet</button></div>)}</div>}
