@@ -592,6 +592,9 @@ Library books ⇒ សៀវភៅបណ្ណាល័យ
 Library Books ⇒ សៀវភៅបណ្ណាល័យ
 up to 1000 a book ⇒ រហូតដល់ 1000 ក្នុងមួយក្បាល
 Borrow a paper book from the library and answer the 10 questions on the answer sheet. The library checks it when you return the book. A late book gives half. Up to 4 books a month. ⇒ ខ្ចីសៀវភៅក្រដាសពីបណ្ណាល័យ ហើយឆ្លើយសំណួរ 10 លើសន្លឹកចម្លើយ។ បណ្ណាល័យពិនិត្យវា ពេលអ្នកសងសៀវភៅ។ សងយឺតបានពាក់កណ្តាលពិន្ទុ។ រហូតដល់ 4 ក្បាលក្នុងមួយខែ។
+Library books before 2027 ⇒ សៀវភៅបណ្ណាល័យមុនឆ្នាំ 2027
+1000 a book ⇒ 1000 ក្នុងមួយក្បាល
+Every library book returned before 1 January 2027 gives 1000 points, only in All time. From 1 January 2027, a book needs an answer sheet. ⇒ សៀវភៅបណ្ណាល័យនីមួយៗដែលបានសងមុនថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 បាន 1000 ពិន្ទុ តែនៅក្នុង «គ្រប់ពេល» ប៉ុណ្ណោះ។ ចាប់ពីថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 សៀវភៅត្រូវមានសន្លឹកចម្លើយ។
 {n} checked: +{n} points ⇒ បានពិនិត្យ {1} ក្បាល៖ +{2} ពិន្ទុ
 +{n} points ⇒ +{1} ពិន្ទុ
 Do I get points for library books? ⇒ តើខ្ញុំបានពិន្ទុសម្រាប់សៀវភៅបណ្ណាល័យដែរឬទេ?
@@ -648,7 +651,7 @@ All time ⇒ គ្រប់ពេល
 Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
 {*}: points earned from {*} to {*}. ⇒ {1}៖ ពិន្ទុដែលទទួលបានពី {2} ដល់ {3}។
-All time: every point since the portal started, and all library books returned before 2027. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម និងសៀវភៅបណ្ណាល័យទាំងអស់ដែលបានសងមុនឆ្នាំ 2027។ វាមិនត្រឡប់ទៅសូន្យទេ។
+All time: every point since the portal started, and 1000 points for every library book returned before 2027. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម និង 1000 ពិន្ទុសម្រាប់សៀវភៅបណ្ណាល័យនីមួយៗដែលបានសងមុនឆ្នាំ 2027។ វាមិនត្រឡប់ទៅសូន្យទេ។
 Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + សៀវភៅបណ្ណាល័យ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 {*} counts only {*}-day points (streak bonuses go to the track of the 3rd day). ⇒ {1} រាប់តែពិន្ទុនៅថ្ងៃ{2} (ពិន្ទុអានជាប់គ្នាចូលទៅប្រភេទនៃថ្ងៃទី 3)។
 Your rank · ⇒ ចំណាត់ថ្នាក់របស់អ្នក ·

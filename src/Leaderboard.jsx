@@ -139,7 +139,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       {winners && isAdmin && <Winners api={api} flash={flash} onClose={() => setWinners(false)} />}
       {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started, and all library books returned before 2027. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started, and 1000 points for every library book returned before 2027. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}

@@ -9,6 +9,7 @@ const RULES = [
   ['Streak', '+50', 'For every 3 reading days in a row. You may rest up to 2 days a week without losing it.'],
   ['All-Rounder', '+50 a week', 'Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday).'],
   ['Library books', 'up to 1000 a book', 'Borrow a paper book from the library and answer the 10 questions on the answer sheet. The library checks it when you return the book. A late book gives half. Up to 4 books a month.'],
+  ['Library books before 2027', '1000 a book', 'Every library book returned before 1 January 2027 gives 1000 points, only in All time. From 1 January 2027, a book needs an answer sheet.'],
   ['Book Club', '+200 a session', 'Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0.'],
 ];
 export default function HowPoints({ onClose }) {

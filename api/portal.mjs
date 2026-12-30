@@ -598,6 +598,18 @@ async function settleGifts(users, by, pick = (x, m) => m.how === 'email' || m.ho
   for (const [email, list] of byMail) { given += await giftBooks(list, email, by); done += list.length; await refreshScore(users.find((u) => u.email === email)); }
   return { given, waiting: wait.length - done };
 }
+// When EARLY.PTS changes (300 -> 1000 on 30 December 2026), books that already have points get the new number
+async function updateGifts(users) {
+  for (const [email, raw] of Object.entries(await hgetall('library'))) {
+    const books = parseLib(raw), old = Object.values(books).filter((x) => x?.g && x.p !== EARLY.PTS);
+    if (!old.length) continue;
+    for (const x of old) x.p = x.s = EARLY.PTS;
+    await redis('HSET', 'library', email, JSON.stringify(books));
+    const u = users.find((v) => v.email === email);
+    if (u) await refreshScore(u);
+    await log(email, `Library books returned before 2027 now give ${EARLY.PTS} points: ${old.length} books`, '');
+  }
+}
 async function saveLoans(rows) {
   const have = new Map(readLoans(await hgetall('koha')).map((x) => [x.id, x])), cmds = [], old = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
   // Returns up to EARLY.TO have no answer sheet: they give points by themselves
@@ -622,6 +634,7 @@ async function saveLoans(rows) {
   for (const x of have.values()) if (x.d < old) cmds.push(['HDEL', 'koha', x.id]);
   for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
   await redis('SET', 'koha:last', String(Date.now()));
+  await updateGifts(users);
   return { added, ...(await settleGifts(users, 'from Koha')) };
 }
 

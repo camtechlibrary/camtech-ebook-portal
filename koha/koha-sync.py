@@ -123,7 +123,7 @@ def run():
     try: added, given, waiting = send(c, rows)
     except OSError as e: raise Problem(f'The library website does not answer ({e}).')
     with open(CONF, 'w') as f: json.dump({**c, 'sent': week()}, f)
-    print(f'{time.strftime("%Y-%m-%d %H:%M")} Sent. {added} new books to check.' + (f' {given} books got 300 points.' if given else '') + (f' {waiting} books wait for an account or a check.' if waiting else '') + ' See Admin -> Library Books.')
+    print(f'{time.strftime("%Y-%m-%d %H:%M")} Sent. {added} new books to check.' + (f' {given} older books got points.' if given else '') + (f' {waiting} books wait for an account or a check.' if waiting else '') + ' See Admin -> Library Books.')
 
 
 def ctl(*a):
