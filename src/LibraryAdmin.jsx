@@ -1,0 +1,79 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Library, Printer, Save, Trash2, X } from 'lucide-react';
+import { LIB, libPoints } from './libraryRules.js';
+
+// Admin -> Library Books: when a paper book comes back with its answer sheet, type the score here. The points are added at once.
+const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);      // Cambodia time
+const input = 'w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500';
+const btn = 'px-4 py-2.5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50';
+const empty = () => Array(LIB.QUESTIONS).fill(null);
+const CHOICES = Array.from({ length: LIB.EACH / LIB.STEP + 1 }, (_, i) => i * LIB.STEP);
+
+export default function LibraryAdmin({ api, flash, questions }) {
+  const [data, setData] = useState(null);
+  const [who, setWho] = useState('');             // what is typed: a name or an email
+  const [email, setEmail] = useState('');         // the chosen person
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState(today);
+  const [late, setLate] = useState(false);
+  const [marks, setMarks] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [q, setQ] = useState('');
+  useEffect(() => { api('libList').then(setData).catch((e) => setErr(e.message)); }, [api]);
+  const people = useMemo(() => data?.people || [], [data]), books = data?.books || [];
+  const person = people.find((p) => p.email === email), typed = who.trim().toLowerCase();
+  const found = useMemo(() => (typed.length < 2 || email ? [] : people.filter((p) => p.name.toLowerCase().includes(typed) || p.email.includes(typed)).slice(0, 6)), [people, typed, email]);
+  const isMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed), target = email || (isMail ? typed : '');
+  const score = marks.reduce((a, m) => a + (m || 0), 0), left = marks.filter((m) => m === null).length, ready = target && title.trim() && !left && score > 0;
+  const send = useCallback(async (action, body) => { setBusy(true); setErr(''); try { setData(await api(action, body)); setBusy(false); return true; } catch (e) { setErr(e.message); setBusy(false); return false; } }, [api]);
+  const save = async (e) => {
+    e.preventDefault();
+    if (ready && await send('libSave', { email: target, title, date, late, score })) {
+      flash?.(`Saved: +${libPoints(score, late)} points${person ? ` for ${person.name}` : '. They are added when this person registers'}.`);
+      setWho(''); setEmail(''); setTitle(''); setLate(false); setMarks(empty()); setDate(today());
+    }
+  };
+  const remove = async (b) => { if (window.confirm(`Take back ${b.points} points for "${b.title}" from ${b.name || b.email}?`) && await send('libDelete', { email: b.email, id: b.id })) flash?.('Points taken back.'); };
+  const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="space-y-6">
+      <div><h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Library className="w-6 h-6 text-amber-400" /> Library Books</h2>
+        <p className="text-slate-400 text-sm">Give the answer sheet with the book. When both come back, check the answers and type the score here. A book gives up to {LIB.MAX} points, a late book half. At most {LIB.MAX_MONTH} books a month for one person.</p>
+        <div className="flex flex-wrap gap-2 mt-3">{[['english', 'Print the sheet (English)'], ['khmer', 'Print the sheet (Khmer)']].map(([k, t]) => <a key={k} href={`/answer-sheet-a5-${k}.pdf`} target="_blank" rel="noreferrer" className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Printer className="w-4 h-4" /> {t}</a>)}</div></div>
+      <form onSubmit={save} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-1.5"><label htmlFor="lib-who" className="text-sm font-semibold text-slate-300">Person</label>
+            {email ? <div className={`${input} flex items-center justify-between gap-2`}><span translate="no"><b>{person?.name}</b> <span className="text-xs text-slate-400">{email}</span></span><button type="button" onClick={() => { setEmail(''); setWho(''); }} aria-label="Choose another person" className="text-slate-400 hover:text-slate-100"><X className="w-4 h-4" /></button></div>
+              : <input id="lib-who" value={who} onChange={(e) => setWho(e.target.value)} autoComplete="off" placeholder="Name or school email" className={input} />}
+            {found.length > 0 && <div className="rounded-xl border border-slate-700 bg-slate-950 divide-y divide-slate-800">{found.map((p) => <button key={p.email} type="button" onClick={() => setEmail(p.email)} className="w-full text-left px-3 py-2 text-sm hover:bg-slate-800"><b translate="no" className="text-slate-100">{p.name}</b> <span className="text-xs text-slate-400">{p.email}</span></button>)}</div>}
+            {!email && isMail && !found.length && <p className="text-xs text-slate-400">No account yet. The points are kept and added when this person registers with this email.</p>}
+            {!email && !isMail && typed.length > 1 && !found.length && data && <p className="text-xs text-slate-400">Not found. If this person has no account, type the school email.</p>}</div>
+          <div className="space-y-1.5"><label htmlFor="lib-title" className="text-sm font-semibold text-slate-300">Book title</label><input id="lib-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} className={input} /></div>
+          <div className="space-y-1.5"><label htmlFor="lib-date" className="text-sm font-semibold text-slate-300">Came back on</label><input id="lib-date" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} required className={input} /></div>
+          <label className="flex items-center gap-2 text-sm text-slate-300 md:pt-7"><input type="checkbox" checked={late} onChange={(e) => setLate(e.target.checked)} className="w-4 h-4 accent-amber-500" /> It came back late (half points)</label>
+        </div>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold text-slate-300">Score for each answer</span><button type="button" onClick={() => setMarks(Array(LIB.QUESTIONS).fill(LIB.EACH))} className="text-xs font-semibold text-blue-400 hover:underline">All {LIB.EACH}</button></div>
+          <div className="grid lg:grid-cols-2 gap-x-8">
+            {marks.map((m, i) => <div key={i} className="flex items-center gap-3 py-1.5 border-b border-slate-800" role="group" aria-label={`Answer ${i + 1}`}><span className="flex-1 min-w-0 text-xs text-slate-300">{i + 1}. {questions[i]}</span>
+              <span className="flex gap-1 shrink-0">{CHOICES.map((c) => <button key={c} type="button" aria-pressed={m === c} onClick={() => setMarks(marks.map((x, j) => (j === i ? c : x)))} className={`w-11 py-1.5 rounded-lg text-xs font-bold font-mono ${m === c ? 'bg-amber-500 text-[#020617]' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>{c}</button>)}</span></div>)}
+          </div>
+        </div>
+        {err && <p role="alert" className="text-sm text-rose-400">{err}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-slate-300 text-sm"><b className="text-2xl font-mono text-amber-400">{libPoints(score, late)}</b> points{left > 0 && left < LIB.QUESTIONS && <span className="text-slate-400"> ({left} answers left)</span>}</p>
+          <button disabled={!ready || busy} className={`${btn} bg-emerald-600 hover:bg-emerald-500 text-white`}><Save className="w-4 h-4" /> Save the points</button>
+        </div>
+      </form>
+      {data && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-slate-100">Checked books ({books.length})</h3>{books.length > 5 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person or a book" aria-label="Search a person or a book" className={`${input} max-w-xs`} />}</div>
+        {!books.length ? <p className="text-sm text-slate-400">No books yet.</p> :
+          <div className="overflow-auto max-h-[480px]"><table className="w-full min-w-[720px] text-left text-xs">
+            <thead className="text-slate-400 border-b border-slate-800"><tr>{['Date', 'Person', 'Book', 'Points', ''].map((h, i) => <th key={i} className="p-2">{h}</th>)}</tr></thead>
+            <tbody className="divide-y divide-slate-800">{shown.slice(0, 300).map((b) => <tr key={b.id}><td className="p-2 font-mono text-slate-400 whitespace-nowrap">{b.date}</td><td className="p-2"><div translate="no" className="text-slate-100 font-semibold">{b.name || b.email}</div>{b.name ? <div className="text-[11px] text-slate-400">{b.email}</div> : <div className="text-[11px] text-slate-400">No account yet</div>}</td><td translate="no" className="p-2 text-slate-300">{b.title}</td><td className="p-2 font-mono font-bold text-amber-400">{b.points}{b.late && <span className="text-slate-400 font-sans font-normal"> (late)</span>}</td><td className="p-2 text-right"><button onClick={() => remove(b)} disabled={busy} title="Take back" aria-label="Take back" className="p-1.5 text-slate-400 hover:text-rose-400"><Trash2 className="w-4 h-4" /></button></td></tr>)}</tbody>
+          </table></div>}
+      </section>}
+    </div>
+  );
+}

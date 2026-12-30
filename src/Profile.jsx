@@ -168,6 +168,7 @@ export default function Profile({ api, user, setUser, photo, setPhoto, books, go
               ))}
             </div>
             {st?.allTime?.bcSessions > 0 && <div className="text-xs text-slate-300 flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-bold">Book Club</span> Attended {st.allTime.bcSessions} {st.allTime.bcSessions > 1 ? 'sessions' : 'session'} in person: +{st.allTime.bookclub.toLocaleString('en-US')} points</div>}
+            {st?.allTime?.libBooks > 0 && <div className="text-xs text-slate-300 flex items-center gap-2"><span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/40 font-bold">Library books</span> {`${st.allTime.libBooks} checked: +${st.allTime.library.toLocaleString('en-US')} points`}</div>}
             {st?.terms?.length > 0 && (
               <div>
                 <div className="text-xs font-semibold text-slate-300 mb-2">Points by term</div>

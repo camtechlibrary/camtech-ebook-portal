@@ -3,6 +3,7 @@
 // Env vars: AUTH_SECRET, optional BOOKCLUB_URL + BOOKCLUB_KEY (Book Club import) and CRON_SECRET (daily import) (+ Redis vars added automatically by Vercel)
 import crypto from 'node:crypto';
 import { siteOnly, FILE_DAYS } from '../src/fileRules.js';
+import { LIB, libPoints } from '../src/libraryRules.js';
 
 // ---------- Rules (change here) ----------
 const DOMAIN = 'camtech.edu.kh';
@@ -202,14 +203,17 @@ const validDaysFrom = (daysRaw) => Object.values(daysRaw)
   .map((d) => ({ date: d.date, track: d.track, pts: evalDay(d).pts }))
   .sort((a, b) => a.date.localeCompare(b.date));
 // bcDates: dates of the Book Club sessions the person attended (recorded by an admin)
-function buildCh(valid, terms, bcDates = []) {
-  const withBc = (sum, dates) => ({ ...sum, bcSessions: dates.length, bookclub: dates.length * CH.BOOK_CLUB_PTS });
-  const ch = { termsKey: termsKey(terms), terms: {}, all: withBc(summarize(valid), bcDates) };
-  for (const t of terms) ch.terms[t.id] = withBc(summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end)), bcDates.filter((d) => d >= t.start && d <= t.end));
+// lib: library books with a checked answer sheet [{ d: day, p: points }]
+function buildCh(valid, terms, bcDates = [], lib = []) {
+  const withBc = (sum, dates, books) => ({ ...sum, bcSessions: dates.length, bookclub: dates.length * CH.BOOK_CLUB_PTS, libBooks: books.length, library: books.reduce((a, x) => a + x.p, 0) });
+  const ch = { termsKey: termsKey(terms), terms: {}, all: withBc(summarize(valid), bcDates, lib) };
+  for (const t of terms) ch.terms[t.id] = withBc(summarize(valid.filter((d) => d.date >= t.start && d.date <= t.end)), bcDates.filter((d) => d >= t.start && d <= t.end), lib.filter((x) => x.d >= t.start && x.d <= t.end));
   return ch;
 }
 const bcDatesFrom = (raw) => Object.values(raw || {}).filter((d) => DATE_RE.test(d)).sort();
-const overallOf = (x) => (x ? x.reader + x.researcher + x.allr + (x.bookclub || 0) : 0);
+const parseLib = (raw) => { try { return JSON.parse(raw || '{}') || {}; } catch { return {}; } };            // id -> { t: title, p: points, s: score, late, d: day, by }
+const libFrom = (raw) => Object.values(parseLib(raw)).filter((x) => x && DATE_RE.test(x.d) && x.p > 0);
+const overallOf = (x) => (x ? x.reader + x.researcher + x.allr + (x.bookclub || 0) + (x.library || 0) : 0);
 // A score record's points for one term (null if the record was made before the terms last changed)
 const termOf = (ch, terms, id) => (ch && ch.termsKey === termsKey(terms) && ch.terms ? ch.terms[id] || null : null);
 
@@ -231,9 +235,9 @@ function readScore(raw) {
   return { ...s, v: SCORE_V, points: (s.points || 0) * 10, ...(s.ch ? { ch: { ...s.ch, all: big(s.ch.all), terms: Object.fromEntries(Object.entries(s.ch.terms || {}).map(([k, x]) => [k, big(x)])) } } : {}) };
 }
 async function refreshScore(user) {
-  const [prog, daysRaw, terms, bcRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`)]);
+  const [prog, daysRaw, terms, bcRaw, libRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`), redis('HGET', 'library', user.email)]);
   const base = calcScore(user, prog);
-  const ch = buildCh(validDaysFrom(daysRaw), terms, bcDatesFrom(bcRaw));
+  const ch = buildCh(validDaysFrom(daysRaw), terms, bcDatesFrom(bcRaw), libFrom(libRaw));
   base.ch = ch; base.v = SCORE_V;
   base.points = overallOf(ch.all) + base.finished * CH.FINISH_BONUS;
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
@@ -258,7 +262,7 @@ async function leaderboard(me, asAdmin, board, scope, group, terms) {
     const pts = board === 'researcher' ? s.researcher : board === 'overall' ? overallOf(s) : s.reader;
     if (pts <= 0) continue;
     rows.push({
-      email: rec.email, name: rec.name, type: rec.type || 'student', points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks, bookclub: s.bookclub || 0, bcSessions: s.bcSessions || 0,
+      email: rec.email, name: rec.name, type: rec.type || 'student', points: pts, reader: s.reader, researcher: s.researcher, allRounderWeeks: s.weeks, bookclub: s.bookclub || 0, bcSessions: s.bcSessions || 0, library: s.library || 0,
       days: board === 'reader' ? s.readerDays : board === 'researcher' ? s.researcherDays : s.days,
       streak: liveStreak(ch.all, today), level: levelOf(ch.all.days).name, totalDays: ch.all.days,
     });
@@ -287,9 +291,9 @@ function dayState(user, d) {
     books: d.books || {},
   };
 }
-function statsFrom(daysRaw, terms, bcRaw) {
+function statsFrom(daysRaw, terms, bcRaw, libRaw) {
   const today = localDay();
-  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms, bcDatesFrom(bcRaw));
+  const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms, bcDatesFrom(bcRaw), libFrom(libRaw));
   const lv = levelOf(ch.all.days), mon = mondayOf(today);
   const wk = { readerDays: 0, researcherDays: 0 };
   valid.filter((d) => d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
@@ -300,14 +304,14 @@ function statsFrom(daysRaw, terms, bcRaw) {
     streak: { current: cur, best: ch.all.best, nextBonusIn: cur ? CH.STREAK_EVERY - (cur % CH.STREAK_EVERY) : CH.STREAK_EVERY, bonus: CH.STREAK_BONUS, every: CH.STREAK_EVERY },
     week: { ...wk, need: CH.ALL_ROUNDER_DAYS, done: wk.readerDays >= CH.ALL_ROUNDER_DAYS && wk.researcherDays >= CH.ALL_ROUNDER_DAYS, bonus: CH.ALL_ROUNDER_BONUS },
     allRounderWeeks: ch.all.weeks,
-    allTime: { reader: ch.all.reader, researcher: ch.all.researcher, allr: ch.all.allr, bookclub: ch.all.bookclub, bcSessions: ch.all.bcSessions, total: tot(ch.all), days: ch.all.days },
+    allTime: { reader: ch.all.reader, researcher: ch.all.researcher, allr: ch.all.allr, bookclub: ch.all.bookclub, bcSessions: ch.all.bcSessions, library: ch.all.library, libBooks: ch.all.libBooks, total: tot(ch.all), days: ch.all.days },
     terms: terms.map((t) => ({ id: t.id, name: t.name, start: t.start, end: t.end, current: today >= t.start && today <= t.end, total: tot(ch.terms[t.id]), days: ch.terms[t.id].days, bcSessions: ch.terms[t.id].bcSessions })),
     levels: CH.LEVELS.map(([name, at]) => ({ name, at })),
   };
 }
 async function fullChallenge(user, email = user.email) {
-  const [d, daysRaw, terms, bcRaw] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getTerms(), hgetall(`bc:${email}`)]);
-  return { ...dayState(user, d), stats: statsFrom(daysRaw, terms, bcRaw) };
+  const [d, daysRaw, terms, bcRaw, libRaw] = await Promise.all([getDay(email, localDay()), hgetall(`day:${email}`), getTerms(), hgetall(`bc:${email}`), redis('HGET', 'library', email)]);
+  return { ...dayState(user, d), stats: statsFrom(daysRaw, terms, bcRaw, libRaw) };
 }
 const log = (email, action, bookTitle) =>
   redis('LPUSH', 'logs', JSON.stringify({ email, action, bookTitle, ts: Date.now() })).then(() => redis('LTRIM', 'logs', 0, 199));
@@ -390,7 +394,7 @@ async function eraseUser(email) {
   const parse = (x) => { try { return JSON.parse(x); } catch { return null; } };
   const [reqs, clubs, logs] = await Promise.all([hgetall('requests'), hgetall('bookclub'), redis('LRANGE', 'logs', 0, 199)]);
   const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
-  ['photos', 'scores', 'seen'].forEach((k) => cmds.push(['HDEL', k, email]));
+  ['photos', 'scores', 'seen', 'library'].forEach((k) => cmds.push(['HDEL', k, email]));
   for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
   for (const id of (await redis('HKEYS', 'files')) || []) if (id.startsWith(`${email}|`)) cmds.push(['HDEL', 'files', id]);
   for (const [id, x] of Object.entries(clubs)) { const c = parse(x); if (c?.attendees?.includes(email)) cmds.push(['HSET', 'bookclub', id, JSON.stringify({ ...c, attendees: c.attendees.filter((e) => e !== email), auto: c.auto?.filter((e) => e !== email) })]); }
@@ -530,7 +534,7 @@ async function importBookClub(by) {
 }
 
 // ---------- Backup: everything except passwords, photos, covers and people's private notes ----------
-const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
+const BACKUP_SHARED = ['settings', 'meta', 'views', 'bookclub', 'maglinks', 'requests', 'files', 'library', 'scores', 'daily', ...['readers', 'finished', 'seconds', 'fsec', 'subm', 'rej', 'qsum', 'qcount'].map((f) => `st:${f}`)];
 const BACKUP_PERSON = ['progress', 'day', 'bc', 'saved'];
 async function backupPart(offset) {
   const STEP = 25, emails = ((await redis('HKEYS', 'users')) || []).sort();
@@ -797,6 +801,40 @@ export default async function handler(req, res) {
       await log(me, 'Updated the terms', terms.map((t) => `${t.name} ${t.start}..${t.end}`).join(', ').slice(0, 300) || '(none)');
       return res.json({ terms });
     }
+    // ----- Library books: the score of a paper answer sheet. Redis hash "library": email -> books. People without an account are kept too,
+    // so their points are ready when they register (refreshScore reads this hash). -----
+    if (['libList', 'libSave', 'libDelete'].includes(action)) {
+      if (!admin) return fail(403, 'Admins only.');
+      if (action !== 'libList') {
+        const email = str(body.email, 120).toLowerCase(), books = parseLib(await redis('HGET', 'library', email));
+        let what = '';
+        if (action === 'libSave') {
+          const title = str(body.title, 200), date = str(body.date, 10), score = Number(body.score), late = body.late === true;
+          if (!/^[^\s@|]{1,64}@[^\s@|]+$/.test(email) || !email.endsWith(`@${DOMAIN}`)) return fail(400, `Use the school email (name@${DOMAIN}).`);
+          if (!titleKey(title)) return fail(400, 'Write the book title.');
+          if (!DATE_RE.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date || date > localDay()) return fail(400, 'Choose the day the book came back. It cannot be in the future.');
+          if (!Number.isInteger(score) || score < LIB.STEP || score > LIB.MAX || score % LIB.STEP) return fail(400, `The score must be from ${LIB.STEP} to ${LIB.MAX}.`);
+          const all = Object.values(books);
+          if (all.some((x) => titleKey(x.t) === titleKey(title))) return fail(409, 'This person already has points for this book.');
+          if (all.filter((x) => x.d.slice(0, 7) === date.slice(0, 7)).length >= LIB.MAX_MONTH) return fail(409, `This person already has points for ${LIB.MAX_MONTH} books in this month.`);
+          const p = libPoints(score, late);
+          books[crypto.randomBytes(5).toString('hex')] = { t: title, s: score, late, p, d: date, by: me };
+          what = `Library book checked by ${me}: +${p}`;
+        } else {
+          const x = books[body.id];
+          if (!x) return fail(404, 'This book was already removed.');
+          delete books[body.id]; what = `Library book points taken back by ${me}: -${x.p}`; body.title = x.t;
+        }
+        if (Object.keys(books).length) await redis('HSET', 'library', email, JSON.stringify(books)); else await redis('HDEL', 'library', email);
+        const u = await redis('HGET', 'users', email);
+        if (u) await refreshScore(JSON.parse(u));
+        await log(email, what, str(body.title, 200));
+      }
+      const [all, users] = await Promise.all([hgetall('library'), hgetall('users')]);
+      const people = parseUsers(users).map((u) => ({ email: u.email, name: u.name, type: userType(u) })), names = new Map(people.map((p) => [p.email, p.name]));
+      const books = Object.entries(all).flatMap(([email, raw]) => Object.entries(parseLib(raw)).map(([id, x]) => ({ id, email, name: names.get(email) || '', title: x.t, score: x.s, late: !!x.late, points: x.p, date: x.d }))).sort((a, b) => b.date.localeCompare(a.date) || a.email.localeCompare(b.email));
+      return res.json({ books, people });
+    }
     // ----- Book Club (in-person sessions): an admin records who attended; each session = CH.BOOK_CLUB_PTS on Overall -----
     if (action === 'bcSessions') {
       if (!admin) return fail(403, 'Admins only.');
@@ -941,7 +979,7 @@ export default async function handler(req, res) {
       const [photo, sc] = await Promise.all([u.photoV ? redis('HGET', 'photos', u.email) : '', redis('HGET', 'scores', u.email)]);
       const rec = sc ? readScore(sc) : {}, all = rec.ch?.all || {};
       return res.json({ profile: { photo: photo || '', group: (userType(u) === 'staff' ? u.department : u.cohort) || '', bio: u.bio || '', points: rec.ch ? overallOf(all) : 0, days: all.days || 0, best: all.best || 0,
-        level: levelOf(all.days || 0).name, allRounderWeeks: all.weeks || 0, bcSessions: all.bcSessions || 0, finished: rec.finished || 0 } });
+        level: levelOf(all.days || 0).name, allRounderWeeks: all.weeks || 0, bcSessions: all.bcSessions || 0, libBooks: all.libBooks || 0, finished: rec.finished || 0 } });
     }
     if (action === 'setShowMe') {
       user.showMe = body.on === true;
@@ -957,8 +995,8 @@ export default async function handler(req, res) {
       const span = [{ id: 'w', start: from, end: to }], users = parseUsers(await hgetall('users')), out = { student: [], staff: [] };
       for (let i = 0; i < users.length; i += 30) {
         await Promise.all(users.slice(i, i + 30).map(async (u) => {
-          const [days, bc] = await Promise.all([hgetall(`day:${u.email}`), hgetall(`bc:${u.email}`)]);
-          const points = overallOf(buildCh(validDaysFrom(days), span, bcDatesFrom(bc)).terms.w), type = userType(u);
+          const [days, bc, lib] = await Promise.all([hgetall(`day:${u.email}`), hgetall(`bc:${u.email}`), redis('HGET', 'library', u.email)]);
+          const points = overallOf(buildCh(validDaysFrom(days), span, bcDatesFrom(bc), libFrom(lib)).terms.w), type = userType(u);
           if (points > 0) out[type].push({ email: u.email, name: u.name, points, group: (type === 'staff' ? u.department : u.cohort) || '', photoV: u.photoV || 0 });
         }));
       }
@@ -1083,9 +1121,9 @@ export default async function handler(req, res) {
 
     // ----- profile (every student and staff member) -----
     if (action === 'profile') {
-      const [photo, prog, daysRaw, terms, bcRaw] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getTerms(), hgetall(`bc:${me}`)]);
+      const [photo, prog, daysRaw, terms, bcRaw, libRaw] = await Promise.all([redis('HGET', 'photos', me), hgetall(`progress:${me}`), hgetall(`day:${me}`), getTerms(), hgetall(`bc:${me}`), redis('HGET', 'library', me)]);
       const progress = {}; for (const [k, v] of Object.entries(prog)) { try { progress[k] = JSON.parse(v); } catch {} }
-      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, terms, bcRaw) });
+      return res.json({ user: publicUser(user), photo: photo || '', progress, stats: statsFrom(daysRaw, terms, bcRaw, libRaw) });
     }
     if (action === 'updateProfile') {
       const name = str(body.name, 60);
@@ -1535,7 +1573,7 @@ export default async function handler(req, res) {
       const [scoresRaw, usersRaw, terms] = await Promise.all([hgetall('scores'), hgetall('users'), getTerms()]);
       const cohortOf = {}; Object.values(usersRaw).forEach((u) => { const x = JSON.parse(u); cohortOf[x.email] = x.cohort || ''; });
       const today = localDay(), zero = { reader: 0, researcher: 0, allr: 0, weeks: 0, days: 0, bookclub: 0, bcSessions: 0 };
-      const rows = Object.values(scoresRaw).map((x) => readScore(x)).filter((x) => x.ch && (x.ch.all.days > 0 || x.ch.all.bcSessions > 0)).map((x) => ({
+      const rows = Object.values(scoresRaw).map((x) => readScore(x)).filter((x) => x.ch && (x.ch.all.days > 0 || x.ch.all.bcSessions > 0 || x.ch.all.libBooks > 0)).map((x) => ({
         name: x.name, email: x.email, type: x.type || 'student', cohort: cohortOf[x.email] || '',
         all: x.ch.all, terms: terms.map((t) => termOf(x.ch, terms, t.id) || zero),
         level: levelOf(x.ch.all.days).name, totalDays: x.ch.all.days, streak: liveStreak(x.ch.all, today), seconds: x.seconds,

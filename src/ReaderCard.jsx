@@ -32,6 +32,7 @@ export default function ReaderCard({ api, row, photo, onClose }) {
             <li>{n(p.days, 'reading day')}, best streak {p.best}</li>
             <li>{n(p.finished, 'book')} finished</li>
             {p.bcSessions > 0 && <li>{n(p.bcSessions, 'Book Club session')} attended</li>}
+            {p.libBooks > 0 && <li>{n(p.libBooks, 'library book')} read</li>}
           </ul>
           {(p.level || p.allRounderWeeks > 0) && <div className="mt-4 flex flex-wrap justify-center gap-2"><LevelBadge name={p.level} />{p.allRounderWeeks > 0 && <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{p.allRounderWeeks}</span>}</div>}
         </>)}

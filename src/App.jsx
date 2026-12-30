@@ -9,6 +9,7 @@ const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ defa
 const SyncPanel = lazy(() => import('./SyncPanel.jsx'));
 const UploadBooks = lazy(() => import('./UploadBooks.jsx'));
 const Help = lazy(() => import('./Help.jsx'));
+const LibraryAdmin = lazy(() => import('./LibraryAdmin.jsx'));
 const BookClubAdmin = lazy(() => import('./BookClubAdmin.jsx'));
 import CategoryManager from './CategoryManager.jsx';
 import ReadingSession from './ReadingSession.jsx';
@@ -34,7 +35,7 @@ import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from '.
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
 import { AdvisorManager } from './CategoryManager.jsx';
-import { Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
+import { Library, Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
 
 // ==========================================
 // CONFIG
@@ -45,7 +46,7 @@ const ALLOWED_DOMAIN = 'camtech.edu.kh';
 const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];   // must match api/portal.mjs
 const MIN_PASSWORD = 8;
 const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Engineering', 'Robotic Engineering', 'Cybersecurity', 'Software Engineering', 'Business Intelligence', 'Architecture', 'Khmer'];
-const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'manager', 'upload', 'drive'];
+const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'library', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
 const THEME_IDS = THEMES.map((t) => t.id);
@@ -110,6 +111,7 @@ const MIN_READ_SECONDS = 30 * 60;
 const MIN_ANSWER_CHARS = 80;
 
 // The same 10 questions for every book
+// The paper answer sheet has the same questions (public/answer-sheet-a5-*.pdf). If you change them here, make new sheets too.
 const QUESTIONS = [
   'What is the main topic or central idea of this book?',
   'Who is the intended audience, and who would benefit most from reading it?',
@@ -871,7 +873,7 @@ export default function App() {
   );
   const AdminNav = () => (
     <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
-      {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
+      {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['library', 'Library Books', Library], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
         <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}{id === 'admin' && todo > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center" title={`${reviewCount} finished books and ${filesWaiting} file requests to check`}>{todo > 99 ? '99+' : todo}</span>}</button>
       ))}
     </div>
@@ -1341,6 +1343,7 @@ export default function App() {
         {isAdmin && activeTab === 'analytics' && (
           <div className="space-y-6"><AdminNav /><Lazy><AdminAnalytics api={api} books={books} flash={flash} /></Lazy></div>
         )}
+        {isAdmin && activeTab === 'library' && <div className="space-y-6"><AdminNav /><Lazy><LibraryAdmin api={api} flash={flash} questions={QUESTIONS} /></Lazy></div>}
         {isAdmin && activeTab === 'bookclub' && (
           <div className="space-y-6"><AdminNav /><Lazy><BookClubAdmin api={api} flash={flash} /></Lazy></div>
         )}

@@ -588,6 +588,14 @@ Extra points ⇒ ពិន្ទុបន្ថែម
 up to 200 more ⇒ រហូតដល់ 200 ទៀត
 After your daily goal: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher). ⇒ ក្រោយសម្រេចគោលដៅប្រចាំថ្ងៃ៖ +10 រាល់ 2 នាទីទៀត (អ្នកអាន) ឬ +10 រាល់សៀវភៅថ្មីមួយក្បាលដែលអ្នកអានបាន 2 នាទី (អ្នកស្រាវជ្រាវ)។
 For every 3 reading days in a row. You may rest up to 2 days a week without losing it. ⇒ សម្រាប់ការអាន 3 ថ្ងៃជាប់គ្នា។ អ្នកអាចសម្រាកបាន 2 ថ្ងៃក្នុងមួយសប្តាហ៍ដោយមិនបាត់បង់វា។
+Library books ⇒ សៀវភៅបណ្ណាល័យ
+Library Books ⇒ សៀវភៅបណ្ណាល័យ
+up to 1000 a book ⇒ រហូតដល់ 1000 ក្នុងមួយក្បាល
+Borrow a paper book from the library and answer the 10 questions on the answer sheet. The library checks it when you return the book. A late book gives half. Up to 4 books a month. ⇒ ខ្ចីសៀវភៅក្រដាសពីបណ្ណាល័យ ហើយឆ្លើយសំណួរ 10 លើសន្លឹកចម្លើយ។ បណ្ណាល័យពិនិត្យវា ពេលអ្នកសងសៀវភៅ។ សងយឺតបានពាក់កណ្តាលពិន្ទុ។ រហូតដល់ 4 ក្បាលក្នុងមួយខែ។
+{n} checked: +{n} points ⇒ បានពិនិត្យ {1} ក្បាល៖ +{2} ពិន្ទុ
+Do I get points for library books? ⇒ តើខ្ញុំបានពិន្ទុសម្រាប់សៀវភៅបណ្ណាល័យដែរឬទេ?
+Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a paper book. Read the book, answer the 10 questions in your own words, and bring back the book and the sheet together. The library checks your answers and adds the points. ⇒ បាន រហូតដល់ 1000 ពិន្ទុក្នុងមួយក្បាល។ សុំសន្លឹកចម្លើយ ពេលអ្នកខ្ចីសៀវភៅក្រដាស។ អានសៀវភៅ ឆ្លើយសំណួរទាំង 10 ដោយប្រើពាក្យផ្ទាល់ខ្លួន ហើយសងសៀវភៅ និងសន្លឹកចម្លើយជាមួយគ្នា។ បណ្ណាល័យពិនិត្យចម្លើយរបស់អ្នក ហើយបន្ថែមពិន្ទុ។
+Admin → Library Books: when a book comes back with its answer sheet, give the score. ⇒ អ្នកគ្រប់គ្រង → សៀវភៅបណ្ណាល័យ៖ ពេលសៀវភៅត្រឡប់មកវិញជាមួយសន្លឹកចម្លើយ សូមដាក់ពិន្ទុ។
 All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោយ
 +50 a week ⇒ +50 ក្នុងមួយសប្តាហ៍
 On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change. ⇒ នៅថ្ងៃទី 30 ខែធ្នូ ឆ្នាំ 2026 ពិន្ទុទាំងអស់ត្រូវបានគុណនឹង 10 សម្រាប់អ្នកទាំងអស់គ្នា។ ចំណាត់ថ្នាក់មិនបានផ្លាស់ប្តូរទេ។
@@ -640,7 +648,7 @@ Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
 {*}: points earned from {*} to {*}. ⇒ {1}៖ ពិន្ទុដែលទទួលបានពី {2} ដល់ {3}។
 All time: every point since the portal started. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម។ វាមិនត្រឡប់ទៅសូន្យទេ។
-Overall = Reader + Researcher points + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
+Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + សៀវភៅបណ្ណាល័យ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 {*} counts only {*}-day points (streak bonuses go to the track of the 3rd day). ⇒ {1} រាប់តែពិន្ទុនៅថ្ងៃ{2} (ពិន្ទុអានជាប់គ្នាចូលទៅប្រភេទនៃថ្ងៃទី 3)។
 Your rank · ⇒ ចំណាត់ថ្នាក់របស់អ្នក ·
 streak ⇒ អានជាប់គ្នា
