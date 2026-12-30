@@ -858,14 +858,14 @@ export default function App() {
   // ==========================================
   const navBtn = (id, label, Icon, accent = 'bg-blue-600 shadow-blue-600/30') => (
     <button key={id} onClick={() => setActiveTab(id)}
-      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${activeTab === id ? `${accent} text-white shadow-md` : 'text-slate-400 hover:text-white hover:bg-slate-800/50'}`}>
+      className={`flex items-center gap-2 px-4 xl:px-2.5 2xl:px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${activeTab === id ? `${accent} text-white shadow-md` : 'text-slate-400 hover:text-white hover:bg-slate-800/50'}`}>
       <Icon className="w-4 h-4" /> {label}
     </button>
   );
   const inAdmin = ADMIN_TABS.includes(activeTab), todo = reviewCount + filesWaiting;
   const adminNavBtn = (label) => (
     <button key="adm" onClick={() => setActiveTab(inAdmin ? activeTab : 'admin')}
-      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${inAdmin ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'}`}>
+      className={`flex items-center gap-2 px-4 xl:px-2.5 2xl:px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${inAdmin ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'}`}>
       <Shield className="w-4 h-4" /> {label}{todo > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center ring-1 ring-white/40" title={`${reviewCount} finished books and ${filesWaiting} file requests to check`}>{todo > 99 ? '99+' : todo}</span>}
     </button>
   );
@@ -903,7 +903,7 @@ export default function App() {
             <div className="logo-tile w-12 h-12 flex items-center justify-center p-1.5 shrink-0"><ThemedLogo src="/logo-seal.png" ratio="1 / 1" className="w-full" /></div>
             <div>
               <div className="flex items-center gap-2"><span className="font-extrabold text-xl tracking-wider text-slate-100 font-serif">CamTech</span><span className="hidden sm:inline text-xs bg-amber-500/20 text-amber-300 font-semibold px-2 py-0.5 rounded-md border border-amber-500/30">Digital Library</span></div>
-              <p className="text-xs text-slate-400 hidden 2xl:block">Cambodia University of Technology and Science</p>
+              <p className="text-[11px] 2xl:text-xs leading-tight mt-0.5 text-slate-400 whitespace-nowrap hidden sm:block">Cambodia University of Technology and Science</p>
             </div>
           </div>
           <nav className="hidden xl:flex items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800/80">
