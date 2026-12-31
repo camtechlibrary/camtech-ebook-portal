@@ -1,4 +1,4 @@
-// The same 10 questions for every book, on the site and on the paper answer sheet (public/answer-sheet-a5-*.pdf).
+// The same 10 questions for every book, on the site and on the paper answer sheet (public/answer-sheet-a5-*.pdf and -a4-*.pdf).
 // If you change them: make new sheets, keep the older list below, and raise QV, so old answers stay with the questions they answered.
 export const QV = 2;
 export const QUESTIONS = [
