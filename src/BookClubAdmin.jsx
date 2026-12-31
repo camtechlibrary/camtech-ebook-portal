@@ -7,7 +7,7 @@ const empty = () => ({ id: '', date: todayLocal(), title: '', note: '', attendee
 
 export default function BookClubAdmin({ api, flash }) {
   const [sessions, setSessions] = useState(null);
-  const [points, setPoints] = useState(200);
+  const [points, setPoints] = useState(1000);
   const [people, setPeople] = useState([]);
   const [form, setForm] = useState(empty);
   const [q, setQ] = useState('');

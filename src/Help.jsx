@@ -6,7 +6,7 @@ const CONTACT = 'camtech.library@camtech.edu.kh';
 const BOOK_CLUB = 'https://camtech-bookclub.vercel.app/';
 const FAQ = [
   ['Reading and points', [
-    ['How do I get points?', 'Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 200 points.'],
+    ['How do I get points?', 'Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 1000 points.'],
     ['Why did the reading timer stop?', 'It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again.'],
     ['I read a book but got no points. Why?', 'Points are added after the quick check. When you reach 15 minutes, a yellow button appears: "Quick check ready". You can answer it any time until midnight.'],
     ['Does time in different books add up?', 'For the Reader goal, the 15 minutes must be in one book. If you like to look at many books, use the Researcher goal: 3 different books, at least 2 minutes each, 12 minutes in total.'],

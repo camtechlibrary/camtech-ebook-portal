@@ -28,7 +28,7 @@ const CH = {
   LEVELS: [['Starter', 10], ['Regular', 30], ['Devoted', 60], ['Master', 100]],   // total valid reading days (Bronze to Platinum are the challenge awards for books)
   FINISH_BONUS: 0,                   // optional extra points for finishing a book + its 10 answers (0 = off)
   READER_IDEA_MIN: 40, RESEARCH_FOUND_MIN: 60,   // quick-check answers: minimum characters
-  BOOK_CLUB_PTS: 200,                // points for attending one in-person Book Club session (added to Overall only)
+  BOOK_CLUB_PTS: 1000,               // points for attending one in-person Book Club session (added to Overall only)
 };
 
 // On 30 December 2026 every number was made 10 times bigger, for old and new days, so nobody's rank changed (see readScore).
@@ -229,7 +229,12 @@ function calcScore(user, progress) {
 }
 // Saved totals from before 30 December 2026 have the small numbers (no v): make them 10 times bigger when they are read.
 const SCORE_V = 2;
+// Book Club points always follow the number of sessions, so a new CH.BOOK_CLUB_PTS counts at once for everyone.
 function readScore(raw) {
+  const s = oldScore(raw), club = (x) => (x ? { ...x, bookclub: (x.bcSessions || 0) * CH.BOOK_CLUB_PTS } : x);
+  return s.ch ? { ...s, ch: { ...s.ch, all: club(s.ch.all), terms: Object.fromEntries(Object.entries(s.ch.terms || {}).map(([k, x]) => [k, club(x)])) } } : s;
+}
+function oldScore(raw) {
   const s = JSON.parse(raw);
   if (s.v === SCORE_V) return s;
   const big = (x) => (x ? { ...x, ...Object.fromEntries(['reader', 'researcher', 'allr', 'bookclub'].map((k) => [k, (x[k] || 0) * 10])) } : x);

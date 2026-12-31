@@ -470,7 +470,7 @@ Next ⇒ បន្ទាប់
 Downloading book… {*} ⇒ កំពុងទាញយកសៀវភៅ… {1}
 Reading and points ⇒ ការអាន និងពិន្ទុ
 How do I get points? ⇒ តើខ្ញុំទទួលពិន្ទុដោយរបៀបណា?
-Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 200 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 200 ពិន្ទុ។
+Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 1000 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 1000 ពិន្ទុ។
 Why did the reading timer stop? ⇒ ហេតុអ្វីបានជានាឡិការាប់ពេលអានឈប់?
 It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again. ⇒ វាផ្អាកពេលអ្នកមិនធ្វើអ្វីរយៈពេល 90 វិនាទី ឬពេលអ្នកទៅផ្ទាំង ឬកម្មវិធីផ្សេង។ រំកិល ចុច ឬបើកទំព័រ នោះវានឹងចាប់ផ្តើមវិញ។
 I read a book but got no points. Why? ⇒ ខ្ញុំបានអានសៀវភៅ ប៉ុន្តែមិនបានពិន្ទុ។ ហេតុអ្វី?
@@ -607,7 +607,7 @@ All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោ�
 +50 a week ⇒ +50 ក្នុងមួយសប្តាហ៍
 On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change. ⇒ នៅថ្ងៃទី 30 ខែធ្នូ ឆ្នាំ 2026 ពិន្ទុទាំងអស់ត្រូវបានគុណនឹង 10 សម្រាប់អ្នកទាំងអស់គ្នា។ ចំណាត់ថ្នាក់មិនបានផ្លាស់ប្តូរទេ។
 Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ ធ្វើជាអ្នកអាន 2 ថ្ងៃ និងអ្នកស្រាវជ្រាវ 2 ថ្ងៃក្នុងសប្តាហ៍តែមួយ (ចន្ទ ដល់ អាទិត្យ)។
-+200 a session ⇒ +200 ក្នុងមួយលើក
++1000 a session ⇒ +1000 ក្នុងមួយលើក
 Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0. ⇒ មកចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់។ អ្នករៀបចំបញ្ជាក់វត្តមានរបស់អ្នក។ អវត្តមានបាន 0។
 How points work ⇒ របៀបគិតពិន្ទុ
 Close ⇒ បិទ
