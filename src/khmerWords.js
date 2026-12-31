@@ -613,8 +613,6 @@ Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a pa
 Admin → Library Books: when a book comes back with its answer sheet, give the score. ⇒ អ្នកគ្រប់គ្រង → សៀវភៅបណ្ណាល័យ៖ ពេលសៀវភៅត្រឡប់មកវិញជាមួយសន្លឹកចម្លើយ សូមដាក់ពិន្ទុ។
 All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោយ
 +200 a week ⇒ +200 ក្នុងមួយសប្តាហ៍
-New points: a Book Club session 1000, a library book up to 1000, a finished e-book up to 500. Click "How points work" to see all the rules. ⇒ ពិន្ទុថ្មី៖ ការចូលរួមក្លឹបសៀវភៅម្តង 1000 សៀវភៅបណ្ណាល័យមួយក្បាលរហូតដល់ 1000 និងសៀវភៅអេឡិចត្រូនិកដែលអានចប់រហូតដល់ 500។ ចុច «របៀបគិតពិន្ទុ» ដើម្បីមើលច្បាប់ទាំងអស់។
-The points rules were last changed on 31 December 2026. ⇒ ច្បាប់ពិន្ទុត្រូវបានកែចុងក្រោយនៅថ្ងៃទី 31 ខែធ្នូ ឆ្នាំ 2026។
 Term {n} ⇒ វគ្គទី {1}
 Read {*} ⇒ អាន {1}
 Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ ធ្វើជាអ្នកអាន 2 ថ្ងៃ និងអ្នកស្រាវជ្រាវ 2 ថ្ងៃក្នុងសប្តាហ៍តែមួយ (ចន្ទ ដល់ អាទិត្យ)។
