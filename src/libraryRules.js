@@ -28,3 +28,15 @@ export function matcher(people) {
     return same.length === 1 ? { to: same[0], how: 'name' } : { to: '', how: same.length ? 'many' : '' };
   };
 }
+
+// Readers without an account on the All time board: "Senior Un Reaksmey", "Staff Sopheak Yeng". An admin can change the name and the word.
+export const KINDS = { senior: 'Senior', student: 'Student', staff: 'Staff', reader: 'Reader' };
+// 6023010015@ or b227998ur@ = student (6026... and later: still a new student), name.surname@ = staff, no school email = reader
+export function kindOf(email) {
+  const id = String(email || '').split('@')[0];
+  if (!id) return 'reader';
+  if (!/\d{4}/.test(id)) return 'staff';
+  const y = id.match(/60(\d\d)\d{6}/);
+  return y && Number(y[1]) >= 26 ? 'student' : 'senior';
+}
+export const notPerson = (email, name) => /library/i.test(`${String(email).split('@')[0]} ${name}`);      // the library's own card is not shown

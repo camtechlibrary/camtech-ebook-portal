@@ -592,6 +592,9 @@ Library books ⇒ សៀវភៅបណ្ណាល័យ
 Library Books ⇒ សៀវភៅបណ្ណាល័យ
 up to 1000 a book ⇒ រហូតដល់ 1000 ក្នុងមួយក្បាល
 Borrow a paper book from the library and answer the 10 questions on the answer sheet. The library checks it when you return the book. A late book gives half. Up to 4 books a month. ⇒ ខ្ចីសៀវភៅក្រដាសពីបណ្ណាល័យ ហើយឆ្លើយសំណួរ 10 លើសន្លឹកចម្លើយ។ បណ្ណាល័យពិនិត្យវា ពេលអ្នកសងសៀវភៅ។ សងយឺតបានពាក់កណ្តាលពិន្ទុ។ រហូតដល់ 4 ក្បាលក្នុងមួយខែ។
+Senior ⇒ និស្សិតច្បង
+{n} library books ⇒ សៀវភៅបណ្ណាល័យ {1} ក្បាល
+1 library book ⇒ សៀវភៅបណ្ណាល័យ 1 ក្បាល
 Library books before 2027 ⇒ សៀវភៅបណ្ណាល័យមុនឆ្នាំ 2027
 1000 a book ⇒ 1000 ក្នុងមួយក្បាល
 Every library book returned before 1 January 2027 gives 1000 points, only in All time. From 1 January 2027, a book needs an answer sheet. ⇒ សៀវភៅបណ្ណាល័យនីមួយៗដែលបានសងមុនថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 បាន 1000 ពិន្ទុ តែនៅក្នុង «គ្រប់ពេល» ប៉ុណ្ណោះ។ ចាប់ពីថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 សៀវភៅត្រូវមានសន្លឹកចម្លើយ។

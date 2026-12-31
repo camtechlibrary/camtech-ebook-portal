@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookDown, Gift, Library, Printer, Save, Trash2, X } from 'lucide-react';
-import { EARLY, LIB, libPoints } from './libraryRules.js';
+import { EARLY, KINDS, LIB, libPoints } from './libraryRules.js';
 
 // Admin -> Library Books: when a paper book comes back with its answer sheet, type the score here. The points are added at once.
 const today = () => new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);      // Cambodia time
@@ -56,6 +56,12 @@ export default function LibraryAdmin({ api, flash, questions }) {
   const early = data?.early || [];
   const [find, setFind] = useState('');
   const waiting = early.filter((p) => `${p.name} ${p.koha} ${p.email} ${p.to} ${p.books.map((b) => b.t).join(' ')}`.toLowerCase().includes(find.trim().toLowerCase())), waitBooks = early.reduce((n, p) => n + p.count, 0), gifted = books.filter((b) => b.gift), gifts = gifted.length, giftPeople = new Set(gifted.map((b) => b.email)).size;
+  const [edit, setEdit] = useState(null);        // { id, name, kind, hide } of the person whose name is open
+  const saveName = async (e) => { e.preventDefault(); if (await send('libName', edit)) { setEdit(null); flash?.('Saved.'); } };
+  const showOld = async (show) => {
+    if (show !== '0' && data.oldReaders === '0' && !window.confirm('Everyone who signs in will see the names of these readers and how many books they returned. Did the head of library agree?')) return;
+    if (await send('libShow', { show })) flash?.(show === '0' ? 'These readers are not on the leaderboard now.' : 'These readers are now on the All time leaderboard.');
+  };
   const giveEarly = async (p) => { if (window.confirm(`Give ${p.ids.length * EARLY.PTS} points to ${p.name} (${p.to})?`) && await send('libEarly', { ids: p.ids })) flash?.('The points are added.'); };
   const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
@@ -69,11 +75,20 @@ export default function LibraryAdmin({ api, flash, questions }) {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-300"><b className="font-mono text-amber-400">{waitBooks.toLocaleString('en-US')}</b> books wait here. <b className="font-mono text-amber-400">{gifts.toLocaleString('en-US')}</b> books of {giftPeople} people already have points.</p>
             <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a person or a book" aria-label="Search a person or a book in the waiting list" className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 w-full sm:w-64" />
-          </div></div>
+          </div>
+          <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-300">Show on the All time leaderboard
+            <select value={data.oldReaders || '0'} onChange={(e) => showOld(e.target.value)} disabled={busy} className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100"><option value="0">Nobody</option><option value="20">Top 20</option><option value="50">Top 50</option><option value="all">Everyone</option></select>
+            <span className="text-xs text-slate-400">Only the name and the number of books. Never the titles or the email.</span></label></div>
         <div className="max-h-96 overflow-y-auto divide-y divide-slate-800">{waiting.map((p) => <div key={p.id} className="py-2 flex flex-wrap items-center gap-3 text-sm">
-          <div className="flex-1 basis-64 min-w-0"><span translate="no" className="block text-slate-100 font-semibold">{p.name || p.koha || p.email}</span><Found x={p} /></div>
-          <span className="font-mono text-xs text-slate-400">{p.count} {p.count === 1 ? 'book' : 'books'}, {(p.count * EARLY.PTS).toLocaleString('en-US')} points</span>
+          <div className="flex-1 basis-64 min-w-0"><span translate="no" className="block text-slate-100 font-semibold">{!p.to && `${KINDS[p.kind]} `}{p.name || p.koha || p.email}{p.hide && <span className="ml-2 text-xs font-normal text-slate-400">(hidden on the leaderboard)</span>}</span><Found x={p} /></div>
+          <span className="font-mono text-xs text-slate-400">{p.count} {p.count === 1 ? 'book' : 'books'}, {(p.give * EARLY.PTS).toLocaleString('en-US')} points</span>
+          <button type="button" onClick={() => setEdit(edit?.id === p.id ? null : { id: p.id, name: p.koha, kind: p.kind, hide: p.hide })} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">Edit name</button>
           {p.to && <button type="button" onClick={() => giveEarly(p)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Give</button>}
+          {edit?.id === p.id && <form onSubmit={saveName} className="basis-full flex flex-wrap items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-3">
+            <select value={edit.kind} onChange={(e) => setEdit({ ...edit, kind: e.target.value })} aria-label="Word before the name" className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-2 text-sm text-slate-100">{Object.entries(KINDS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
+            <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} maxLength={80} required aria-label="Name" className="flex-1 basis-48 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100" />
+            <label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={edit.hide} onChange={(e) => setEdit({ ...edit, hide: e.target.checked })} className="w-4 h-4 accent-amber-500" /> Hide on the leaderboard</label>
+            <button disabled={busy} className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Save</button></form>}
           <details className="basis-full"><summary className="text-xs font-semibold text-slate-300 cursor-pointer w-fit">Show the titles</summary>
             <ul translate="no" className="mt-1.5 space-y-1 text-xs text-slate-300">{p.books.map((b, i) => <li key={i} className="flex gap-3"><span className="font-mono text-slate-400 shrink-0">{b.d}</span><span>{b.t || 'No title'}</span></li>)}</ul></details></div>)}</div>
       </section>}
