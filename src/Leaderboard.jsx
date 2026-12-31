@@ -15,12 +15,20 @@ const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
 
 const fmtDate = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
 
+// CamTech academic calendar 2026-2027. The year board is for the award at the end of the year
+const CALENDAR = [['2027', '2027-01-01', '2027-12-31'], ['Term 1', '2026-10-20', '2027-01-30'], ['Term 2', '2027-02-15', '2027-05-29'], ['Term 3', '2027-06-14', '2027-09-04']];
 // Admin: add, change or remove terms (name, first day, last day). Saving recalculates everyone's term points.
 function TermEditor({ api, terms, onClose, onSaved, flash }) {
   const [list, setList] = useState(() => terms.map((t) => ({ ...t })));
   const [busy, setBusy] = useState('');
   const set = (i, k, v) => setList((l) => l.map((t, j) => (j === i ? { ...t, [k]: v } : t)));
   const add = () => setList((l) => [...l, { name: '', start: '', end: '' }]);
+  // Boards with the same name (also "Term 1 2027") get the calendar dates; other boards stay
+  const fill = () => setList((l) => {
+    const same = (t, name) => t.name.trim() === name || t.name.trim() === `${name} 2027`;
+    const made = CALENDAR.map(([name, start, end]) => ({ ...(l.find((t) => same(t, name)) || {}), name, start, end }));
+    return [...made, ...l.filter((t) => (t.name || t.start || t.end) && !CALENDAR.some(([name]) => same(t, name)))];
+  });
   const save = async () => {
     try {
       setBusy('Saving…');
@@ -50,6 +58,7 @@ function TermEditor({ api, terms, onClose, onSaved, flash }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={add} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Plus className="w-3.5 h-3.5" /> Add term</button>
+        <button onClick={fill} disabled={!!busy} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5" /> Use the CamTech calendar 2026-2027</button>
         <button onClick={save} disabled={!!busy} className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] text-xs font-bold inline-flex items-center gap-1.5"><Save className="w-3.5 h-3.5" /> Save terms</button>
         {busy && <span className="text-xs text-amber-300 flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5 animate-spin" /> {busy}</span>}
       </div>

@@ -914,7 +914,8 @@ export default async function handler(req, res) {
         while (!id || used.has(id)) id = 't' + crypto.randomBytes(5).toString('hex');
         used.add(id); terms.push({ id, name, start, end });
       }
-      terms.sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+      const year = (t) => dayDiff(t.start, t.end) > 300;                             // a whole year (2027) stands before its terms
+      terms.sort((a, b) => (year(a) || year(b) ? year(b) - year(a) : 0) || a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
       await redis('HSET', 'settings', 'terms', JSON.stringify(terms));
       await log(me, 'Updated the terms', terms.map((t) => `${t.name} ${t.start}..${t.end}`).join(', ').slice(0, 300) || '(none)');
       return res.json({ terms });
