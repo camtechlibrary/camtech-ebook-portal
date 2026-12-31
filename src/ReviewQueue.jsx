@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { questionsOf } from './questions.js';
 import { ClipboardCheck, RefreshCw } from 'lucide-react';
 
 const time = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
 
 // Admin dashboard: books that were finished and whose 10 answers have no score yet, oldest first.
 // Giving a score or rejecting takes the book off this list.
-export default function ReviewQueue({ api, books, questions, flash, onCount, onOpenPerson, refreshKey }) {
+export default function ReviewQueue({ api, books, flash, onCount, onOpenPerson, refreshKey }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState('');
@@ -43,7 +44,7 @@ export default function ReviewQueue({ api, books, questions, flash, onCount, onO
             </div>
             <div className="text-slate-400">Read time {time(r.seconds)}{part !== null && <> • <span className={part < 50 ? 'text-amber-400 font-semibold' : ''}>last page {r.page} of {r.totalPages} ({part}%)</span></>}</div>
             <details><summary className="cursor-pointer text-amber-400 font-semibold">Read the 10 answers</summary>
-              <div className="mt-2 space-y-2">{r.answers.map((a, i) => <div key={i}><div className="text-slate-400 text-[11px]">{i + 1}. {questions[i]}</div><div className="text-slate-200 whitespace-pre-wrap break-words">{a}</div></div>)}</div></details>
+              <div className="mt-2 space-y-2">{r.answers.map((a, i) => <div key={i}><div className="text-slate-400 text-[11px]">{i + 1}. {questionsOf(r.qv)[i]}</div><div className="text-slate-200 whitespace-pre-wrap break-words">{a}</div></div>)}</div></details>
             <div className="flex items-center gap-2 flex-wrap pt-1">
               <label className="flex items-center gap-2 text-slate-300">Score
                 <select value="" disabled={busy === key} onChange={(e) => act(r, 'rateQuiz', { score: Number(e.target.value), title })} className="px-2 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 text-xs">

@@ -1096,7 +1096,7 @@ export default async function handler(req, res) {
         for (const o of old.slice(-300))
           if (jaccard(mine[i], o) > 0.7) return fail(400, `Answer ${i + 1} is almost the same as an answer you wrote for another book. Use your own words for this book.`);
       p.isFinished = true; p.finishedAt = new Date().toISOString(); p.lastRead = p.finishedAt;
-      p.quiz = { answers, submittedAt: p.finishedAt, points: 0, revoked: false };
+      p.quiz = { answers, submittedAt: p.finishedAt, points: 0, revoked: false, ...(Number.isInteger(body.qv) && body.qv > 1 && body.qv < 100 ? { qv: body.qv } : {}) };      // qv: which list of questions (src/questions.js)
       await redis('HSET', `progress:${me}`, bookId, JSON.stringify(p));
       await stInc('finished', bookId, 1); await stInc('fsec', bookId, Math.round(p.seconds || 0)); await stInc('subm', bookId, 1);
       await refreshScore(user);
@@ -1664,7 +1664,7 @@ export default async function handler(req, res) {
         const [rawU, p] = await Promise.all([redis('HGET', 'users', w.email), getProg(w.email, w.bookId)]);
         if (!rawU || !p?.isFinished || !p.quiz?.answers || p.quiz.revoked || typeof p.quiz.score === 'number') { gone.push(w.key); continue; }
         const u = JSON.parse(rawU);
-        list.push({ email: w.email, name: u.name, type: userType(u), bookId: w.bookId, title: w.title, at: w.at, seconds: p.seconds || 0, page: p.page || 0, totalPages: p.totalPages || 0, answers: p.quiz.answers });
+        list.push({ email: w.email, name: u.name, type: userType(u), bookId: w.bookId, title: w.title, at: w.at, seconds: p.seconds || 0, page: p.page || 0, totalPages: p.totalPages || 0, answers: p.quiz.answers, qv: p.quiz.qv || 1 });
       }
       if (gone.length) await redis('HDEL', 'toreview', ...gone);
       return res.json({ list, count: waiting.length - gone.length });

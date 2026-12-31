@@ -1,3 +1,4 @@
+import { QUESTIONS, QV, questionsOf } from './questions.js';
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
 // Loaded only when needed: the readers when a book is opened, the admin pages for admins
 const PdfViewer = lazy(() => import('./PdfViewer.jsx'));
@@ -109,21 +110,6 @@ const readCatalog = async () => {
 // Must match api/portal.mjs
 const MIN_READ_SECONDS = 30 * 60;
 const MIN_ANSWER_CHARS = 80;
-
-// The same 10 questions for every book
-// The paper answer sheet has the same questions (public/answer-sheet-a5-*.pdf). If you change them here, make new sheets too.
-const QUESTIONS = [
-  'What is the main topic or central idea of this book?',
-  'Who is the intended audience, and who would benefit most from reading it?',
-  'What are the three most important things you learned from this book?',
-  'Which chapter or section did you find most useful, and why?',
-  'What is one idea in the book that you agree with, and why?',
-  'What is one idea that you disagree with or question, and why?',
-  'How can you apply what you learned to your studies, work or daily life?',
-  'How does this book connect to something you learned in class or experienced before?',
-  'What was difficult or confusing in this book, and how did you handle it?',
-  'Would you recommend this book to a classmate? Explain your opinion.',
-];
 
 // ==========================================
 // HELPERS
@@ -663,7 +649,7 @@ export default function App() {
     }
     setQuizBusy(true);
     try {
-      const d = await api('finish', { bookId: quizBook.id, title: quizBook.title, answers: quizAnswers });
+      const d = await api('finish', { bookId: quizBook.id, title: quizBook.title, answers: quizAnswers, qv: QV });
       setProgress((p) => ({ ...p, [quizBook.id]: d.progress }));
       
       setQuizBook(null); setActiveBook(null);
@@ -1277,7 +1263,7 @@ export default function App() {
               ))}
             </div>
             <FileAdmin api={api} files={files} onFiles={onFiles} flash={flash} />
-            <Lazy><ReviewQueue api={api} books={allBooks} questions={QUESTIONS} flash={flash} onCount={setReviewCount} onOpenPerson={openStudent} refreshKey={reviewKey} /></Lazy>
+            <Lazy><ReviewQueue api={api} books={allBooks} flash={flash} onCount={setReviewCount} onOpenPerson={openStudent} refreshKey={reviewKey} /></Lazy>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><Users className="w-5 h-5 text-amber-400" /> Students & Staff</h3>
@@ -1478,7 +1464,7 @@ export default function App() {
                   {p.quiz?.answers && (
                     <details className="text-xs">
                       <summary className="cursor-pointer text-amber-400 font-semibold">Read the student's 10 answers</summary>
-                      <div className="mt-2 space-y-2">{p.quiz.answers.map((a, i) => <div key={i}><div className="text-slate-500 text-[11px]">{i + 1}. {QUESTIONS[i]}</div><div translate="no" className="text-slate-200 whitespace-pre-wrap">{a}</div></div>)}</div>
+                      <div className="mt-2 space-y-2">{p.quiz.answers.map((a, i) => <div key={i}><div className="text-slate-500 text-[11px]">{i + 1}. {questionsOf(p.quiz.qv)[i]}</div><div translate="no" className="text-slate-200 whitespace-pre-wrap">{a}</div></div>)}</div>
                     </details>
                   )}
                   {p.isFinished && p.quiz && !p.quiz.revoked && (

@@ -31,6 +31,10 @@ Loading… ⇒ កំពុងផ្ទុក…
 Loading... ⇒ កំពុងផ្ទុក...
 What is the main topic or central idea of this book? ⇒ តើប្រធានបទ ឬគំនិតសំខាន់នៃសៀវភៅនេះជាអ្វី?
 Who is the intended audience, and who would benefit most from reading it? ⇒ តើសៀវភៅនេះសរសេរសម្រាប់អ្នកណា ហើយអ្នកណានឹងទទួលប្រយោជន៍ច្រើនជាងគេពីការអានវា?
+What is this book about? Write the main idea, or the story, in 2 or 3 sentences. ⇒ តើសៀវភៅនេះនិយាយអំពីអ្វី? សរសេរគំនិតសំខាន់ ឬសាច់រឿង ក្នុង 2 ឬ 3 ប្រយោគ។
+Choose one sentence, example or scene that stayed with you. Give the page number and say why. ⇒ ជ្រើសរើសប្រយោគ ឧទាហរណ៍ ឬឈុតឆាកមួយដែលអ្នកចងចាំជាងគេ។ សរសេរលេខទំព័រ និងមូលហេតុ។
+How does this book connect to something you studied, or did at work or in your life? ⇒ តើសៀវភៅនេះទាក់ទងនឹងអ្វីដែលអ្នកបានសិក្សា ធ្លាប់ធ្វើការ ឬធ្លាប់ជួបប្រទះក្នុងជីវិតយ៉ាងដូចម្តេច?
+Who would you recommend this book to, and why? If nobody, why not? ⇒ តើអ្នកនឹងណែនាំសៀវភៅនេះដល់អ្នកណា ហើយហេតុអ្វី? បើមិនណែនាំដល់អ្នកណាទេ ហេតុអ្វី?
 What are the three most important things you learned from this book? ⇒ តើរឿងសំខាន់បំផុតបីយ៉ាងដែលអ្នកបានរៀនពីសៀវភៅនេះមានអ្វីខ្លះ?
 Which chapter or section did you find most useful, and why? ⇒ តើជំពូក ឬផ្នែកណាដែលមានប្រយោជន៍បំផុតសម្រាប់អ្នក? ហេតុអ្វី?
 What is one idea in the book that you agree with, and why? ⇒ តើមានគំនិតមួយណាក្នុងសៀវភៅដែលអ្នកយល់ស្រប? ហេតុអ្វី?
