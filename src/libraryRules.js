@@ -9,6 +9,8 @@ export const LIB = {
 // Dated on the day of the return, so they count in that term and in All time, not in the challenge that starts on 1 January 2027.
 // Every return up to TO counts. People without an account wait in the list on Admin -> Library Books.
 export const EARLY = { TO: '2026-12-31', PTS: 1000 };
+// An e-book finished on the site: an admin gives 0 to 10 for the 10 answers, each step is EACH points.
+export const EBOOK = { EACH: 50, MAX: 500, MAX_MONTH: 4 };
 export const libPoints = (score, late) => (late ? Math.round(score / 2) : score);      // a late book gives half
 
 // Who is this Koha reader on the site? First the school email, then the name: same words in any order ("Pich Soksovann" = "SOKSOVANN Pich").

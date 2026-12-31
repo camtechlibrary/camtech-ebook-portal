@@ -15,9 +15,10 @@ export default function ReviewQueue({ api, books, questions, flash, onCount, onO
     try { const d = await api('reviews'); setData(d); onCount(d.count); } catch (e) { setErr(e.message); }
   }, [api, onCount]);
   useEffect(() => { load(); }, [load, refreshKey]);
+  const saved = (d) => (d.why ? `Score saved, no points: ${d.why}` : `Score saved: +${d.points} points.`);
   const act = async (r, action, extra, msg) => {
     setBusy(`${r.email}|${r.bookId}`);
-    try { await api(action, { email: r.email, bookId: r.bookId, ...extra }); setSure(''); flash(msg); await load(); } catch (e) { flash(e.message); }
+    try { const d = await api(action, { email: r.email, bookId: r.bookId, ...extra }); setSure(''); flash(msg || saved(d)); await load(); } catch (e) { flash(e.message); }
     setBusy('');
   };
   return (
@@ -26,6 +27,7 @@ export default function ReviewQueue({ api, books, questions, flash, onCount, onO
         <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><ClipboardCheck className="w-5 h-5 text-amber-400" /> Answers to check{data ? ` (${data.count})` : ''}</h3>
         <button onClick={load} className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
       </div>
+      <p className="text-xs text-slate-400">Same rule for everyone: 10 = own words with details from the book, 5 = short or general, 0 = copied or written by AI. Each step gives 50 points, up to 4 e-books a month.</p>
       {err && <p className="text-xs text-rose-400">{err}</p>}
       {!data && !err && <p className="text-xs text-slate-400">Loading...</p>}
       {data && data.list.length === 0 && <p className="text-xs text-slate-400">Nothing to check. When someone finishes a book and answers the 10 questions, it appears here.</p>}
@@ -44,8 +46,8 @@ export default function ReviewQueue({ api, books, questions, flash, onCount, onO
               <div className="mt-2 space-y-2">{r.answers.map((a, i) => <div key={i}><div className="text-slate-400 text-[11px]">{i + 1}. {questions[i]}</div><div className="text-slate-200 whitespace-pre-wrap break-words">{a}</div></div>)}</div></details>
             <div className="flex items-center gap-2 flex-wrap pt-1">
               <label className="flex items-center gap-2 text-slate-300">Score
-                <select value="" disabled={busy === key} onChange={(e) => act(r, 'rateQuiz', { score: Number(e.target.value) }, 'Score saved.')} className="px-2 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 text-xs">
-                  <option value="" disabled>Choose 0–10</option>{Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}</select></label>
+                <select value="" disabled={busy === key} onChange={(e) => act(r, 'rateQuiz', { score: Number(e.target.value), title })} className="px-2 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-200 text-xs">
+                  <option value="" disabled>Choose 0–10</option>{Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n} (+{n * 50} points)</option>)}</select></label>
               {sure === key ? <><span className="text-slate-300">Reject? The book becomes unfinished.</span>
                 <button disabled={busy === key} onClick={() => act(r, 'revoke', { title }, 'Answers rejected.')} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white font-bold">Yes, reject</button>
                 <button onClick={() => setSure('')} className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">Cancel</button></>

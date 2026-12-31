@@ -470,7 +470,7 @@ Next ⇒ បន្ទាប់
 Downloading book… {*} ⇒ កំពុងទាញយកសៀវភៅ… {1}
 Reading and points ⇒ ការអាន និងពិន្ទុ
 How do I get points? ⇒ តើខ្ញុំទទួលពិន្ទុដោយរបៀបណា?
-Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Coming to a Book Club session gives 1000 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 1000 ពិន្ទុ។
+Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Finishing an e-book and answering the 10 questions gives up to 500 points. Coming to a Book Club session gives 1000 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការអានសៀវភៅអេឡិចត្រូនិកចប់ ហើយឆ្លើយសំណួរទាំង 10 ទទួលបានរហូតដល់ 500 ពិន្ទុ។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 1000 ពិន្ទុ។
 Why did the reading timer stop? ⇒ ហេតុអ្វីបានជានាឡិការាប់ពេលអានឈប់?
 It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again. ⇒ វាផ្អាកពេលអ្នកមិនធ្វើអ្វីរយៈពេល 90 វិនាទី ឬពេលអ្នកទៅផ្ទាំង ឬកម្មវិធីផ្សេង។ រំកិល ចុច ឬបើកទំព័រ នោះវានឹងចាប់ផ្តើមវិញ។
 I read a book but got no points. Why? ⇒ ខ្ញុំបានអានសៀវភៅ ប៉ុន្តែមិនបានពិន្ទុ។ ហេតុអ្វី?
@@ -595,6 +595,10 @@ Borrow a paper book from the library and answer the 10 questions on the answer s
 Senior ⇒ និស្សិតច្បង
 {n} library books ⇒ សៀវភៅបណ្ណាល័យ {1} ក្បាល
 1 library book ⇒ សៀវភៅបណ្ណាល័យ 1 ក្បាល
+Finished e-book ⇒ សៀវភៅអេឡិចត្រូនិកដែលអានចប់
+E-books finished ⇒ សៀវភៅអេឡិចត្រូនិកដែលអានចប់
+up to 500 a book ⇒ រហូតដល់ 500 ក្នុងមួយក្បាល
+Finish an e-book here (at least 30 minutes of reading) and answer the 10 questions. The library checks your answers. Up to 4 e-books a month. The same book counts once. ⇒ អានសៀវភៅអេឡិចត្រូនិកនៅទីនេះឱ្យចប់ (យ៉ាងតិច 30 នាទី) ហើយឆ្លើយសំណួរទាំង 10។ បណ្ណាល័យពិនិត្យចម្លើយរបស់អ្នក។ រហូតដល់ 4 ក្បាលក្នុងមួយខែ។ សៀវភៅដដែលរាប់តែម្តង។
 Library books before 2027 ⇒ សៀវភៅបណ្ណាល័យមុនឆ្នាំ 2027
 1000 a book ⇒ 1000 ក្នុងមួយក្បាល
 Every library book returned before 1 January 2027 gives 1000 points, only in All time. From 1 January 2027, a book needs an answer sheet. ⇒ សៀវភៅបណ្ណាល័យនីមួយៗដែលបានសងមុនថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 បាន 1000 ពិន្ទុ តែនៅក្នុង «គ្រប់ពេល» ប៉ុណ្ណោះ។ ចាប់ពីថ្ងៃទី 1 ខែមករា ឆ្នាំ 2027 សៀវភៅត្រូវមានសន្លឹកចម្លើយ។
@@ -604,7 +608,7 @@ Do I get points for library books? ⇒ តើខ្ញុំបានពិន�
 Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a paper book. Read the book, answer the 10 questions in your own words, and bring back the book and the sheet together. The library checks your answers and adds the points. ⇒ បាន រហូតដល់ 1000 ពិន្ទុក្នុងមួយក្បាល។ សុំសន្លឹកចម្លើយ ពេលអ្នកខ្ចីសៀវភៅក្រដាស។ អានសៀវភៅ ឆ្លើយសំណួរទាំង 10 ដោយប្រើពាក្យផ្ទាល់ខ្លួន ហើយសងសៀវភៅ និងសន្លឹកចម្លើយជាមួយគ្នា។ បណ្ណាល័យពិនិត្យចម្លើយរបស់អ្នក ហើយបន្ថែមពិន្ទុ។
 Admin → Library Books: when a book comes back with its answer sheet, give the score. ⇒ អ្នកគ្រប់គ្រង → សៀវភៅបណ្ណាល័យ៖ ពេលសៀវភៅត្រឡប់មកវិញជាមួយសន្លឹកចម្លើយ សូមដាក់ពិន្ទុ។
 All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោយ
-+50 a week ⇒ +50 ក្នុងមួយសប្តាហ៍
++200 a week ⇒ +200 ក្នុងមួយសប្តាហ៍
 On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change. ⇒ នៅថ្ងៃទី 30 ខែធ្នូ ឆ្នាំ 2026 ពិន្ទុទាំងអស់ត្រូវបានគុណនឹង 10 សម្រាប់អ្នកទាំងអស់គ្នា។ ចំណាត់ថ្នាក់មិនបានផ្លាស់ប្តូរទេ។
 Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ ធ្វើជាអ្នកអាន 2 ថ្ងៃ និងអ្នកស្រាវជ្រាវ 2 ថ្ងៃក្នុងសប្តាហ៍តែមួយ (ចន្ទ ដល់ អាទិត្យ)។
 +1000 a session ⇒ +1000 ក្នុងមួយលើក
@@ -655,7 +659,7 @@ Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
 {*}: points earned from {*} to {*}. ⇒ {1}៖ ពិន្ទុដែលទទួលបានពី {2} ដល់ {3}។
 All time: every point since the portal started, and 1000 points for every library book returned before 2027. It never resets. ⇒ គ្រប់ពេល៖ ពិន្ទុទាំងអស់តាំងពីគេហទំព័រចាប់ផ្តើម និង 1000 ពិន្ទុសម្រាប់សៀវភៅបណ្ណាល័យនីមួយៗដែលបានសងមុនឆ្នាំ 2027។ វាមិនត្រឡប់ទៅសូន្យទេ។
-Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + សៀវភៅបណ្ណាល័យ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
+Overall = Reader + Researcher points + library books + finished e-books + Book Club sessions attended in person + All-Rounder bonuses. ⇒ សរុប = ពិន្ទុអ្នកអាន + អ្នកស្រាវជ្រាវ + សៀវភៅបណ្ណាល័យ + សៀវភៅអេឡិចត្រូនិកដែលអានចប់ + ការចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់ + ពិន្ទុអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 {*} counts only {*}-day points (streak bonuses go to the track of the 3rd day). ⇒ {1} រាប់តែពិន្ទុនៅថ្ងៃ{2} (ពិន្ទុអានជាប់គ្នាចូលទៅប្រភេទនៃថ្ងៃទី 3)។
 Your rank · ⇒ ចំណាត់ថ្នាក់របស់អ្នក ·
 streak ⇒ អានជាប់គ្នា

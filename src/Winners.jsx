@@ -45,7 +45,7 @@ export default function Winners({ api, onClose, flash }) {
             <ul className="grid sm:grid-cols-3 gap-4">{l.map((x) => (
               <li key={x.email} className="flex items-center gap-3"><Avatar name={x.name} photo={x.photo} size={52} /><div className="min-w-0"><div className={`text-xs font-bold flex items-center gap-1 ${PLACE[x.rank][1]}`}><Medal className="w-3.5 h-3.5" />{PLACE[x.rank][0]}</div><div className="font-bold text-slate-100 text-sm break-words">{x.name}</div><div className="text-xs text-slate-400">{x.points} points{x.group ? `, ${x.group}` : ''}</div></div></li>))}</ul>)}
         </div>))}
-      <p className="text-xs text-slate-400">Points here come from reading and the Book Club between the two dates. Ask the winners before you share their photo outside the university.</p>
+      <p className="text-xs text-slate-400">Points here come from reading, finished e-books, library books, the Book Club and bonuses between the two dates. Ask the winners before you share their photo outside the university.</p>
     </section>
   );
 }

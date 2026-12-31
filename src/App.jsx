@@ -689,7 +689,7 @@ export default function App() {
   };
   const rateQuiz = async (email, book, v) => {
     if (v === '') return;
-    try { await api('rateQuiz', { email, bookId: book.id, score: Number(v) }); setInspect(await api('student', { email })); flash('Quiz score saved.'); setReviewKey((k) => k + 1); }
+    try { const d = await api('rateQuiz', { email, bookId: book.id, title: book.title, score: Number(v) }); setInspect(await api('student', { email })); flash(d.why ? `Score saved, no points: ${d.why}` : `Score saved: +${d.points} points.`); setReviewKey((k) => k + 1); }
     catch (e) { flash(e.message); }
   };
 

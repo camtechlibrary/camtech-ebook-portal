@@ -10,7 +10,7 @@ import { LevelBadge } from './ChallengePanel.jsx';
 const BOARDS = [['overall', 'Overall'], ['reader', 'Top Readers'], ['researcher', 'Top Researchers']];
 const num = (n) => Number(n || 0).toLocaleString('en-US');      // 1,250
 // Where the Overall points come from: one column each
-const PARTS = [['Reader', (r) => r.reader || 0], ['Researcher', (r) => r.researcher || 0], ['Book Club', (r) => r.bookclub || 0], ['Library books', (r) => r.library || 0], ['All-Rounder', (r) => (r.allRounderWeeks || 0) * 50]];
+const PARTS = [['Reader', (r) => r.reader || 0], ['Researcher', (r) => r.researcher || 0], ['Book Club', (r) => r.bookclub || 0], ['Library books', (r) => r.library || 0], ['E-books finished', (r) => r.ebooks || 0], ['All-Rounder', (r) => r.allr || 0]];
 const medal = ['text-amber-400', 'text-slate-300', 'text-orange-400'];
 
 const fmtDate = (d) => { try { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); } catch { return d; } };
@@ -139,7 +139,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       {winners && isAdmin && <Winners api={api} flash={flash} onClose={() => setWinners(false)} />}
       {showHow && <HowPoints onClose={() => setShowHow(false)} />}
       {editing && <TermEditor api={api} terms={terms} flash={flash} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); load(); }} />}
-      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started, and 1000 points for every library book returned before 2027. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
+      <p className="hidden sm:block text-[11px] text-slate-500 -mt-3">{term ? `${term.name}: points earned from ${fmtDate(term.start)} to ${fmtDate(term.end)}.` : 'All time: every point since the portal started, and 1000 points for every library book returned before 2027. It never resets.'} {board === 'overall' ? 'Overall = Reader + Researcher points + library books + finished e-books + Book Club sessions attended in person + All-Rounder bonuses.' : `${label} counts only ${board === 'reader' ? 'Reader' : 'Researcher'}-day points (streak bonuses go to the track of the 3rd day).`}</p>
 
 
       {err && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4" /> {err}</div>}
@@ -181,7 +181,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
 
       {rows && (
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto shadow-xl">
-          <table className="w-full min-w-[1080px] text-left text-xs">
+          <table className="w-full min-w-[1180px] text-left text-xs">
             <thead className="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase font-mono text-[11px]">
               <tr><th className="p-3 w-14">Rank</th><th className="p-3">{group === 'staff' ? 'Staff member' : group === 'all' ? 'Name' : 'Student'}</th><th className="p-3">Points</th>{board === 'overall' && PARTS.map(([t]) => <th key={t} className="p-3 text-center whitespace-nowrap">{t}</th>)}<th className="p-3">{board === 'overall' ? 'Reading days' : board === 'reader' ? 'Reader days' : 'Researcher days'}</th><th className="p-3">Streak</th><th className="p-3">Level</th><th className="p-3">Badges</th></tr>
             </thead>
@@ -197,7 +197,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
                   <td className="p-3"><LevelBadge name={r.level} small />{!r.level && <span className="text-slate-500">—</span>}</td>
                   <td className="p-3">{r.allRounderWeeks > 0 ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 inline-flex items-center gap-1"><Award className="w-3 h-3" />All-Rounder ×{r.allRounderWeeks}</span> : <span className="text-slate-500">—</span>}</td>
                 </tr>))}
-              {!rows.length && <tr><td colSpan={11} className="p-8 text-center text-slate-500">No one on this board yet. Finish a daily goal to get on it.</td></tr>}
+              {!rows.length && <tr><td colSpan={13} className="p-8 text-center text-slate-500">No one on this board yet. Finish a daily goal to get on it.</td></tr>}
             </tbody>
           </table>
         </div>
