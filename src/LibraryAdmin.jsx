@@ -55,7 +55,7 @@ export default function LibraryAdmin({ api, flash, questions }) {
   const hide = async (ids) => { if (ids.length > 1 && !window.confirm(`Remove all ${ids.length} books from this list? Nobody loses points.`)) return; if (await send('libHide', { ids })) flash?.('Removed from the list.'); };
   const early = data?.early || [];
   const [find, setFind] = useState('');
-  const waiting = early.filter((p) => `${p.name} ${p.koha} ${p.email} ${p.to}`.toLowerCase().includes(find.trim().toLowerCase())), waitBooks = early.reduce((n, p) => n + p.count, 0), gifted = books.filter((b) => b.gift), gifts = gifted.length, giftPeople = new Set(gifted.map((b) => b.email)).size;
+  const waiting = early.filter((p) => `${p.name} ${p.koha} ${p.email} ${p.to} ${p.books.map((b) => b.t).join(' ')}`.toLowerCase().includes(find.trim().toLowerCase())), waitBooks = early.reduce((n, p) => n + p.count, 0), gifted = books.filter((b) => b.gift), gifts = gifted.length, giftPeople = new Set(gifted.map((b) => b.email)).size;
   const giveEarly = async (p) => { if (window.confirm(`Give ${p.ids.length * EARLY.PTS} points to ${p.name} (${p.to})?`) && await send('libEarly', { ids: p.ids })) flash?.('The points are added.'); };
   const shown = books.filter((b) => !q.trim() || `${b.name} ${b.email} ${b.title}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
@@ -65,16 +65,17 @@ export default function LibraryAdmin({ api, flash, questions }) {
         <div className="flex flex-wrap gap-2 mt-3">{[['english', 'Print the sheet (English)'], ['khmer', 'Print the sheet (Khmer)']].map(([k, t]) => <a key={k} href={`/answer-sheet-a5-${k}.pdf`} target="_blank" rel="noreferrer" className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"><Printer className="w-4 h-4" /> {t}</a>)}</div></div>
       {early.length > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <div><h3 className="font-bold text-slate-100 flex items-center gap-2"><Gift className="w-5 h-5 text-amber-400" /> Waiting for {EARLY.PTS} points a book ({early.length} people)</h3>
-          <p className="text-xs text-slate-400">Books returned before 1 January 2027 give {EARLY.PTS} points each in All time, by themselves. These people are not added yet, because they have no account or the email needs a check. The points come after they register.</p>
+          <p className="text-xs text-slate-400">Books returned before 1 January 2027 give {EARLY.PTS} points each in All time, by themselves. These people are not added yet, because they have no account or the email needs a check. With a correct school email in Koha, the points come when they register.</p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-300"><b className="font-mono text-amber-400">{waitBooks.toLocaleString('en-US')}</b> books wait here. <b className="font-mono text-amber-400">{gifts.toLocaleString('en-US')}</b> books of {giftPeople} people already have points.</p>
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a person" aria-label="Search a person who waits" className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 w-full sm:w-64" />
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a person or a book" aria-label="Search a person or a book in the waiting list" className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 w-full sm:w-64" />
           </div></div>
         <div className="max-h-96 overflow-y-auto divide-y divide-slate-800">{waiting.map((p) => <div key={p.id} className="py-2 flex flex-wrap items-center gap-3 text-sm">
           <div className="flex-1 basis-64 min-w-0"><span translate="no" className="block text-slate-100 font-semibold">{p.name || p.koha || p.email}</span><Found x={p} /></div>
-          <span title={p.titles.join(', ')} className="font-mono text-xs text-slate-400">{p.count} {p.count === 1 ? 'book' : 'books'}, {(p.count * EARLY.PTS).toLocaleString('en-US')} points</span>
-          {p.to && !p.ids.length && <span className="text-xs text-slate-400">comes with the next weekly update</span>}
-          {p.to && p.ids.length > 0 && <button type="button" onClick={() => giveEarly(p)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Give</button>}</div>)}</div>
+          <span className="font-mono text-xs text-slate-400">{p.count} {p.count === 1 ? 'book' : 'books'}, {(p.count * EARLY.PTS).toLocaleString('en-US')} points</span>
+          {p.to && <button type="button" onClick={() => giveEarly(p)} disabled={busy} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] text-xs font-bold">Give</button>}
+          <details className="basis-full"><summary className="text-xs font-semibold text-slate-300 cursor-pointer w-fit">Show the titles</summary>
+            <ul translate="no" className="mt-1.5 space-y-1 text-xs text-slate-300">{p.books.map((b, i) => <li key={i} className="flex gap-3"><span className="font-mono text-slate-400 shrink-0">{b.d}</span><span>{b.t || 'No title'}</span></li>)}</ul></details></div>)}</div>
       </section>}
       {data?.kohaLast > 0 && <section className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">

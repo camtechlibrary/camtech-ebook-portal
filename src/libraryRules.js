@@ -7,8 +7,8 @@ export const LIB = {
 };
 // Books that came back before the answer sheets: PTS for each book, added by itself when the list comes from Koha (api/portal.mjs, giftBooks).
 // Dated on the day of the return, so they count in that term and in All time, not in the challenge that starts on 1 January 2027.
-// Every return up to TO counts. KEEP: from this day also people without an account are kept in the waiting list; for older books only people with an account.
-export const EARLY = { KEEP: '2026-10-20', TO: '2026-12-31', PTS: 1000 };
+// Every return up to TO counts. People without an account wait in the list on Admin -> Library Books.
+export const EARLY = { TO: '2026-12-31', PTS: 1000 };
 export const libPoints = (score, late) => (late ? Math.round(score / 2) : score);      // a late book gives half
 
 // Who is this Koha reader on the site? First the school email, then the name: same words in any order ("Pich Soksovann" = "SOKSOVANN Pich").
