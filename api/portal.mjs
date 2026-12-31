@@ -610,19 +610,22 @@ async function updateGifts(users) {
     await log(email, `Library books returned before 2027 now give ${EARLY.PTS} points: ${old.length} books`, '');
   }
 }
-async function saveLoans(rows) {
+// Hash "kohaolder": Koha borrower number -> number of books, for readers before EARLY.KEEP with no account. No names: only to show the total to admins
+async function saveLoans(rows, first) {
   const have = new Map(readLoans(await hgetall('koha')).map((x) => [x.id, x])), cmds = [], old = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
   // Returns up to EARLY.TO have no answer sheet: they give points by themselves
   const users = parseUsers(await hgetall('users')), match = matcher(users);
   const gifts = new Map(readLoans(await hgetall('kohagift')).map((x) => [x.id, x])), older = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const olderBooks = new Map(first ? [] : Object.entries(await hgetall('kohaolder')).map(([k, v]) => [k, Number(v) || 0]));
   let added = 0;
   for (const row of rows) {
-    const [id, mail, title, due, day, , name] = (Array.isArray(row) ? row : []).map((v) => String(v ?? '').trim()), email = String(mail || '').toLowerCase(), was = have.get(id);
+    const [id, mail, title, due, day, borrower, name] = (Array.isArray(row) ? row : []).map((v) => String(v ?? '').trim()), email = String(mail || '').toLowerCase(), was = have.get(id);
     if (!/^\d{1,12}$/.test(id || '') || !DATE_RE.test(day || '') || (day > EARLY.TO && (day < old || was?.x))) continue;
     const x = { e: /^[^\s@|]{1,64}@[^\s@|]+$/.test(email) && email.endsWith(`@${DOMAIN}`) ? email : '', n: str(name, 80), t: str(title, 200), due: DATE_RE.test(due || '') ? due : '', d: day };
     if (day <= EARLY.TO) {
       if (was) cmds.push(['HDEL', 'koha', id]);
       const g = gifts.get(id), y = { e: x.e, n: x.n, t: x.t, d: day, a: g?.a || localDay() };
+      if (!g?.x && day < EARLY.KEEP && /^\d{1,12}$/.test(borrower || '') && !match(x.e, x.n).to) olderBooks.set(borrower, (olderBooks.get(borrower) || 0) + 1);
       if (!g?.x && (x.e || x.n) && (day >= EARLY.KEEP || match(x.e, x.n).to) && !(g && g.e === y.e && g.n === y.n && g.t === y.t && g.d === day)) cmds.push(['HSET', 'kohagift', id, JSON.stringify(y)]);
       continue;
     }
@@ -630,6 +633,7 @@ async function saveLoans(rows) {
     cmds.push(['HSET', 'koha', id, JSON.stringify(x)]);
   }
   for (const x of gifts.values()) if (!x.x && (x.a || x.d) < older) cmds.push(['HDEL', 'kohagift', x.id]);
+  if (rows.length) { cmds.push(['DEL', 'kohaolder']); if (olderBooks.size) cmds.push(['HSET', 'kohaolder', ...[...olderBooks].flatMap(([k, v]) => [k, String(v)])]); }
   cmds.push(['DEL', 'kohaold']);                    // from v23 and v24
   for (const x of have.values()) if (x.d < old) cmds.push(['HDEL', 'koha', x.id]);
   for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
@@ -673,7 +677,7 @@ export default async function handler(req, res) {
       if (await overLimit(`rl:koha:${ip}`, LIMITS.ipFails)) return tooMany(res);
       if (!sameSecret(body.key, process.env.KOHA_KEY)) { await bump(`rl:koha:${ip}`, LIMITS.window); return fail(401, 'KOHA_KEY in Vercel is not the same as on this computer.'); }
       if (!Array.isArray(body.rows) || body.rows.length > 1000) return fail(400, 'Send up to 1000 books at a time.');
-      return res.json({ ok: true, ...(await saveLoans(body.rows)) });
+      return res.json({ ok: true, ...(await saveLoans(body.rows, body.first === true)) });
     }
 
     // ----- weekly backup, asked for by the Backup Apps Script (needs BACKUP_KEY) -----
@@ -922,7 +926,7 @@ export default async function handler(req, res) {
         if (action === 'libSave' && body.loan) await hideLoans([body.loan]);
         await log(email, what, str(body.title, 200));
       }
-      const [all, users, koha, last, old] = await Promise.all([hgetall('library'), hgetall('users'), hgetall('koha'), redis('GET', 'koha:last'), hgetall('kohagift')]);
+      const [all, users, koha, last, old, olderRaw] = await Promise.all([hgetall('library'), hgetall('users'), hgetall('koha'), redis('GET', 'koha:last'), hgetall('kohagift'), hgetall('kohaolder')]);
       const people = parseUsers(users).map((u) => ({ email: u.email, name: u.name, type: userType(u) })), names = new Map(people.map((p) => [p.email, p.name]));
       const books = Object.entries(all).flatMap(([email, raw]) => Object.entries(parseLib(raw)).map(([id, x]) => ({ id, email, name: names.get(email) || '', title: x.t, score: x.s, late: !!x.late, points: x.p, date: x.d, gift: !!x.g }))).sort((a, b) => b.date.localeCompare(a.date) || a.email.localeCompare(b.email));
       const loans = readLoans(koha).filter((x) => !x.x && x.d > EARLY.TO).map((x) => ({ id: x.id, email: x.e, koha: x.n || '', title: x.t, due: x.due, date: x.d, late: !!x.due && x.d > x.due })).sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
@@ -931,7 +935,7 @@ export default async function handler(req, res) {
       for (const x of readLoans(old)) if (!x.x) { const k = `${x.e}|${x.n}`, g = groups.get(k) || { id: k, ids: [], titles: [], email: x.e, koha: x.n, ...match(x.e, x.n) }; g.ids.push(x.id); g.titles.push(x.t); groups.set(k, g); }
       const early = [...groups.values()].map((x) => ({ ...x, name: names.get(x.to) || '' })).sort((a, b) => !!b.to - !!a.to || (a.koha || a.email).localeCompare(b.koha || b.email));
       for (const x of loans) { Object.assign(x, match(x.email, x.koha)); x.name = names.get(x.to) || ''; }
-      return res.json({ books, people, loans, early, kohaLast: Number(last) || 0 });
+      return res.json({ books, people, loans, early, older: { people: Object.keys(olderRaw).length, books: Object.values(olderRaw).reduce((n, v) => n + (Number(v) || 0), 0) }, kohaLast: Number(last) || 0 });
     }
     // ----- Book Club (in-person sessions): an admin records who attended; each session = CH.BOOK_CLUB_PTS on Overall -----
     if (action === 'bcSessions') {

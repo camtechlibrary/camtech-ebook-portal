@@ -83,7 +83,7 @@ def read_koha(c):
 def send(c, rows):
     added = given = waiting = 0
     for i in range(0, max(len(rows), 1), 500):
-        body = json.dumps({'action': 'kohaPush', 'key': c['key'], 'rows': rows[i:i + 500]}).encode()
+        body = json.dumps({'action': 'kohaPush', 'key': c['key'], 'first': i == 0, 'rows': rows[i:i + 500]}).encode()
         try:
             with urllib.request.urlopen(urllib.request.Request(c['portal'] + '/api/portal', body, {'Content-Type': 'application/json'}), timeout=60) as r:
                 d = json.load(r); added += d['added']; given += d.get('given', 0); waiting = d.get('waiting', 0)
