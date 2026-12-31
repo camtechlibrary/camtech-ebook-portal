@@ -126,9 +126,9 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
       <div className="border-b border-slate-800 pb-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
-          {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. {challengeDates()}</p>}
+          {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day, borrow library books and join the Book Club to move up. {challengeDates()}</p>}
           <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 300 points a day, plus streak and All-Rounder bonuses.</p>
-          {today <= '2027-01-15' && <p className="text-amber-400 text-sm">On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change.</p>}
+          {today <= '2027-01-15' && <p className="text-amber-400 text-sm">New points: a Book Club session 1000, a library book up to 1000, a finished e-book up to 500. Click "How points work" to see all the rules.</p>}
           {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -182,7 +182,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
               <div className="relative w-fit mx-auto mb-2"><Avatar name={r.name} photo={photoOf(r)} size={phone ? 48 : 72} /><span className="absolute -bottom-1 -right-2 p-0.5 sm:p-1 rounded-full bg-slate-900 border border-slate-700"><Medal className={`w-5 h-5 ${medal[Math.min(r.rank, 3) - 1]}`} /></span></div>
               <div className="font-bold text-slate-100 text-xs sm:text-base truncate">{r.id ? <button onClick={() => setCard(r)} className="max-w-full truncate align-bottom hover:text-amber-400 hover:underline">{r.name}</button> : <>{r.tag && <span>{r.tag}</span>} <span translate="no">{r.name}</span></>}{r.isMe && <span className="text-amber-400 text-xs"> (you)</span>}</div>
               <div className="text-xl sm:text-2xl font-extrabold font-mono text-amber-400">{num(r.points)}</div>
-              <div className="hidden sm:block text-[11px] text-slate-400">{r.tag ? `${r.oldBooks} library books` : `${r.days} reading days · 🔥 ${r.streak}`}</div>
+              <div className="hidden sm:block text-[11px] text-slate-400">{r.tag ? `${r.oldBooks} library books` : <>{r.days} reading days · 🔥 {r.streak}</>}</div>
               <div className="hidden sm:flex justify-center gap-1.5 pt-1"><LevelBadge name={r.level} small />{r.allRounderWeeks > 0 && <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{r.allRounderWeeks}</span>}</div>
             </div>))}
         </div>

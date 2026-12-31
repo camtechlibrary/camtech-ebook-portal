@@ -1588,7 +1588,7 @@ export default function App() {
 
       {toast && <div className="fixed bottom-6 right-6 z-[70] bg-slate-900 border border-amber-500/40 text-amber-300 px-4 py-3 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2 max-w-xs"><Check className="w-4 h-4 shrink-0" /> {toast}</div>}
 
-      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500"><p className="mb-1"><button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="text-slate-400 hover:text-amber-400 hover:underline">Help</button></p><p>© 2026 CamTech University Digital Library • {books.length} books{isAdmin && ` • Active Folder: ${FOLDER_ID.slice(0, 10)}...`}</p></footer>
+      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500"><p className="mb-1"><button onClick={() => { setActiveTab('help'); window.scrollTo(0, 0); }} className="text-slate-400 hover:text-amber-400 hover:underline">Help</button></p><p>© {new Date().getFullYear()} CamTech University Digital Library • {books.length} books{isAdmin && ` • Active Folder: ${FOLDER_ID.slice(0, 10)}...`}</p></footer>
     </div>
   );
 }

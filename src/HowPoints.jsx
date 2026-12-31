@@ -24,7 +24,7 @@ export default function HowPoints({ onClose }) {
           </div>))}
       </dl>
       <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 300 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
-      <p className="text-xs text-slate-400">On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change.</p>
+      <p className="text-xs text-slate-400">The points rules were last changed on 31 December 2026.</p>
     </section>
   );
 }

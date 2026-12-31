@@ -361,7 +361,7 @@ Answer in your own words (at least ⇒ សូមឆ្លើយដោយប្�
 characters each). Copied or repeated answers are rejected, and the library can review them. ⇒ តួអក្សរក្នុងមួយចម្លើយ)។ ចម្លើយដែលចម្លង ឬដដែលៗនឹងត្រូវបដិសេធ ហើយបណ្ណាល័យអាចពិនិត្យមើល។
 Submitting... ⇒ កំពុងផ្ញើ...
 Submit answers & finish book ⇒ ផ្ញើចម្លើយ និងបញ្ចប់សៀវភៅ
-© 2026 CamTech University Digital Library • ⇒ © 2026 បណ្ណាល័យឌីជីថល សាកលវិទ្យាល័យ CamTech •
+CamTech University Digital Library • ⇒ បណ្ណាល័យឌីជីថល សាកលវិទ្យាល័យ CamTech •
 Privacy ⇒ ឯកជនភាព
 Privacy Policy ⇒ គោលការណ៍ឯកជនភាព
 Close notes ⇒ បិទកំណត់ត្រា
@@ -613,7 +613,10 @@ Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a pa
 Admin → Library Books: when a book comes back with its answer sheet, give the score. ⇒ អ្នកគ្រប់គ្រង → សៀវភៅបណ្ណាល័យ៖ ពេលសៀវភៅត្រឡប់មកវិញជាមួយសន្លឹកចម្លើយ សូមដាក់ពិន្ទុ។
 All-Rounder ⇒ អ្នកអានគ្រប់ជ្រុងជ្រោយ
 +200 a week ⇒ +200 ក្នុងមួយសប្តាហ៍
-On 30 December 2026 all points became 10 times bigger, for everyone. The ranking did not change. ⇒ នៅថ្ងៃទី 30 ខែធ្នូ ឆ្នាំ 2026 ពិន្ទុទាំងអស់ត្រូវបានគុណនឹង 10 សម្រាប់អ្នកទាំងអស់គ្នា។ ចំណាត់ថ្នាក់មិនបានផ្លាស់ប្តូរទេ។
+New points: a Book Club session 1000, a library book up to 1000, a finished e-book up to 500. Click "How points work" to see all the rules. ⇒ ពិន្ទុថ្មី៖ ការចូលរួមក្លឹបសៀវភៅម្តង 1000 សៀវភៅបណ្ណាល័យមួយក្បាលរហូតដល់ 1000 និងសៀវភៅអេឡិចត្រូនិកដែលអានចប់រហូតដល់ 500។ ចុច «របៀបគិតពិន្ទុ» ដើម្បីមើលច្បាប់ទាំងអស់។
+The points rules were last changed on 31 December 2026. ⇒ ច្បាប់ពិន្ទុត្រូវបានកែចុងក្រោយនៅថ្ងៃទី 31 ខែធ្នូ ឆ្នាំ 2026។
+Term {n} ⇒ វគ្គទី {1}
+Read {*} ⇒ អាន {1}
 Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ ធ្វើជាអ្នកអាន 2 ថ្ងៃ និងអ្នកស្រាវជ្រាវ 2 ថ្ងៃក្នុងសប្តាហ៍តែមួយ (ចន្ទ ដល់ អាទិត្យ)។
 +1000 a session ⇒ +1000 ក្នុងមួយលើក
 Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0. ⇒ មកចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់។ អ្នករៀបចំបញ្ជាក់វត្តមានរបស់អ្នក។ អវត្តមានបាន 0។
@@ -656,7 +659,7 @@ Save terms ⇒ រក្សាទុកវគ្គសិក្សា
 Your profile is now shown on the leaderboard. ⇒ ប្រវត្តិរូបរបស់អ្នកបង្ហាញលើតារាងពិន្ទុហើយ។
 Your profile is hidden again. ⇒ ប្រវត្តិរូបរបស់អ្នកត្រូវបានលាក់វិញហើយ។
 CamTech Reading Challenge 2027: Leaderboard ⇒ ការប្រកួតអាន CamTech 2027៖ តារាងពិន្ទុ
-This leaderboard is the ranking of the Reading Challenge. Read here every day and join the Book Club to move up. ⇒ តារាងនេះជាចំណាត់ថ្នាក់នៃការប្រកួតអាន។ អាននៅទីនេះរាល់ថ្ងៃ ហើយចូលរួមក្លឹបសៀវភៅ ដើម្បីឡើងចំណាត់ថ្នាក់។
+This leaderboard is the ranking of the Reading Challenge. Read here every day, borrow library books and join the Book Club to move up. ⇒ តារាងនេះជាចំណាត់ថ្នាក់នៃការប្រកួតអាន។ អាននៅទីនេះរាល់ថ្ងៃ ខ្ចីសៀវភៅបណ្ណាល័យ ហើយចូលរួមក្លឹបសៀវភៅ ដើម្បីឡើងចំណាត់ថ្នាក់។
 Reading gives up to 300 points a day, plus streak and All-Rounder bonuses. ⇒ ការអានទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃ បូកពិន្ទុបន្ថែមសម្រាប់ការអានជាប់គ្នា និងអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 All time ⇒ គ្រប់ពេល
 Winners ⇒ អ្នកឈ្នះ
