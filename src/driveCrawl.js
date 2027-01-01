@@ -114,7 +114,7 @@ export async function crawlDrive({ driveKey, folderId, advisorFolder = 'CamTech 
                 title: (() => { const t = cleanDriveTitle(f.name); if (!isCodeOnlyTitle(t)) return t; const alt = cleanDriveTitle(f.originalFilename || f.description || ""); return !isCodeOnlyTitle(alt) ? alt : t; })(), rawFileName: f.originalFilename || f.name,
                 author: '', category, zone: cur.zone, folderProf: cur.zone === 'advisor' ? (cur.prof || 'Unassigned') : '', magazine: cur.zone === 'magazine' ? (cur.mag || 'Magazines') : '', format: isPdf ? 'PDF' : 'EPUB',
                 fileSize: f.size ? (Number(f.size) / 1048576).toFixed(1) + ' MB' : '',
-                thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s600') : '',
+                thumbnail: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+$/, '=s400') : '',
                 coverColor: colorOf(f.id),
               });
             }
@@ -139,5 +139,5 @@ export const packBooks = (books) => books.map((b) => [
 ]);
 export const unpackBooks = (rows) => rows.map((r) => ({
   id: r[0], driveFileId: r[0], title: r[1], rawFileName: r[2] || r[1], author: '', category: r[3], zone: r[4] || 'stem', folderProf: r[5] || '', magazine: r[6] || '',
-  format: r[7] ? 'EPUB' : 'PDF', fileSize: r[8] ? `${r[8]} MB` : '', thumbnail: r[9] ? r[9].replace(/^~/, THUMB) : '', added: r[10] || '', coverColor: colorOf(r[0]),
+  format: r[7] ? 'EPUB' : 'PDF', fileSize: r[8] ? `${r[8]} MB` : '', thumbnail: r[9] ? r[9].replace(/^~/, THUMB).replace(/=s600$/, '=s400') : '', added: r[10] || '', coverColor: colorOf(r[0]),
 }));

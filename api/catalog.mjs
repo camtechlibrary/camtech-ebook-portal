@@ -1,5 +1,6 @@
 // GET /api/catalog: the list of books in the Drive library folder.
 // Vercel's edge cache keeps the answer for 15 minutes, so Drive is scanned once for everyone instead of once per visitor.
+// The browser keeps it for 10 minutes, so opening the site again does not download 10,000 books again.
 // If this fails, the site scans Drive from the browser as before.
 import { gzipSync } from 'node:zlib';
 import { crawlDrive, packBooks } from '../src/driveCrawl.js';
@@ -20,7 +21,7 @@ export default async function handler(req, res) {
     if (errors.length || !books.length) return fail(502, 'The Drive scan was not complete');   // never keep a partial list
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Content-Encoding', 'gzip');
-    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=900');
+    res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=900, stale-while-revalidate=900');
     return res.status(200).send(gzipSync(JSON.stringify({ at: Date.now(), rows: packBooks(books) })));
   } catch (e) {
     console.error('catalog error', e);

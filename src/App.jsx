@@ -8,17 +8,20 @@ const AdminAnalytics = lazy(() => import('./AdminAnalytics.jsx'));
 const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
 const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
 const SyncPanel = lazy(() => import('./SyncPanel.jsx'));
+const Duplicates = lazy(() => import('./Duplicates.jsx'));
 const UploadBooks = lazy(() => import('./UploadBooks.jsx'));
 const Help = lazy(() => import('./Help.jsx'));
 const LibraryAdmin = lazy(() => import('./LibraryAdmin.jsx'));
 const BookClubAdmin = lazy(() => import('./BookClubAdmin.jsx'));
-import CategoryManager from './CategoryManager.jsx';
+const CategoryManager = lazy(() => import('./CategoryManager.jsx'));
+const AdvisorManager = lazy(() => import('./CategoryManager.jsx').then((m) => ({ default: m.AdvisorManager })));
+const RemovedAccounts = lazy(() => import('./RemovedAccounts.jsx'));
+const loadBoard = () => import('./Leaderboard.jsx');
+const Leaderboard = lazy(loadBoard);
 import ReadingSession from './ReadingSession.jsx';
 import ChallengePanel from './ChallengePanel.jsx';
 import ChallengeQA from './ChallengeQA.jsx';
-import Leaderboard from './Leaderboard.jsx';
 import Interests from './Interests.jsx';
-import RemovedAccounts from './RemovedAccounts.jsx';
 import { THEMES, warmTheme } from './themes.js';
 import HalloweenGuest from './HalloweenGuest.jsx';
 import NextClub from './NextClub.jsx';
@@ -35,7 +38,6 @@ import { KbachShine, KhmerLife } from './KhmerLife.jsx';
 import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
-import { AdvisorManager } from './CategoryManager.jsx';
 import { Library, Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
 
 // ==========================================
@@ -155,7 +157,7 @@ function BookCover({ book, cover, className = '' }) {
   const wait = useRef(0);
   useEffect(() => () => clearTimeout(wait.current), []);
   const useThumb = !!book.thumbnail && !thumbFailed;
-  const src = useThumb ? (tries ? book.thumbnail.replace(/=s\d+$/, `=s${tries === 1 ? 400 : 320}`) : book.thumbnail) : (!coverFailed && cover) || null;
+  const src = useThumb ? (tries ? book.thumbnail.replace(/=s\d+$/, `=s${tries === 1 ? 360 : 320}`) : book.thumbnail) : (!coverFailed && cover) || null;
   return (
     <div className={`book-cover relative overflow-hidden bg-gradient-to-br ${book.coverColor} ${src ? '' : 'cover-fallback'} ${className}`} data-motif={src ? undefined : motifFor(book.category)}>
       {src ? (
@@ -394,20 +396,24 @@ export default function App() {
     if (!user) return;
     readCatalog().then((kept) => { if (kept) setBooks((now) => (now.length ? now : kept)); });
   }, [user?.email]);
-  const loadCatalog = useCallback(async () => {
+  const loadCatalog = useCallback(async (full) => {      // full: scan Google Drive now (Resync, or after an upload)
     setCatalogLoading(true); setCatalogError('');
     if (!DRIVE_KEY) { setCatalogError('Missing VITE_GDRIVE_API_KEY in Vercel environment variables.'); setCatalogLoading(false); return; }
     try {
-      // Readers use the list the server made (one scan shared by everyone, renewed every 15 minutes). Admins always scan Drive themselves.
-      let all, skipped = [], errors = [];
-      if (!adminRef.current) {
-        try { const r = await fetch('/api/catalog'); const d = r.ok ? await r.json() : null; if (d && Array.isArray(d.rows) && d.rows.length) all = unpackBooks(d.rows); } catch { /* not available: scan Drive below */ }
+      // Everyone uses the list the server made (one scan shared by everyone, renewed every 15 minutes).
+      // An admin's browser also scans Drive itself every 3 hours: that records new books, removed books and problem files.
+      let all, skipped = [], errors = [], scanned = 0;
+      try { scanned = Number(localStorage.getItem('camtech_scan_at')) || 0; } catch { /* private window */ }
+      const scan = adminRef.current && (full || Date.now() - scanned > 3 * 3600000);
+      if (!scan) {
+        try { const r = await fetch('/api/catalog'); const d = r.ok ? await r.json() : null; if (d && Array.isArray(d.rows) && d.rows.length) all = (adminRef.current && d.at < scanned && await readCatalog()) || unpackBooks(d.rows); } catch { /* not available: scan Drive below */ }
       }
       if (!all) ({ books: all, skipped, errors } = await crawlDrive({ driveKey: DRIVE_KEY, folderId: FOLDER_ID, advisorFolder: ADVISOR_FOLDER }));
       setBooks(all); setScanInfo({ errors, skipped, at: Date.now() });
       setLastSync(new Date().toLocaleTimeString());
       saveCatalog(all);
-      if (adminRef.current) {   // admins record what the scan found (new / removed books, problem files)
+      if (scan) {   // admins record what the scan found (new / removed books, problem files)
+        try { localStorage.setItem('camtech_scan_at', String(Date.now())); } catch { /* private window */ }
         api('syncReport', { books: all.map((b) => [b.id, b.title]), skipped: skipped.slice(0, 300), errors }).then(() => setSyncStamp(Date.now())).catch(() => {});
       }
     } catch (e) {
@@ -416,7 +422,10 @@ export default function App() {
     } finally { setCatalogLoading(false); }
   }, []);
 
+  // files an admin put in the Drive bin leave the list at once
+  const dropBooks = (ids) => setBooks((now) => { const gone = new Set(ids), left = now.filter((b) => !gone.has(b.id)); saveCatalog(left); try { localStorage.setItem('camtech_scan_at', String(Date.now())); } catch { /* private window */ } return left; });
   useEffect(() => { if (user) loadCatalog(); }, [user?.email, loadCatalog]);
+  useEffect(() => { if (!user) return undefined; const t = setTimeout(loadBoard, 4000); return () => clearTimeout(t); }, [user?.email]);      // the leaderboard opens at once when it is clicked
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [searchQuery, selectedCategory, collection, professor, quick]);
   const jumpTo = useRef('');      // a subject picked on the home page: kept when the collection changes to STEM
   useEffect(() => { setSelectedCategory(jumpTo.current || 'All'); jumpTo.current = ''; setProfessor('All'); setMagPick('All'); }, [collection]);
@@ -1244,7 +1253,7 @@ export default function App() {
         {/* ================= LEADERBOARD ================= */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-8">
-            <Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} user={user} setUser={setUser} />
+            <Lazy><Leaderboard api={api} isAdmin={isAdmin} myType={user.type} flash={flash} user={user} setUser={setUser} /></Lazy>
             <ChallengePanel challenge={challenge} books={books} onMode={changeMode} onOpenQa={() => setQaOpen(true)} />
           </div>
         )}
@@ -1310,7 +1319,7 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
-              {removeMode && <RemovedAccounts list={adminData?.removed} api={api} flash={flash} reload={loadAdmin} />}
+              {removeMode && <Lazy><RemovedAccounts list={adminData?.removed} api={api} flash={flash} reload={loadAdmin} /></Lazy>}
               {adminStudents.length > adminShow && <div className="text-center"><button onClick={() => setAdminShow((n) => n + 50)} className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Show more ({adminStudents.length - adminShow} remaining)</button></div>}
             </div>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3 shadow-xl">
@@ -1341,7 +1350,7 @@ export default function App() {
           <div className="space-y-6"><AdminNav />
             <Lazy><UploadBooks clientId={GOOGLE_CLIENT_ID} rootFolderId={FOLDER_ID} advisorFolderName={ADVISOR_FOLDER} driveKey={DRIVE_KEY} userEmail={user.email}
               books={books} categories={allCats} professors={professors} cohorts={knownCohorts} guessCategory={(n) => resolveCat(guessCategory(n))} api={api} flash={flash}
-              onDone={() => { loadCatalog(); loadInit().catch(() => {}); }} /></Lazy></div>
+              onDone={() => { loadCatalog(true); loadInit().catch(() => {}); }} /></Lazy></div>
         )}
 
         {/* ================= DRIVE SYNC (admin) ================= */}
@@ -1378,6 +1387,7 @@ export default function App() {
               </div>
             </div>
           </div>
+          <Lazy><Duplicates books={allBooks} views={views} flash={flash} onBinned={dropBooks} onBack={() => loadCatalog(true)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, userEmail: user.email }} /></Lazy>
           <Lazy><SyncPanel api={api} books={books} driveKey={DRIVE_KEY} scanInfo={scanInfo} syncStamp={syncStamp} flash={flash} /></Lazy>
           </div>
         )}
@@ -1489,8 +1499,8 @@ export default function App() {
         <Interests user={user} categories={allCats} major={myMajor} interests={myInterests} api={api} flash={flash} theme={theme} setTheme={setTheme} onSaved={(u) => { setUser(u); setSubjectsOpen(false); }} onClose={() => setSubjectsOpen(false)} />
       )}
       {user && requestOpen !== null && <Requests api={api} isAdmin={isAdmin} startTitle={requestOpen} flash={flash} onClose={() => setRequestOpen(null)} onFind={(t) => { setRequestOpen(null); setCollection('all'); setQuick('all'); setSearchQuery(t); }} />}
-      {isAdmin && advModal && <AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email, keepCategories: async (updates) => { const d = await api('bulkSetMeta', { updates }); setMeta((prev) => ({ ...prev, ...d.meta })); } }} />}
-      {isAdmin && catModal && <CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} />}
+      {isAdmin && advModal && <Suspense fallback={null}><AdvisorManager config={advConfig} names={professors} books={books} onSave={saveAdvisors} onClose={() => setAdvModal(false)} drive={{ clientId: GOOGLE_CLIENT_ID, rootFolderId: FOLDER_ID, advisorFolderName: ADVISOR_FOLDER, userEmail: user.email, keepCategories: async (updates) => { const d = await api('bulkSetMeta', { updates }); setMeta((prev) => ({ ...prev, ...d.meta })); } }} /></Suspense>}
+      {isAdmin && catModal && <Suspense fallback={null}><CategoryManager config={catConfig} books={books} onSave={saveCategories} onClose={() => setCatModal(false)} /></Suspense>}
       {isAdmin && editBook && <Lazy><BookEditor book={editBook} categories={allCats} cohorts={knownCohorts} professors={professors} api={api} onClose={() => setEditBook(null)} onSaved={(id, m) => { saveMeta(id, m); flash('Book details saved.'); }} /></Lazy>}
 
       {/* CHANGE PASSWORD (forced after an admin reset) */}

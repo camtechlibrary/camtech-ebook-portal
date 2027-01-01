@@ -120,3 +120,31 @@ export async function undoMoves(token, moved) {
   for (const b of moved) { try { await moveFile(token, b.id, b.toId, b.from); } catch { left.push(b); } }
   return left;
 }
+
+// ---------- Duplicate files ----------
+// Every PDF and EPUB this account can see, with its checksum (the same checksum = exactly the same file)
+export async function driveFiles(token, onProgress) {
+  const out = new Map(); let page = '';
+  do {
+    const d = await driveJson(token, `${API}?q=${encodeURIComponent("trashed=false and (mimeType='application/pdf' or mimeType='application/epub+zip' or mimeType='application/octet-stream')")}&fields=nextPageToken,files(id,md5Checksum,size,capabilities(canTrash))&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`);
+    (d.files || []).forEach((f) => out.set(f.id, { md5: f.md5Checksum || '', size: Number(f.size) || 0, canTrash: f.capabilities?.canTrash !== false }));
+    page = d.nextPageToken || ''; onProgress?.(out.size);
+  } while (page);
+  return out;
+}
+// Puts files in the Drive bin (or brings them back), 4 at a time. Google keeps the bin for 30 days.
+export async function setBin(token, ids, trashed, onProgress, stop) {
+  const ok = [], failed = []; let i = 0;
+  const worker = async () => {
+    while (i < ids.length && !stop?.current) {
+      const id = ids[i++];
+      for (let t = 0; ; t++) {
+        try { await driveJson(token, `${API}/${id}?supportsAllDrives=true&fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed }) }); ok.push(id); break; }
+        catch (e) { if (t < 3 && /rate|quota|limit|backend|HTTP 5/i.test(e.message)) { await new Promise((r) => setTimeout(r, 1000 * 2 ** t)); continue; } failed.push({ id, error: e.message }); break; }
+      }
+      onProgress?.(ok.length + failed.length);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return { ok, failed };
+}
