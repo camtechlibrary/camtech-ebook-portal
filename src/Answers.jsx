@@ -16,9 +16,9 @@ function Daily({ api, books, flash, onOpenPerson, onSeen }) {
   useEffect(() => { load(); }, [load]);
   const title = (id) => books.find((b) => b.id === id)?.title || 'A book that is not in the library now';
   const act = async (r, on) => {
-    if (on && !window.confirm(`Reject this answer? ${r.name} loses the reading points of that day.`)) return;
+    if (on && !window.confirm(`Reject this answer? ${r.name} keeps the 100 points for reading, but loses the 100 for the answer and the extra points of that day.`)) return;
     setBusy(r.key);
-    try { await api('dailyReject', { key: r.key, on }); flash(on ? 'Rejected. The points of that day are gone.' : 'Accepted again. The points are back.'); await load(); } catch (e) { flash(e.message); }
+    try { await api('dailyReject', { key: r.key, on }); flash(on ? 'Rejected. The reading points stay, the answer points are gone.' : 'Accepted again. The points are back.'); await load(); } catch (e) { flash(e.message); }
     setBusy('');
   };
   const words = q.trim().toLowerCase(), list = (data?.list || []).filter((r) => !words || `${r.name} ${r.email} ${r.text} ${r.books.map(title).join(' ')}`.toLowerCase().includes(words));
@@ -26,7 +26,7 @@ function Daily({ api, books, flash, onOpenPerson, onSeen }) {
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex-1 basis-72"><h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><MessageSquareText className="w-5 h-5 text-amber-400" /> Daily answers{data ? ` (${data.count})` : ''}</h3>
-          <p className="text-xs text-slate-400">What readers wrote in the quick check after their daily goal, in the last 45 days. They already have the points. Reject an answer only if it is copied, or not about the book.</p></div>
+          <p className="text-xs text-slate-400">What readers wrote in the quick check after their daily goal, in the last 45 days. Each answer already gave 100 points, and the reading gave 100 more. Reject an answer only if it is copied, or not about the book.</p></div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a person, a book or a word" aria-label="Search the daily answers" className="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-100 w-full sm:w-72" />
         <button onClick={load} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
       </div>
@@ -42,6 +42,7 @@ function Daily({ api, books, flash, onOpenPerson, onSeen }) {
               <span className="text-slate-400">{r.type}, {r.track === 'reader' ? 'Reader' : 'Researcher'}, {Math.round(r.sec / 60)} min, {clock(r.at)}</span>
               {!words && i < data.fresh && <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">New</span>}
               {r.x && <span className="px-1.5 py-0.5 rounded bg-slate-800 text-rose-400 text-[10px] font-bold">Rejected</span>}
+              <span className={r.x ? 'text-slate-400' : 'text-emerald-400 font-semibold'}>{r.x ? 'Reading +100, answer 0' : 'Reading +100, answer +100'}</span>
               <span className="flex-1" />
               <button disabled={busy === r.key} onClick={() => act(r, !r.x)} className={`font-semibold hover:underline ${r.x ? 'text-emerald-400' : 'text-slate-400 hover:text-rose-400'}`}>{r.x ? 'Accept again' : 'Reject'}</button>
             </div>

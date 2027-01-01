@@ -6,9 +6,9 @@ const CONTACT = 'camtech.library@camtech.edu.kh';
 const BOOK_CLUB = 'https://camtech-bookclub.vercel.app/';
 const FAQ = [
   ['Reading and points', [
-    ['How do I get points?', 'Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Finishing an e-book and answering the 10 questions gives up to 500 points. Coming to a Book Club session gives 1000 points.'],
+    ['How do I get points?', 'Read one book for 15 minutes in a day to get 100 points. Then answer the quick check to get 100 more. After that, every 2 more minutes gives 10 extra points. You can get up to 400 points a day from reading. Finishing an e-book and answering the 10 questions gives up to 500 points. Coming to a Book Club session gives 1000 points.'],
     ['Why did the reading timer stop?', 'It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again.'],
-    ['I read a book but got no points. Why?', 'Points are added after the quick check. When you reach 15 minutes, a yellow button appears: "Quick check ready". You can answer it any time until midnight.'],
+    ['I read a book but got no points. Why?', 'You need 15 minutes in one book on the same day. That gives 100 points. Then a yellow button appears for the answer, which gives 100 more: "Quick check ready". You can answer it any time until midnight.'],
     ['Does time in different books add up?', 'For the Reader goal, the 15 minutes must be in one book. If you like to look at many books, use the Researcher goal: 3 different books, at least 2 minutes each, 12 minutes in total.'],
     ['Do I get points for library books?', 'Yes, up to 1000 points for a book. Ask for the answer sheet when you borrow a paper book. Read the book, answer the 10 questions in your own words, and bring back the book and the sheet together. The library checks your answers and adds the points.'],
     ['Do points go back to zero?', 'No. All-time points stay forever. Each term and the Reading Challenge also have their own ranking.'],

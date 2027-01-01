@@ -74,7 +74,7 @@ export default function ReadingSession({ api, bookId, enabled, opening = false, 
   if (big) return !enabled || (status !== 'idle' && !c?.qaReady) ? null : (
     <div className="absolute bottom-4 left-4 z-20 flex flex-wrap gap-2 text-[11px]">
       {status === 'idle' && <button onClick={mark} className="px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-amber-400 font-semibold flex items-center gap-1.5 shadow-lg"><PauseCircle className="w-3.5 h-3.5" /> {pill.text}</button>}
-      {c?.qaReady && <button onClick={onOpenQa} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5 shadow-lg"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready: get +{c.baseMax}</button>}
+      {c?.qaReady && <button onClick={onOpenQa} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5 shadow-lg"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready: get +{c.answerMax}</button>}
     </div>
   );
 
@@ -90,7 +90,7 @@ export default function ReadingSession({ api, bookId, enabled, opening = false, 
         <span className="flex items-center gap-2 text-slate-400">Researcher <Bar value={Math.min(resQual, 3) + Math.min(resSec / c.researcher.targetSec, 1)} max={4} color="bg-purple-500" /> <b className="font-mono text-slate-200">{Math.min(resQual, 3)}/3 books · {Math.floor(resSec / 60)}/{c.researcher.targetSec / 60} min</b></span>
         <span className="flex items-center gap-1.5 text-slate-400">Today <b className="font-mono text-slate-100">{c.pts}/{c.cap} pts</b> <span className="text-slate-500">(goal {c.basePts}/{c.baseMax}, extra {c.overtimePts}/{c.overtimeMax})</span></span>
         {c.baseDone && <span className="flex items-center gap-1 text-emerald-400 font-semibold"><CheckCircle className="w-3.5 h-3.5" /> {c.track === 'reader' ? 'Reader' : 'Researcher'} goal complete</span>}
-        {c.qaReady && <button onClick={onOpenQa} className="ml-auto px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready: get +{c.baseMax}</button>}
+        {c.qaReady && <button onClick={onOpenQa} className="ml-auto px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#020617] font-bold flex items-center gap-1.5"><HelpCircle className="w-3.5 h-3.5" /> Quick check ready: get +{c.answerMax}</button>}
       </>)}
     </div>
   );

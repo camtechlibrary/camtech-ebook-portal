@@ -11,8 +11,8 @@ export default function StartGuide({ user, challenge: c, opened, onBrowse, onCon
   const min = Math.floor(c.reader.targetSec / 60), read = c.reader.bestSec >= c.reader.targetSec || !!c.qaReady, done = Math.min(min, Math.floor(c.reader.bestSec / 60));
   const steps = [
     [opened, 'Choose a book', 'Search by title or subject, or pick one from the list below.', <button key="b" onClick={onBrowse}>Find a book</button>],
-    [read, `Read it for ${min} minutes`, read ? 'Well done!' : `You have read ${done} of ${min} minutes today. The timer runs only while the book is open and you are turning or scrolling pages.`, opened && !read ? <button key="c" onClick={onContinue}>Continue reading</button> : null],
-    [false, 'Answer the quick check', `Write one idea you learned. Then you get ${c.baseMax} points and appear on the leaderboard.`, read ? <button key="q" onClick={onQa}>Answer now</button> : null],
+    [read, `Read it for ${min} minutes`, read ? 'Well done! You have 100 points.' : `You have read ${done} of ${min} minutes today. The timer runs only while the book is open and you are turning or scrolling pages.`, opened && !read ? <button key="c" onClick={onContinue}>Continue reading</button> : null],
+    [false, 'Answer the quick check', `Write one idea you learned. Then you get ${c.answerMax} more points.`, read ? <button key="q" onClick={onQa}>Answer now</button> : null],
   ];
   const now = steps.findIndex(([ok]) => !ok);
   const close = () => { try { localStorage.setItem(KEY, user.email); } catch {} setClosed(true); };

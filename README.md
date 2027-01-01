@@ -66,9 +66,9 @@ Books must stay shared as "Anyone with the link" for the key to read them, so a 
 
 ## Reading Challenge, terms and leaderboards
 - **The Leaderboard page is the CamTech Reading Challenge ranking.** Name, dates and form links: `src/ReadingChallenge.jsx`. For a board with only the challenge days, add a term with those dates (Edit terms).
-- **Reader track:** 15 active minutes on 1 book -> quick check ("one key idea") -> +100.
-- **Researcher track:** 3+ different books, 2+ active minutes each, 12+ active minutes in total -> quick check (pick 2 sources + what you found) -> +100.
-- **Overtime (after the base):** Reader +10 per 2 more active minutes; Researcher +10 per new book (2 active minutes). Max +200, so **300 points per day**. This rule counts from 28 December 2026; earlier days keep the old rule (+20 per 10 minutes or 2 books, max +100). Rules and their first days: `EXTRA` in `api/portal.mjs`.
+- **Reader track:** 15 active minutes on 1 book -> +100 by itself -> quick check ("one key idea") -> +100 more. Without the answer the day keeps its first 100 points, but it does not count for the streak, the All-Rounder or the level.
+- **Researcher track:** 3+ different books, 2+ active minutes each, 12+ active minutes in total -> +100 by itself -> quick check (pick 2 sources + what you found) -> +100 more.
+- **Overtime (after the base):** Reader +10 per 2 more active minutes; Researcher +10 per new book (2 active minutes). Max +200, so **400 points per day**. This rule counts from 28 December 2026; earlier days keep the old rule (+20 per 10 minutes or 2 books, max +100). Rules and their first days: `EXTRA` in `api/portal.mjs`.
 - **Streak:** +50 for every 3 valid days (up to 2 rest days per week, never more than 2 days in a row). **All-Rounder:** 2 Reader days + 2 Researcher days in one week = +200 and a badge. **Finished e-book:** an admin scores the 10 answers 0 to 10 (Answers to check), each step = 50 points, up to 4 e-books a month (`EBOOK` in `src/libraryRules.js`). **Levels:** Starter 10, Regular 30, Devoted 60, Master 100 valid days.
 - **Boards:** Overall, Top Readers, Top Researchers; for All / Students / Staff.
 - **All time:** every point since the challenge started. It never resets (not at the end of a term or year).

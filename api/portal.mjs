@@ -21,7 +21,8 @@ const CH = {
   RESEARCH_MIN_BOOK_SEC: 2 * 60,     // Researcher: a book counts only after 2 active minutes (tab-hopping = 0)
   RESEARCH_BOOKS: 3,                 // Researcher: 3 or more different books...
   RESEARCH_TARGET_SEC: 12 * 60,      // ...totalling 12 active minutes (counting only qualifying books)
-  BASE_PTS: 100,                     // earned after the target + the quick Q&A check
+  READ_PTS: 100,                     // earned by itself when the daily target is reached
+  BASE_PTS: 100,                     // more, for the quick Q&A check after it
   STREAK_EVERY: 3, STREAK_BONUS: 50, // +50 for every 3 valid days in a streak
   MAX_REST_PER_WEEK: 2, MAX_GAP_DAYS: 2,   // streak forgiveness: up to 2 rest days per week, never more than 2 days in a row
   ALL_ROUNDER_DAYS: 2, ALL_ROUNDER_BONUS: 200,  // 2 Reader days + 2 Researcher days in one week
@@ -35,8 +36,8 @@ const CH = {
 // to change the numbers, ADD a line at the top with a new start date and leave the older lines as they are.
 // max = most extra points a day, pts = points per step, sec = Reader step (active seconds), books = Researcher step (more books, 2 active minutes each)
 const EXTRA = [
-  { from: '2026-12-28', max: 200, pts: 10, sec: 2 * 60, books: 1 },     // 300 points a day in total
-  { from: '', max: 100, pts: 20, sec: 10 * 60, books: 2 },             // 200 points a day in total
+  { from: '2026-12-28', max: 200, pts: 10, sec: 2 * 60, books: 1 },     // 400 points a day in total
+  { from: '', max: 100, pts: 20, sec: 10 * 60, books: 2 },             // 300 points a day in total
 ];
 const extraRule = (date) => EXTRA.find((r) => String(date || '') >= r.from);
 
@@ -180,9 +181,9 @@ function evalDay(d) {
       : Math.floor(researcherExtraBooks / X.books);
     overtimePts = X.pts * Math.min(maxBlocks, blocks);
   }
-  const basePts = d.baseDone ? CH.BASE_PTS : 0;
+  const readPts = d.baseDone || readerReady || researcherReady ? CH.READ_PTS : 0, basePts = readPts + (d.baseDone ? CH.BASE_PTS : 0);
   return {
-    totalSec, bestSec, bestBookId, qual, qualSec, readerReady, researcherReady, basePts, overtimePts,
+    totalSec, bestSec, bestBookId, qual, qualSec, readerReady, researcherReady, readPts, basePts, overtimePts,
     pts: basePts + overtimePts,
     readerOtSec: readerOtSecTotal % X.sec,
     researcherExtra: researcherExtraBooks % X.books,
@@ -203,8 +204,9 @@ const levelOf = (days) => {
   return { name: cur ? cur.name : '', days, nextName: next ? next.name : '', nextAt: next ? next.at : 0 };
 };
 
-// Points, streaks and bonuses from a list of valid days [{date, track, pts}] sorted by date
-function summarize(valid) {
+// Points, streaks and bonuses from a list of days [{date, track, pts, half}] sorted by date. half = the goal was reached but the quick check was not answered: reading points only, not a day of the streak
+function summarize(all) {
+  const valid = all.filter((d) => !d.half);
   let reader = 0, researcher = 0, readerDays = 0, researcherDays = 0, chain = 0, best = 0, prev = null, missed = {};
   const weeks = {};
   for (const d of valid) {
@@ -221,14 +223,15 @@ function summarize(valid) {
     if (chain % CH.STREAK_EVERY === 0) { if (d.track === 'reader') reader += CH.STREAK_BONUS; else researcher += CH.STREAK_BONUS; }   // bonus goes to the track of the 3rd day
     prev = d.date;
   }
+  for (const d of all) if (d.half) { if (d.track === 'reader') reader += d.pts; else researcher += d.pts; }
   const allWeeks = Object.values(weeks).filter((w) => w.r >= CH.ALL_ROUNDER_DAYS && w.s >= CH.ALL_ROUNDER_DAYS).length;
   return { reader, researcher, allr: allWeeks * CH.ALL_ROUNDER_BONUS, weeks: allWeeks, days: valid.length, readerDays, researcherDays, streak: chain, best, lastDate: prev };
 }
 const liveStreak = (sum, today) => (sum.lastDate && dayDiff(sum.lastDate, today) - 1 <= CH.MAX_GAP_DAYS ? sum.streak : 0);
 const validDaysFrom = (daysRaw) => Object.values(daysRaw)
   .map((r) => { try { return JSON.parse(r); } catch { return null; } })
-  .filter((d) => d && d.baseDone && d.track)
-  .map((d) => ({ date: d.date, track: d.track, pts: evalDay(d).pts }))
+  .map((d) => { if (!d) return null; if (d.baseDone && d.track) return { date: d.date, track: d.track, pts: evalDay(d).pts }; const ev = evalDay(d); return ev.readPts ? { date: d.date, track: ev.readerReady ? 'reader' : 'researcher', pts: ev.readPts, half: true } : null; })
+  .filter(Boolean)
   .sort((a, b) => a.date.localeCompare(b.date));
 // bcDates: dates of the Book Club sessions the person attended (recorded by an admin)
 // lib: library books with a checked answer sheet [{ d: day, p: points }]
@@ -255,7 +258,8 @@ function calcScore(user, progress) {
   return s;
 }
 // Saved totals from before 30 December 2026 have the small numbers (no v): make them 10 times bigger when they are read.
-const SCORE_V = 2;
+// Before 1 January 2027 (v 2) a finished day gave 100 points, not 100 + 100: add the reading points. rebuildAll then counts the days without an answer too.
+const SCORE_V = 3;
 // Book Club and All-Rounder points always follow the number of sessions and weeks, so a new number in CH counts at once for everyone.
 function readScore(raw) {
   const s = oldScore(raw), club = (x) => (x ? { ...x, bookclub: (x.bcSessions || 0) * CH.BOOK_CLUB_PTS, allr: (x.weeks || 0) * CH.ALL_ROUNDER_BONUS } : x);
@@ -264,8 +268,8 @@ function readScore(raw) {
 function oldScore(raw) {
   const s = JSON.parse(raw);
   if (s.v === SCORE_V) return s;
-  const big = (x) => (x ? { ...x, ...Object.fromEntries(['reader', 'researcher', 'allr', 'bookclub'].map((k) => [k, (x[k] || 0) * 10])) } : x);
-  return { ...s, v: SCORE_V, points: (s.points || 0) * 10, ...(s.ch ? { ch: { ...s.ch, all: big(s.ch.all), terms: Object.fromEntries(Object.entries(s.ch.terms || {}).map(([k, x]) => [k, big(x)])) } } : {}) };
+  const m = s.v === 2 ? 1 : 10, big = (x) => (x ? { ...x, ...Object.fromEntries(['reader', 'researcher', 'allr', 'bookclub'].map((k) => [k, (x[k] || 0) * m])), reader: (x.reader || 0) * m + (x.readerDays || 0) * CH.READ_PTS, researcher: (x.researcher || 0) * m + (x.researcherDays || 0) * CH.READ_PTS } : x);
+  return { ...s, v: SCORE_V, points: (s.points || 0) * m + (s.ch?.all?.days || 0) * CH.READ_PTS, ...(s.ch ? { ch: { ...s.ch, all: big(s.ch.all), terms: Object.fromEntries(Object.entries(s.ch.terms || {}).map(([k, x]) => [k, big(x)])) } } : {}) };
 }
 async function refreshScore(user) {
   const [prog, daysRaw, terms, bcRaw, libRaw] = await Promise.all([hgetall(`progress:${user.email}`), hgetall(`day:${user.email}`), getTerms(), hgetall(`bc:${user.email}`), redis('HGET', 'library', user.email)]);
@@ -274,6 +278,13 @@ async function refreshScore(user) {
   base.ch = ch; base.v = SCORE_V;
   base.points = overallOf(ch.all);
   await redis('HSET', 'scores', user.email, JSON.stringify(base));
+}
+// After a change of the rules: counts everyone again, one time, when an admin is on the site
+async function rebuildAll() {
+  if (Number(await redis('HGET', 'settings', 'scoreRule')) >= SCORE_V) return;
+  const users = parseUsers(await hgetall('users'));
+  for (let i = 0; i < users.length; i += 25) await Promise.all(users.slice(i, i + 25).map(refreshScore));
+  await redis('HSET', 'settings', 'scoreRule', String(SCORE_V));
 }
 // Names are shown to every signed-in reader. Photo and profile (class, About me, totals) only when the person chose "Show my profile"; admins and the person themself see everything.
 const readerId = (email) => crypto.createHmac('sha256', String(SECRET)).update('reader:' + email).digest('hex').slice(0, 20);     // stands for a person without giving away the email
@@ -323,7 +334,7 @@ function dayState(user, d) {
   if (!d.baseDone) { if (ev.readerReady && mode !== 'researcher') opts.push('reader'); if (ev.researcherReady && mode !== 'reader') opts.push('researcher'); }
   return {
     date: d.date, mode, track: d.track, baseDone: !!d.baseDone, qaReady: qaTrackFor(d, ev, mode), qaOptions: opts,
-    basePts: ev.basePts, overtimePts: ev.overtimePts, pts: ev.pts, cap: CH.BASE_PTS + X.max, baseMax: CH.BASE_PTS, overtimeMax: X.max,
+    basePts: ev.basePts, overtimePts: ev.overtimePts, pts: ev.pts, cap: CH.READ_PTS + CH.BASE_PTS + X.max, baseMax: CH.READ_PTS + CH.BASE_PTS, readPts: ev.readPts, answerMax: CH.BASE_PTS, overtimeMax: X.max,
     reader: { bestSec: ev.bestSec, bestBookId: ev.bestBookId, targetSec: CH.READER_TARGET_SEC },
     researcher: { qualified: ev.qual.length, qualSec: ev.qualSec, needBooks: CH.RESEARCH_BOOKS, targetSec: CH.RESEARCH_TARGET_SEC, minBookSec: CH.RESEARCH_MIN_BOOK_SEC },
     overtime: { readerSec: ev.readerOtSec, readerBlockSec: X.sec, researcherExtra: ev.researcherExtra, researcherPerBlock: X.books, pts: X.pts },
@@ -335,7 +346,7 @@ function statsFrom(daysRaw, terms, bcRaw, libRaw) {
   const valid = validDaysFrom(daysRaw), ch = buildCh(valid, terms, bcDatesFrom(bcRaw), libFrom(libRaw));
   const lv = levelOf(ch.all.days), mon = mondayOf(today);
   const wk = { readerDays: 0, researcherDays: 0 };
-  valid.filter((d) => d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
+  valid.filter((d) => !d.half && d.date >= mon && d.date <= addDays(mon, 6)).forEach((d) => { wk[d.track === 'reader' ? 'readerDays' : 'researcherDays']++; });
   const cur = liveStreak(ch.all, today);
   const tot = overallOf;
   return {
@@ -1679,6 +1690,7 @@ export default async function handler(req, res) {
     if (['reviewCount', 'reviews', 'dailyAnswers', 'dailyReject'].includes(action)) {
       if (!admin) return fail(403, 'Admins only.');
       await seedAnswers();
+      if (action === 'reviewCount') await rebuildAll();
       const fresh = async () => { const [n, seen] = (await redis('HMGET', 'qanews', 'n', me)) || []; return Math.max(0, (Number(n) || 0) - (Number(seen) || 0)); };
       if (action === 'reviewCount') return res.json({ count: ((await redis('HKEYS', 'toreview')) || []).length, daily: await fresh() });
       if (action === 'dailyReject') {               // takes the points of that day away, or gives them back

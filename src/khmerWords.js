@@ -411,11 +411,11 @@ A book read for less than 2 minutes does not count. ⇒ សៀវភៅដែល
 Today's points ⇒ ពិន្ទុថ្ងៃនេះ
 Daily goal and quick check ⇒ គោលដៅប្រចាំថ្ងៃ និងសំណួររហ័ស
 You have these points. ⇒ អ្នកទទួលបានពិន្ទុនេះហើយ។
-You reached the goal. Answer the quick check to get these points. ⇒ អ្នកសម្រេចគោលដៅហើយ។ ឆ្លើយសំណួររហ័សដើម្បីទទួលពិន្ទុនេះ។
-Reach a goal above, then answer the quick check. ⇒ សម្រេចគោលដៅមួយខាងលើ រួចឆ្លើយសំណួររហ័ស។
+You have 100 points for reading. Answer the quick check to get 100 more. ⇒ អ្នកមាន 100 ពិន្ទុសម្រាប់ការអាន។ ឆ្លើយសំណួររហ័សដើម្បីទទួល 100 ពិន្ទុទៀត។
+Reach a goal above for 100 points, then answer the quick check for 100 more. ⇒ សម្រេចគោលដៅមួយខាងលើដើម្បីទទួល 100 ពិន្ទុ រួចឆ្លើយសំណួររហ័សដើម្បីទទួល 100 ពិន្ទុទៀត។
 Extra points (+ ⇒ ពិន្ទុបន្ថែម (+
 each time) ⇒ រាល់ម្តង)
-Starts after your daily goal. ⇒ ចាប់ផ្តើមបន្ទាប់ពីសម្រេចគោលដៅប្រចាំថ្ងៃ។
+Starts after the quick check. ⇒ ចាប់ផ្តើមបន្ទាប់ពីឆ្លើយសំណួររហ័ស។
 You have all points for today. See you tomorrow! ⇒ អ្នកទទួលបានពិន្ទុទាំងអស់សម្រាប់ថ្ងៃនេះហើយ។ ជួបគ្នាថ្ងៃស្អែក!
 Next +{n}: {*} / {*} more minutes ⇒ បន្ទាប់ +{1}៖ {2} / {3} នាទីទៀត
 Next +{n}: {n} / {n} more books (2 min each) ⇒ បន្ទាប់ +{1}៖ {2} / {3} ក្បាលទៀត (2 នាទីក្នុងមួយក្បាល)
@@ -450,7 +450,7 @@ Quick check: get + ⇒ សំណួររហ័ស៖ ទទួល +
 points ⇒ ពិន្ទុ
 {n} points ⇒ {1} ពិន្ទុ
 You reached today's ⇒ អ្នកសម្រេចគោលដៅ
-goal. Answer in your own words to get your points. You can also close this and answer later today. ⇒ សម្រាប់ថ្ងៃនេះហើយ។ សូមឆ្លើយដោយប្រើពាក្យផ្ទាល់ខ្លួនដើម្បីទទួលពិន្ទុ។ អ្នកក៏អាចបិទវា ហើយឆ្លើយពេលក្រោយក្នុងថ្ងៃនេះបាន។
+goal and have 100 points. Answer in your own words to get 100 more. You can also close this and answer later today. ⇒ សម្រាប់ថ្ងៃនេះហើយ។ សូមឆ្លើយដោយប្រើពាក្យផ្ទាល់ខ្លួនដើម្បីទទួល 100 ពិន្ទុទៀត។ អ្នកក៏អាចបិទវា ហើយឆ្លើយពេលក្រោយក្នុងថ្ងៃនេះបាន។
 Reader check ⇒ សំណួរអ្នកអាន
 Researcher check ⇒ សំណួរអ្នកស្រាវជ្រាវ
 What was one key idea from ⇒ តើគំនិតសំខាន់មួយជាអ្វីពី
@@ -474,11 +474,11 @@ Next ⇒ បន្ទាប់
 Downloading book… {*} ⇒ កំពុងទាញយកសៀវភៅ… {1}
 Reading and points ⇒ ការអាន និងពិន្ទុ
 How do I get points? ⇒ តើខ្ញុំទទួលពិន្ទុដោយរបៀបណា?
-Read one book for 15 minutes in a day, then answer the quick check. That gives 100 points. After that, every 2 more minutes gives 10 extra points. You can get up to 300 points a day from reading. Finishing an e-book and answering the 10 questions gives up to 500 points. Coming to a Book Club session gives 1000 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការអានសៀវភៅអេឡិចត្រូនិកចប់ ហើយឆ្លើយសំណួរទាំង 10 ទទួលបានរហូតដល់ 500 ពិន្ទុ។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 1000 ពិន្ទុ។
+Read one book for 15 minutes in a day to get 100 points. Then answer the quick check to get 100 more. After that, every 2 more minutes gives 10 extra points. You can get up to 400 points a day from reading. Finishing an e-book and answering the 10 questions gives up to 500 points. Coming to a Book Club session gives 1000 points. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ ដើម្បីទទួល 100 ពិន្ទុ។ បន្ទាប់មកឆ្លើយសំណួររហ័ស ដើម្បីទទួល 100 ពិន្ទុទៀត។ បន្ទាប់ពីនោះ រាល់ 2 នាទីទៀត អ្នកទទួលបាន 10 ពិន្ទុបន្ថែម។ អ្នកអាចទទួលបានរហូតដល់ 400 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ការអានសៀវភៅអេឡិចត្រូនិកចប់ ហើយឆ្លើយសំណួរទាំង 10 ទទួលបានរហូតដល់ 500 ពិន្ទុ។ ការមកចូលរួមក្លឹបសៀវភៅម្តងទទួលបាន 1000 ពិន្ទុ។
 Why did the reading timer stop? ⇒ ហេតុអ្វីបានជានាឡិការាប់ពេលអានឈប់?
 It pauses if you do nothing for 90 seconds, or if you go to another tab or app. Scroll, click or turn a page and it starts again. ⇒ វាផ្អាកពេលអ្នកមិនធ្វើអ្វីរយៈពេល 90 វិនាទី ឬពេលអ្នកទៅផ្ទាំង ឬកម្មវិធីផ្សេង។ រំកិល ចុច ឬបើកទំព័រ នោះវានឹងចាប់ផ្តើមវិញ។
 I read a book but got no points. Why? ⇒ ខ្ញុំបានអានសៀវភៅ ប៉ុន្តែមិនបានពិន្ទុ។ ហេតុអ្វី?
-Points are added after the quick check. When you reach 15 minutes, a yellow button appears: "Quick check ready". You can answer it any time until midnight. ⇒ ពិន្ទុត្រូវបានបន្ថែមបន្ទាប់ពីឆ្លើយសំណួររហ័ស។ ពេលអ្នកអានបាន 15 នាទី ប៊ូតុងពណ៌លឿងនឹងបង្ហាញ៖ "សំណួររហ័សត្រៀមរួចហើយ"។ អ្នកអាចឆ្លើយបានគ្រប់ពេលរហូតដល់ពាក់កណ្តាលអធ្រាត្រ។
+You need 15 minutes in one book on the same day. That gives 100 points. Then a yellow button appears for the answer, which gives 100 more: "Quick check ready". You can answer it any time until midnight. ⇒ អ្នកត្រូវអាន 15 នាទីក្នុងសៀវភៅតែមួយនៅថ្ងៃតែមួយ។ អ្នកនឹងទទួល 100 ពិន្ទុ។ បន្ទាប់មកប៊ូតុងពណ៌លឿងសម្រាប់ចម្លើយនឹងបង្ហាញ ដែលផ្តល់ 100 ពិន្ទុទៀត៖ "សំណួររហ័សត្រៀមរួចហើយ"។ អ្នកអាចឆ្លើយបានគ្រប់ពេលរហូតដល់ពាក់កណ្តាលអធ្រាត្រ។
 Does time in different books add up? ⇒ តើពេលអានក្នុងសៀវភៅផ្សេងគ្នាបូកបញ្ចូលគ្នាទេ?
 For the Reader goal, the 15 minutes must be in one book. If you like to look at many books, use the Researcher goal: 3 different books, at least 2 minutes each, 12 minutes in total. ⇒ សម្រាប់គោលដៅអ្នកអាន 15 នាទីត្រូវតែក្នុងសៀវភៅតែមួយ។ បើអ្នកចូលចិត្តមើលសៀវភៅច្រើន សូមប្រើគោលដៅអ្នកស្រាវជ្រាវ៖ សៀវភៅ 3 ក្បាលផ្សេងគ្នា យ៉ាងតិច 2 នាទីក្នុងមួយក្បាល សរុប 12 នាទី។
 Do points go back to zero? ⇒ តើពិន្ទុត្រឡប់ទៅសូន្យវិញទេ?
@@ -585,11 +585,11 @@ Where everything lives ⇒ ទីតាំងរបស់អ្វីៗទា�
 Accounts used: camtech.library@camtech.edu.kh for Google Drive and Apps Script; GitHub "camtechlibrary"; Vercel. ⇒ គណនីដែលប្រើ៖ camtech.library@camtech.edu.kh សម្រាប់ Google Drive និង Apps Script, GitHub "camtechlibrary", Vercel។
 Code: camtechlibrary/camtech-ebook-portal and camtechlibrary/camtech-bookclub. Each README has the full details. ⇒ កូដ៖ camtechlibrary/camtech-ebook-portal និង camtechlibrary/camtech-bookclub។ README នីមួយៗមានព័ត៌មានលម្អិត។
 Admin list: ADMIN_EMAILS in Vercel for the portal, ADMIN_EMAILS_DEFAULT in the Apps Script for the Book Club. ⇒ បញ្ជីអ្នកគ្រប់គ្រង៖ ADMIN_EMAILS ក្នុង Vercel សម្រាប់គេហទំព័រនេះ, ADMIN_EMAILS_DEFAULT ក្នុង Apps Script សម្រាប់ក្លឹបសៀវភៅ។
-Read one book for 15 minutes in a day, then answer the quick check. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ រួចឆ្លើយសំណួររហ័ស។
-Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then answer the quick check. ⇒ អានសៀវភៅ 3 ក្បាលផ្សេងគ្នាក្នុងមួយថ្ងៃ យ៉ាងតិច 2 នាទីក្នុងមួយក្បាល និងសរុប 12 នាទី រួចឆ្លើយសំណួររហ័ស។
+Read one book for 15 minutes in a day: 100 points. Answer the quick check: 100 more. ⇒ អានសៀវភៅមួយក្បាលរយៈពេល 15 នាទីក្នុងមួយថ្ងៃ ៖ 100 ពិន្ទុ។ ឆ្លើយសំណួររហ័ស៖ 100 ពិន្ទុទៀត។
+Read 3 different books in a day, at least 2 minutes each and 12 minutes in total: 100 points. Answer the quick check: 100 more. ⇒ អានសៀវភៅ 3 ក្បាលផ្សេងគ្នាក្នុងមួយថ្ងៃ យ៉ាងតិច 2 នាទីក្នុងមួយក្បាល និងសរុប 12 នាទី ៖ 100 ពិន្ទុ។ ឆ្លើយសំណួររហ័ស៖ 100 ពិន្ទុទៀត។
 Extra points ⇒ ពិន្ទុបន្ថែម
 up to 200 more ⇒ រហូតដល់ 200 ទៀត
-After your daily goal: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher). ⇒ ក្រោយសម្រេចគោលដៅប្រចាំថ្ងៃ៖ +10 រាល់ 2 នាទីទៀត (អ្នកអាន) ឬ +10 រាល់សៀវភៅថ្មីមួយក្បាលដែលអ្នកអានបាន 2 នាទី (អ្នកស្រាវជ្រាវ)។
+After the quick check: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher). ⇒ ក្រោយឆ្លើយសំណួររហ័ស៖ +10 រាល់ 2 នាទីទៀត (អ្នកអាន) ឬ +10 រាល់សៀវភៅថ្មីមួយក្បាលដែលអ្នកអានបាន 2 នាទី (អ្នកស្រាវជ្រាវ)។
 For every 3 reading days in a row. You may rest up to 2 days a week without losing it. ⇒ សម្រាប់ការអាន 3 ថ្ងៃជាប់គ្នា។ អ្នកអាចសម្រាកបាន 2 ថ្ងៃក្នុងមួយសប្តាហ៍ដោយមិនបាត់បង់វា។
 Library books ⇒ សៀវភៅបណ្ណាល័យ
 Library Books ⇒ សៀវភៅបណ្ណាល័យ
@@ -619,7 +619,7 @@ Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday). ⇒ 
 Come to a Book Club session in person. The organiser confirms you were there. Absent gives 0. ⇒ មកចូលរួមក្លឹបសៀវភៅដោយផ្ទាល់។ អ្នករៀបចំបញ្ជាក់វត្តមានរបស់អ្នក។ អវត្តមានបាន 0។
 How points work ⇒ របៀបគិតពិន្ទុ
 Close ⇒ បិទ
-Each day counts as Reader or Researcher, not both, with at most 300 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset. ⇒ មួយថ្ងៃរាប់ជាអ្នកអាន ឬអ្នកស្រាវជ្រាវ មិនមែនទាំងពីរទេ ហើយបានច្រើនបំផុត 300 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ពេលវេលារាប់តែពេលសៀវភៅបើក ហើយអ្នកកំពុងអាន។ ពិន្ទុមិនត្រឡប់ទៅសូន្យទេ។
+Each day counts as Reader or Researcher, not both, with at most 400 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset. ⇒ មួយថ្ងៃរាប់ជាអ្នកអាន ឬអ្នកស្រាវជ្រាវ មិនមែនទាំងពីរទេ ហើយបានច្រើនបំផុត 400 ពិន្ទុក្នុងមួយថ្ងៃពីការអាន។ ពេលវេលារាប់តែពេលសៀវភៅបើក ហើយអ្នកកំពុងអាន។ ពិន្ទុមិនត្រឡប់ទៅសូន្យទេ។
 Saved. Your books now come first. ⇒ បានរក្សាទុក។ សៀវភៅរបស់អ្នកនឹងបង្ហាញមុនគេ។
 All set. Happy reading! ⇒ រួចរាល់ហើយ។ សូមរីករាយក្នុងការអាន!
 Question 1 of 2 ⇒ សំណួរ 1 ក្នុង 2
@@ -657,7 +657,7 @@ Your profile is now shown on the leaderboard. ⇒ ប្រវត្តិរូ
 Your profile is hidden again. ⇒ ប្រវត្តិរូបរបស់អ្នកត្រូវបានលាក់វិញហើយ។
 CamTech Reading Challenge 2027: Leaderboard ⇒ ការប្រកួតអាន CamTech 2027៖ តារាងពិន្ទុ
 This leaderboard is the ranking of the Reading Challenge. Read here every day, borrow library books and join the Book Club to move up. ⇒ តារាងនេះជាចំណាត់ថ្នាក់នៃការប្រកួតអាន។ អាននៅទីនេះរាល់ថ្ងៃ ខ្ចីសៀវភៅបណ្ណាល័យ ហើយចូលរួមក្លឹបសៀវភៅ ដើម្បីឡើងចំណាត់ថ្នាក់។
-Reading gives up to 300 points a day, plus streak and All-Rounder bonuses. ⇒ ការអានទទួលបានរហូតដល់ 300 ពិន្ទុក្នុងមួយថ្ងៃ បូកពិន្ទុបន្ថែមសម្រាប់ការអានជាប់គ្នា និងអ្នកអានគ្រប់ជ្រុងជ្រោយ។
+Reading gives up to 400 points a day, plus streak and All-Rounder bonuses. ⇒ ការអានទទួលបានរហូតដល់ 400 ពិន្ទុក្នុងមួយថ្ងៃ បូកពិន្ទុបន្ថែមសម្រាប់ការអានជាប់គ្នា និងអ្នកអានគ្រប់ជ្រុងជ្រោយ។
 All time ⇒ គ្រប់ពេល
 Winners ⇒ អ្នកឈ្នះ
 Edit terms ⇒ កែវគ្គសិក្សា
@@ -668,7 +668,7 @@ Overall = Reader + Researcher points + library books + finished e-books + Book C
 Your rank · ⇒ ចំណាត់ថ្នាក់របស់អ្នក ·
 streak ⇒ អានជាប់គ្នា
 You are not on the ⇒ អ្នកមិនទាន់មាននៅលើតារាង
-board yet. Complete a daily goal (and its quick check) to appear here. ⇒ ទេ។ សម្រេចគោលដៅប្រចាំថ្ងៃ (និងសំណួររហ័ស) ដើម្បីបង្ហាញនៅទីនេះ។
+board yet. Complete a daily goal to appear here. ⇒ ទេ។ សម្រេចគោលដៅប្រចាំថ្ងៃ ដើម្បីបង្ហាញនៅទីនេះ។
 Other readers can see your name, photo, class or department, About me and reading totals. ⇒ អ្នកអានផ្សេងទៀតអាចមើលឃើញឈ្មោះ រូបថត ថ្នាក់ ឬផ្នែក "អំពីខ្ញុំ" និងលទ្ធផលអានសរុបរបស់អ្នក។
 Other readers see your name and points. Your photo, class or department, About me and reading totals stay hidden until you show your profile. ⇒ អ្នកអានផ្សេងទៀតឃើញឈ្មោះ និងពិន្ទុរបស់អ្នក។ រូបថត ថ្នាក់ ឬផ្នែក "អំពីខ្ញុំ" និងលទ្ធផលអានសរុប នៅលាក់រហូតដល់អ្នកបង្ហាញប្រវត្តិរូប។
 Hide my profile ⇒ លាក់ប្រវត្តិរូបរបស់ខ្ញុំ
@@ -818,10 +818,11 @@ Search by title or subject, or pick one from the list below. ⇒ ស្វែង
 Find a book ⇒ រកសៀវភៅ
 Read it for {n} minutes ⇒ អានវា {1} នាទី
 Well done! ⇒ ល្អណាស់!
+Well done! You have 100 points. ⇒ ល្អណាស់! អ្នកមាន 100 ពិន្ទុ។
 You have read {*} of {n} minutes today. The timer runs only while the book is open and you are turning or scrolling pages. ⇒ អ្នកបានអាន {1} ក្នុង {2} នាទីថ្ងៃនេះ។ នាឡិកាដើរតែពេលសៀវភៅបើក ហើយអ្នកបើក ឬរំកិលទំព័រ។
 Continue reading ⇒ អានបន្ត
 Answer the quick check ⇒ ឆ្លើយសំណួររហ័ស
-Write one idea you learned. Then you get {n} points and appear on the leaderboard. ⇒ សរសេរគំនិតមួយដែលអ្នកបានរៀន។ បន្ទាប់មកអ្នកទទួលបាន {1} ពិន្ទុ ហើយបង្ហាញលើតារាងពិន្ទុ។
+Write one idea you learned. Then you get {n} more points. ⇒ សរសេរគំនិតមួយដែលអ្នកបានរៀន។ បន្ទាប់មកអ្នកទទួលបាន {1} ពិន្ទុទៀត។
 Answer now ⇒ ឆ្លើយឥឡូវនេះ
 Close the guide ⇒ បិទការណែនាំ
 New here? Get your first ⇒ ទើបមកថ្មី? ទទួលពិន្ទុដំបូង

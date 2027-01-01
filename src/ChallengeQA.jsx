@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, HelpCircle, Check, AlertCircle } from 'lucide-react';
 
 const inputCls = 'w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500';
-// The quick check that unlocks the 100 base points
+// The quick check after the daily goal: 100 more points
 export default function ChallengeQA({ challenge: c, books, api, onClose, onDone }) {
   const opts = c.qaOptions?.length ? c.qaOptions : c.qaReady ? [c.qaReady] : [];
   const [track, setTrack] = useState(c.qaReady || opts[0] || 'reader');
@@ -27,8 +27,8 @@ export default function ChallengeQA({ challenge: c, books, api, onClose, onDone 
     <div className="fixed inset-0 z-[75] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
       <form onSubmit={submit} className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-4 shadow-2xl relative max-h-[92vh] overflow-y-auto">
         <button type="button" onClick={onClose} className="absolute top-5 right-5 text-slate-400 hover:text-slate-100"><X className="w-5 h-5" /></button>
-        <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2"><HelpCircle className="w-5 h-5 text-amber-400" /> Quick check: get +{c.baseMax} points</h3>
-          <p className="text-[11px] text-slate-400 mt-1">You reached today's {track === 'reader' ? 'Reader' : 'Researcher'} goal. Answer in your own words to get your points. You can also close this and answer later today.</p></div>
+        <div><h3 className="text-lg font-bold text-slate-100 font-serif flex items-center gap-2"><HelpCircle className="w-5 h-5 text-amber-400" /> Quick check: get +{c.answerMax} points</h3>
+          <p className="text-[11px] text-slate-400 mt-1">You reached today's {track === 'reader' ? 'Reader' : 'Researcher'} goal and have 100 points. Answer in your own words to get 100 more. You can also close this and answer later today.</p></div>
         {opts.length > 1 && (
           <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
             {opts.map((t) => <button type="button" key={t} onClick={() => { setTrack(t); setError(''); }} className={`flex-1 py-2 rounded-lg text-xs font-bold ${track === t ? 'bg-amber-500 text-[#020617]' : 'text-slate-400'}`}>{t === 'reader' ? 'Reader check' : 'Researcher check'}</button>)}
@@ -55,7 +55,7 @@ export default function ChallengeQA({ challenge: c, books, api, onClose, onDone 
             </label>
           </>)}
         {error && <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> {error}</div>}
-        <button disabled={busy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /> {busy ? 'Checking…' : `Send and get +${c.baseMax}`}</button>
+        <button disabled={busy} type="submit" className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-[#020617] font-bold text-sm flex items-center justify-center gap-2"><Check className="w-4 h-4" /> {busy ? 'Checking…' : `Send and get +${c.answerMax}`}</button>
       </form>
     </div>
   );

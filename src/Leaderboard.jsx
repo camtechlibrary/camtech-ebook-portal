@@ -127,7 +127,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
         <div>
           <h2 className="text-2xl font-bold text-slate-100 font-serif flex items-center gap-2"><Trophy className="w-6 h-6 text-amber-400 shrink-0" /> {challengeOn() ? `${RC.title}: Leaderboard` : 'Leaderboards'}</h2>
           {challengeOn() && <p className="text-slate-200 text-sm">This leaderboard is the ranking of the Reading Challenge. Read here every day, borrow library books and join the Book Club to move up. {challengeDates()}</p>}
-          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 300 points a day, plus streak and All-Rounder bonuses.</p>
+          <p className="hidden sm:block text-slate-400 text-sm">Reading gives up to 400 points a day, plus streak and All-Rounder bonuses.</p>
           {challengeOn() && <div className="flex flex-wrap items-center gap-2 mt-3"><ChallengeLinks /></div>}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -163,7 +163,7 @@ export default function Leaderboard({ api, isAdmin, myType = 'student', flash, u
               <div><div className="text-xl font-bold text-orange-400 flex items-center justify-center gap-1"><Flame className="w-4 h-4" />{me.streak}</div><div className="text-[11px] text-slate-400">streak</div></div>
             </div>
             <div className="flex items-center gap-2"><LevelBadge name={me.level} />{me.allRounderWeeks > 0 && <span className="px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40">All-Rounder ×{me.allRounderWeeks}</span>}</div>
-          </>) : <p className="text-sm text-slate-300">You are not on the {label} board yet. Complete a daily goal (and its quick check) to appear here.</p>}
+          </>) : <p className="text-sm text-slate-300">You are not on the {label} board yet. Complete a daily goal to appear here.</p>}
         </div>
       )}
 

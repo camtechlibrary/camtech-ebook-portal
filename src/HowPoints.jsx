@@ -3,9 +3,9 @@ import { X } from 'lucide-react';
 
 // The rules in simple words. The numbers must match CH at the top of api/portal.mjs.
 const RULES = [
-  ['Reader', '100 points', 'Read one book for 15 minutes in a day, then answer the quick check.'],
-  ['Researcher', '100 points', 'Read 3 different books in a day, at least 2 minutes each and 12 minutes in total, then answer the quick check.'],
-  ['Extra points', 'up to 200 more', 'After your daily goal: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher).'],
+  ['Reader', '100 + 100', 'Read one book for 15 minutes in a day: 100 points. Answer the quick check: 100 more.'],
+  ['Researcher', '100 + 100', 'Read 3 different books in a day, at least 2 minutes each and 12 minutes in total: 100 points. Answer the quick check: 100 more.'],
+  ['Extra points', 'up to 200 more', 'After the quick check: +10 for every 2 more minutes (Reader), or +10 for every new book you read for 2 minutes (Researcher).'],
   ['Streak', '+50', 'For every 3 reading days in a row. You may rest up to 2 days a week without losing it.'],
   ['All-Rounder', '+200 a week', 'Do 2 Reader days and 2 Researcher days in the same week (Monday to Sunday).'],
   ['Finished e-book', 'up to 500 a book', 'Finish an e-book here (at least 30 minutes of reading) and answer the 10 questions. The library checks your answers. Up to 4 e-books a month. The same book counts once.'],
@@ -23,7 +23,7 @@ export default function HowPoints({ onClose }) {
             <dt className="font-bold text-slate-100">{name}</dt><dd className="font-mono text-amber-400 font-semibold">{pts}</dd><dd className="text-slate-300">{text}</dd>
           </div>))}
       </dl>
-      <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 300 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
+      <p className="text-xs text-slate-400">Each day counts as Reader or Researcher, not both, with at most 400 points a day from reading. Time counts only while a book is open and you are reading it. Points never reset.</p>
     </section>
   );
 }
