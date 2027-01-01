@@ -6,6 +6,11 @@ const Dot = ({ n }) => (n > 0 ? <span className="min-w-[18px] h-[18px] px-1 roun
 const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const clock = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
+// The questions of the quick check, the same words as in ChallengeQA.jsx, each with its answer
+const asked = (r, title) => (r.track === 'reader'
+  ? [[`What was one key idea from "${title(r.books[0])}"?`, r.text]]
+  : [['Which 2 sources did you use?', r.books.map(title).join('\n')], ['What did you find?', r.text]]);
+
 // The daily quick check (after 15 minutes of reading, or 3 books). Points are given at once, so an admin only has to read them.
 function Daily({ api, books, flash, onOpenPerson, onSeen }) {
   const [data, setData] = useState(null);
@@ -46,8 +51,9 @@ function Daily({ api, books, flash, onOpenPerson, onSeen }) {
               <span className="flex-1" />
               <button disabled={busy === r.key} onClick={() => act(r, !r.x)} className={`font-semibold hover:underline ${r.x ? 'text-emerald-400' : 'text-slate-400 hover:text-rose-400'}`}>{r.x ? 'Accept again' : 'Reject'}</button>
             </div>
-            <div className="text-slate-400">{r.books.map(title).join(' and ')}</div>
-            <p className={`text-sm whitespace-pre-wrap break-words ${r.x ? 'text-slate-400 line-through' : 'text-slate-100'}`}>{r.text}</p>
+            {asked(r, title).map(([ask, text], k) => (
+              <div key={ask}><div className="text-slate-400 text-[11px]">{k + 1}. {ask}</div>
+                <p className={`text-sm whitespace-pre-wrap break-words ${r.x ? 'text-slate-400 line-through' : 'text-slate-100'}`}>{text}</p></div>))}
           </div>
         </React.Fragment>))}</div>
       {data && data.count > data.list.length && <p className="text-xs text-slate-400">Showing the newest {data.list.length} of {data.count}.</p>}
