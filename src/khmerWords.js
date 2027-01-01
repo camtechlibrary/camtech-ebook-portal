@@ -561,7 +561,6 @@ Visit the CamTech Library Service Desk, or write to ⇒ សូមមកកាន
 Admin guide ⇒ ការណែនាំសម្រាប់អ្នកគ្រប់គ្រង
 Only admins see this part. It is enough for another person to run both sites. ⇒ មានតែអ្នកគ្រប់គ្រងទេដែលឃើញផ្នែកនេះ។ វាគ្រប់គ្រាន់សម្រាប់អ្នកផ្សេងគ្រប់គ្រងគេហទំព័រទាំងពីរ។
 Every week ⇒ រៀងរាល់សប្តាហ៍
-The red number on Admin shows how many finished books and file requests wait for you. Open Admin → Dashboard → Answers to check, read the answers, then give a score or reject. ⇒ លេខក្រហមលើ "អ្នកគ្រប់គ្រង" បង្ហាញចំនួនសៀវភៅអានចប់ និងសំណើសុំឯកសារដែលរង់ចាំអ្នក។ បើក អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង → ចម្លើយត្រូវពិនិត្យ អានចម្លើយ រួចឱ្យពិន្ទុ ឬបដិសេធ។
 Admin → Dashboard: check new accounts and book requests. ⇒ អ្នកគ្រប់គ្រង → ផ្ទាំងគ្រប់គ្រង៖ ពិនិត្យគណនីថ្មី និងសំណើសៀវភៅ។
 Before each Book Club session, add it on the Book Club dashboard and send the vote link. During the session press Attended or Absent. Use "Add person" for someone who did not reply. ⇒ មុនក្លឹបសៀវភៅម្តងៗ សូមបន្ថែមវាលើផ្ទាំងគ្រប់គ្រងក្លឹបសៀវភៅ ហើយផ្ញើតំណបោះឆ្នោត។ ពេលកំពុងប្រជុំ ចុច Attended ឬ Absent។ ប្រើ "Add person" សម្រាប់អ្នកដែលមិនបានឆ្លើយ។
 The backup runs by itself on Sunday night. Check that a new file is in the private "Portal backups" folder in Google Drive. Never share that folder. ⇒ ការបម្រុងទុកដំណើរការដោយស្វ័យប្រវត្តិនៅយប់ថ្ងៃអាទិត្យ។ សូមពិនិត្យថាមានឯកសារថ្មីក្នុងថតឯកជន "Portal backups" ក្នុង Google Drive។ កុំចែករំលែកថតនោះឱ្យសោះ។
@@ -804,6 +803,7 @@ Delete request ⇒ លុបសំណើ
 Status ⇒ ស្ថានភាព
 Message (optional) ⇒ សារ (មិនចាំបាច់)
 Answers to check ⇒ ចម្លើយត្រូវពិនិត្យ
+The red number on Admin shows new answers and file requests. Open Admin → Answers: give a score for finished books, and read the daily answers. ⇒ លេខពណ៌ក្រហមលើ Admin បង្ហាញចម្លើយថ្មី និងសំណើសុំឯកសារ។ បើក Admin → Answers៖ ដាក់ពិន្ទុសម្រាប់សៀវភៅដែលអានចប់ ហើយអានចម្លើយប្រចាំថ្ងៃ។
 Nothing to check. When someone finishes a book and answers the 10 questions, it appears here. ⇒ គ្មានអ្វីត្រូវពិនិត្យទេ។ ពេលមានអ្នកអានចប់សៀវភៅ ហើយឆ្លើយសំណួរទាំង 10 វានឹងបង្ហាញនៅទីនេះ។
 last page ⇒ ទំព័រចុងក្រោយ
 Read the 10 answers ⇒ អានចម្លើយទាំង 10

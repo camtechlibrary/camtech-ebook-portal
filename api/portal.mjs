@@ -130,6 +130,34 @@ const emptyDay = (date) => ({ date, books: {}, track: null, baseDone: false, rea
 async function getDay(email, date) { const r = await redis('HGET', `day:${email}`, date); return r ? JSON.parse(r) : emptyDay(date); }
 const saveDay = (email, d) => redis('HSET', `day:${email}`, d.date, JSON.stringify(d));
 
+// One daily quick check for Admin -> Answers
+const dailyRow = (d) => ({ at: Date.parse(d.qa.at) || 0, track: d.qa.track, text: d.qa.idea || d.qa.found || '', books: d.qa.sources || [d.qa.bookId].filter(Boolean), sec: Object.values(d.books || {}).reduce((a, v) => a + v, 0), ...(d.qa.rejected ? { x: 1 } : {}) });
+// The first time an admin opens Answers: collects the answers that were saved before this page existed
+async function seedAnswers() {
+  const [a, b] = (await redis('HMGET', 'settings', 'reviewSeeded', 'answersSeeded')) || [];
+  if (a && b) return;
+  const emails = (await redis('HKEYS', 'users')) || [], cmds = [], have = new Set((await redis('HKEYS', 'toreview')) || []), from = localDay(Date.now() - 45 * 86400000);
+  let n = 0;
+  for (let i = 0; i < emails.length; i += 20) {
+    const part = emails.slice(i, i + 20);
+    const [progs, days] = await Promise.all([Promise.all(part.map((e) => hgetall(`progress:${e}`))), Promise.all(part.map((e) => hgetall(`day:${e}`)))]);
+    part.forEach((e, k) => {
+      for (const [id, raw] of Object.entries(progs[k])) {
+        let p; try { p = JSON.parse(raw); } catch { continue; }
+        if (!p.isFinished || !p.quiz?.answers || p.quiz.revoked) continue;
+        const key = `${e}|${id}`, row = JSON.stringify({ title: '', at: Date.parse(p.finishedAt) || Date.now() });
+        if (typeof p.quiz.score === 'number') cmds.push(['HSET', 'reviewed', key, row]); else if (!have.has(key)) cmds.push(['HSET', 'toreview', key, row]);
+      }
+      for (const [date, raw] of Object.entries(days[k])) {
+        let d; try { d = JSON.parse(raw); } catch { continue; }
+        if (d.qa && date >= from) { cmds.push(['HSET', 'dailyqa', `${date}|${e}`, JSON.stringify(dailyRow(d))]); n++; }
+      }
+    });
+  }
+  for (let i = 0; i < cmds.length; i += 100) await pipeline(cmds.slice(i, i + 100));
+  await pipeline([['HSET', 'qanews', 'n', String(n)], ['HSET', 'settings', 'reviewSeeded', '1'], ['HSET', 'settings', 'answersSeeded', '1']]);
+}
+
 // What a day's reading adds up to (deterministic from the day record, so it can be recomputed any time)
 function evalDay(d) {
   const X = extraRule(d.date);
@@ -407,6 +435,8 @@ async function eraseUser(email) {
   const cmds = ['progress', 'day', 'bc', 'saved', 'notes'].map((k) => ['DEL', `${k}:${email}`]);
   ['photos', 'scores', 'seen', 'library'].forEach((k) => cmds.push(['HDEL', k, email]));
   for (const [id, x] of Object.entries(reqs)) { const r = parse(x); if (r && (r.by === email || r.votes?.includes(email))) cmds.push(['HSET', 'requests', id, JSON.stringify({ ...r, by: r.by === email ? '' : r.by, votes: (r.votes || []).filter((e) => e !== email) })]); }
+  for (const k of (await redis('HKEYS', 'dailyqa')) || []) if (k.endsWith(`|${email}`)) cmds.push(['HDEL', 'dailyqa', k]);
+  for (const k of (await redis('HKEYS', 'reviewed')) || []) if (k.startsWith(`${email}|`)) cmds.push(['HDEL', 'reviewed', k]);
   for (const x of readLoans(await hgetall('koha'))) if (x.e === email) cmds.push(['HDEL', 'koha', x.id]);
   for (const x of readLoans(await hgetall('kohagift'))) if (x.e === email) cmds.push(['HDEL', 'kohagift', x.id], ['HDEL', 'kohaedit', `${x.e}|${x.n}`]);
   for (const id of (await redis('HKEYS', 'files')) || []) if (id.startsWith(`${email}|`)) cmds.push(['HDEL', 'files', id]);
@@ -896,6 +926,7 @@ export default async function handler(req, res) {
       for (const o of prevDays) { const t = o.qa.idea || o.qa.found || ''; if (t && jaccard(mine, grams(t)) > 0.7) return fail(400, 'This is almost the same as an earlier answer. Write something new about what you read today.'); }
       d.baseDone = true; d.track = track; d.qa = { ...qa, at: new Date().toISOString() };
       await saveDay(me, d);
+      await pipeline([['HSET', 'dailyqa', `${today}|${me}`, JSON.stringify(dailyRow(d))], ['HINCRBY', 'qanews', 'n', 1]]);
       await refreshScore(user);
       await log(me, `Reading Challenge: ${track} goal complete (+${CH.BASE_PTS})`, 'Daily goal');
       return res.json({ challenge: await fullChallenge(user), earned: CH.BASE_PTS });
@@ -1221,7 +1252,7 @@ export default async function handler(req, res) {
       const books = parseLib(await redis('HGET', 'library', email));
       if (books[`o${bookId}`]) { delete books[`o${bookId}`]; await redis('HSET', 'library', email, JSON.stringify(books)); }
       await refreshScore(JSON.parse(rawU));
-      await redis('HDEL', 'toreview', `${email}|${bookId}`);
+      await pipeline([['HDEL', 'toreview', `${email}|${bookId}`], ['HDEL', 'reviewed', `${email}|${bookId}`]]);
       await log(email, `Answers rejected by ${me}`, String(body.title || bookId).slice(0, 120));
       return res.json({ ok: true });
     }
@@ -1627,6 +1658,7 @@ export default async function handler(req, res) {
       let title = str(body.title, 200);
       if (!title) { try { title = str(JSON.parse(await redis('HGET', 'toreview', `${email}|${bookId}`)).title, 200); } catch { /* not in the list */ } }
       await redis('HDEL', 'toreview', `${email}|${bookId}`);
+      await redis('HSET', 'reviewed', `${email}|${bookId}`, JSON.stringify({ title, at: Date.parse(p.finishedAt) || Date.now() }));
       // Points for the finished e-book, on the day it was finished
       const books = parseLib(await redis('HGET', 'library', email)), id = `o${bookId}`, day = localDay(Date.parse(p.finishedAt) || Date.now()), k = titleKey(title);
       delete books[id];
@@ -1642,31 +1674,52 @@ export default async function handler(req, res) {
 
     // ----- answers waiting for an admin (finished, not scored yet) -----
     // Hash "toreview": "<email>|<bookId>" -> { title, at }. Books finished before this list existed are added once.
-    if (action === 'reviewCount' || action === 'reviews') {
+    // ----- Admin -> Answers. Finished books: hash "toreview" (no score yet) and "reviewed" (scored), key "email|book id".
+    // Daily quick checks: hash "dailyqa", key "date|email" (the last 45 days; the record itself is in day:<email>). "qanews": n = number sent so far, <admin email> = n when that admin last looked -----
+    if (['reviewCount', 'reviews', 'dailyAnswers', 'dailyReject'].includes(action)) {
       if (!admin) return fail(403, 'Admins only.');
-      if (!(await redis('HGET', 'settings', 'reviewSeeded'))) {
-        const emails = ((await redis('HKEYS', 'users')) || []).filter((e) => !isAdminEmail(e)), cmds = [], have = new Set((await redis('HKEYS', 'toreview')) || []);
-        for (let i = 0; i < emails.length; i += 40) {
-          const part = emails.slice(i, i + 40);
-          (await Promise.all(part.map((e) => hgetall(`progress:${e}`)))).forEach((prog, n) => Object.entries(prog).forEach(([id, raw]) => {
-            let p; try { p = JSON.parse(raw); } catch { return; }
-            if (p.isFinished && p.quiz?.answers && !p.quiz.revoked && typeof p.quiz.score !== 'number' && !have.has(`${part[n]}|${id}`)) cmds.push(['HSET', 'toreview', `${part[n]}|${id}`, JSON.stringify({ title: '', at: Date.parse(p.finishedAt) || Date.now() })]);
-          }));
-        }
-        if (cmds.length) await pipeline(cmds);
-        await redis('HSET', 'settings', 'reviewSeeded', '1');
+      await seedAnswers();
+      const fresh = async () => { const [n, seen] = (await redis('HMGET', 'qanews', 'n', me)) || []; return Math.max(0, (Number(n) || 0) - (Number(seen) || 0)); };
+      if (action === 'reviewCount') return res.json({ count: ((await redis('HKEYS', 'toreview')) || []).length, daily: await fresh() });
+      if (action === 'dailyReject') {               // takes the points of that day away, or gives them back
+        const key = str(body.key, 120), cut = key.indexOf('|'), date = key.slice(0, cut), email = key.slice(cut + 1), rawU = DATE_RE.test(date) ? await redis('HGET', 'users', email) : null;
+        if (!rawU) return fail(404, 'Not found');
+        if (email === me) return fail(403, 'You cannot change your own answers. Ask another admin.');
+        const d = await getDay(email, date), on = body.on !== false;
+        if (!d.qa || !!d.qa.rejected === on) return fail(409, 'This answer was already changed. Refresh the page.');
+        d.baseDone = !on; if (on) d.qa.rejected = me; else delete d.qa.rejected;
+        await saveDay(email, d);
+        await redis('HSET', 'dailyqa', key, JSON.stringify(dailyRow(d)));
+        await refreshScore(JSON.parse(rawU));
+        await log(email, on ? `Daily answer of ${date} rejected by ${me}` : `Daily answer of ${date} accepted again by ${me}`, 'Daily goal');
+        return res.json({ ok: true });
       }
-      if (action === 'reviewCount') return res.json({ count: ((await redis('HKEYS', 'toreview')) || []).length });
-      const waiting = Object.entries(await hgetall('toreview')).map(([key, v]) => { let d = {}; try { d = JSON.parse(v); } catch {} const cut = key.indexOf('|'); return { key, email: key.slice(0, cut), bookId: key.slice(cut + 1), title: d.title || '', at: d.at || 0 }; }).sort((a, b) => a.at - b.at);
+      if (action === 'dailyAnswers') {
+        const [raw, users, news, n] = await Promise.all([hgetall('dailyqa'), hgetall('users'), fresh(), redis('HGET', 'qanews', 'n')]), old = localDay(Date.now() - 45 * 86400000);
+        const names = new Map(parseUsers(users).map((u) => [u.email, u])), gone = [], list = [];
+        for (const [key, v] of Object.entries(raw)) {
+          const cut = key.indexOf('|'), date = key.slice(0, cut), email = key.slice(cut + 1), u = names.get(email);
+          if (date < old) { gone.push(key); continue; }
+          if (u) { try { list.push({ key, date, email, name: u.name, type: userType(u), ...JSON.parse(v) }); } catch { /* skip */ } }
+        }
+        if (gone.length) await redis('HDEL', 'dailyqa', ...gone);
+        list.sort((a, b) => b.at - a.at);
+        if (body.seen) await redis('HSET', 'qanews', me, String(Number(n) || 0));
+        return res.json({ list: list.slice(0, 300), count: list.length, fresh: news });
+      }
+      const done = body.done === true, hash = done ? 'reviewed' : 'toreview';
+      const waiting = Object.entries(await hgetall(hash)).map(([key, v]) => { let d = {}; try { d = JSON.parse(v); } catch {} const cut = key.indexOf('|'); return { key, email: key.slice(0, cut), bookId: key.slice(cut + 1), title: d.title || '', at: d.at || 0 }; }).sort((a, b) => (done ? b.at - a.at : a.at - b.at));
       const list = [], gone = [];
       for (const w of waiting) {
-        if (list.length >= 50) break;                        // oldest 50; the next ones follow when these are checked
-        const [rawU, p] = await Promise.all([redis('HGET', 'users', w.email), getProg(w.email, w.bookId)]);
-        if (!rawU || !p?.isFinished || !p.quiz?.answers || p.quiz.revoked || typeof p.quiz.score === 'number') { gone.push(w.key); continue; }
+        if (list.length >= 50) break;                        // to check: the oldest 50, the next ones follow when these are checked. Checked: the newest 50
+        const [rawU, p, lib] = await Promise.all([redis('HGET', 'users', w.email), getProg(w.email, w.bookId), done ? redis('HGET', 'library', w.email) : null]);
+        const scored = typeof p?.quiz?.score === 'number';
+        if (!rawU || !p?.isFinished || !p.quiz?.answers || p.quiz.revoked || scored !== done) { gone.push(w.key); continue; }
         const u = JSON.parse(rawU);
-        list.push({ email: w.email, name: u.name, type: userType(u), bookId: w.bookId, title: w.title, at: w.at, seconds: p.seconds || 0, page: p.page || 0, totalPages: p.totalPages || 0, answers: p.quiz.answers, qv: p.quiz.qv || 1 });
+        list.push({ email: w.email, name: u.name, type: userType(u), bookId: w.bookId, title: w.title, at: w.at, seconds: p.seconds || 0, page: p.page || 0, totalPages: p.totalPages || 0, answers: p.quiz.answers, qv: p.quiz.qv || 1,
+          ...(done ? { score: p.quiz.score, by: p.quiz.ratedBy || '', points: parseLib(lib)[`o${w.bookId}`]?.p || 0 } : {}) });
       }
-      if (gone.length) await redis('HDEL', 'toreview', ...gone);
+      if (gone.length) await redis('HDEL', hash, ...gone);
       return res.json({ list, count: waiting.length - gone.length });
     }
 

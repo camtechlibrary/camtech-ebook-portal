@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspens
 // Loaded only when needed: the readers when a book is opened, the admin pages for admins
 const PdfViewer = lazy(() => import('./PdfViewer.jsx'));
 const EpubViewer = lazy(() => import('./EpubViewer.jsx'));
-const ReviewQueue = lazy(() => import('./ReviewQueue.jsx'));
+const Answers = lazy(() => import('./Answers.jsx'));
 const AdminAnalytics = lazy(() => import('./AdminAnalytics.jsx'));
 const CatalogManager = lazy(() => import('./CatalogManager.jsx'));
 const BookEditor = lazy(() => import('./CatalogManager.jsx').then((m) => ({ default: m.BookEditor })));
@@ -38,7 +38,7 @@ import { KbachShine, KhmerLife } from './KhmerLife.jsx';
 import { BoxSnow, HeroScene, majorStats, Motif, motifFor, ThemeBanners } from './coverArt.jsx';
 import { GoogleButton, readCredential } from './googleId.jsx';
 import Profile, { Avatar, TypeBadge } from './Profile.jsx';
-import { Library, Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle } from 'lucide-react';
+import { Library, Maximize2, Minimize2, UserMinus, BookOpen, Search, CheckCircle, Clock, Shield, Grid, List, RefreshCw, Users, Eye, LogOut, X, ChevronLeft, ChevronRight, Check, Sparkles, HardDrive, BookMarked, AlertCircle, Trophy, Timer, Lock, KeyRound, Copy, ImageIcon, BarChart3, Pencil, Star, GraduationCap, UploadCloud, Briefcase, UserCircle, BadgeCheck, Camera, Newspaper, Flame, CheckSquare, ExternalLink, Plus, Trash2, Heart, HelpCircle, ClipboardCheck } from 'lucide-react';
 
 // ==========================================
 // CONFIG
@@ -49,7 +49,7 @@ const ALLOWED_DOMAIN = 'camtech.edu.kh';
 const ADMIN_EMAILS = ['camtech.library@camtech.edu.kh', 'sp6026010074@camtech.edu.kh', 'sopheaneary.neuy@camtech.edu.kh'];   // must match api/portal.mjs
 const MIN_PASSWORD = 8;
 const DEFAULT_CATS = ['General Education', 'Engineering', 'Data Science & AI Engineering', 'Robotic Engineering', 'Cybersecurity', 'Software Engineering', 'Business Intelligence', 'Architecture', 'Khmer'];
-const ADMIN_TABS = ['admin', 'analytics', 'bookclub', 'library', 'manager', 'upload', 'drive'];
+const ADMIN_TABS = ['admin', 'answers', 'analytics', 'bookclub', 'library', 'manager', 'upload', 'drive'];
 const GOOGLE_CLIENT_ID = import.meta.env?.VITE_GOOGLE_CLIENT_ID || '';
 const ADVISOR_FOLDER = (import.meta.env?.VITE_ADVISOR_FOLDER_NAME || 'CamTech Advisor').trim();
 const THEME_IDS = THEMES.map((t) => t.id);
@@ -433,6 +433,8 @@ export default function App() {
 
   // number of finished books whose answers wait for a score: checked when an admin opens the site and every 2 minutes
   const [reviewCount, setReviewCount] = useState(0);
+  const [dailyNew, setDailyNew] = useState(0);                // daily answers this admin has not seen
+  const seenDaily = useCallback(() => setDailyNew(0), []);
   // file requests: news every 2 minutes for admins, and for readers who wait for an answer
   const [files, setFiles] = useState({ mine: [], list: [] });
   const [askFile, setAskFile] = useState(null);
@@ -450,11 +452,11 @@ export default function App() {
   }, [myEmail, watchFiles, onFiles]);
   const [reviewKey, setReviewKey] = useState(0);
   useEffect(() => {
-    if (!isAdmin) { setReviewCount(0); return undefined; }
+    if (!isAdmin) { setReviewCount(0); setDailyNew(0); return undefined; }
     let last = null;
     const look = async () => {
       if (document.hidden) return;
-      try { const { count } = await api('reviewCount'); if (last !== null && count > last) { flash('A reader finished a book. New answers to check.'); setReviewKey((k) => k + 1); } last = count; setReviewCount(count); } catch {}
+      try { const { count, daily } = await api('reviewCount'); setDailyNew(daily || 0); if (last !== null && count > last) { flash('A reader finished a book. New answers to check.'); setReviewKey((k) => k + 1); } last = count; setReviewCount(count); } catch {}
     };
     look(); const t = setInterval(look, 120000);
     return () => clearInterval(t);
@@ -859,17 +861,17 @@ export default function App() {
       <Icon className="w-4 h-4" /> {label}
     </button>
   );
-  const inAdmin = ADMIN_TABS.includes(activeTab), todo = reviewCount + filesWaiting;
+  const inAdmin = ADMIN_TABS.includes(activeTab), answersNew = reviewCount + dailyNew, todo = answersNew + filesWaiting, what = `${reviewCount} finished books to check, ${dailyNew} new daily answers, ${filesWaiting} file requests`;
   const adminNavBtn = (label) => (
     <button key="adm" onClick={() => setActiveTab(inAdmin ? activeTab : 'admin')}
       className={`flex items-center gap-2 px-4 xl:px-2.5 2xl:px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${inAdmin ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/50'}`}>
-      <Shield className="w-4 h-4" /> {label}{todo > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center ring-1 ring-white/40" title={`${reviewCount} finished books and ${filesWaiting} file requests to check`}>{todo > 99 ? '99+' : todo}</span>}
+      <Shield className="w-4 h-4" /> {label}{todo > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center ring-1 ring-white/40" title={what}>{todo > 99 ? '99+' : todo}</span>}
     </button>
   );
   const AdminNav = () => (
     <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
-      {[['admin', 'Dashboard', Shield], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['library', 'Library Books', Library], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
-        <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}{id === 'admin' && todo > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center" title={`${reviewCount} finished books and ${filesWaiting} file requests to check`}>{todo > 99 ? '99+' : todo}</span>}</button>
+      {[['admin', 'Dashboard', Shield], ['answers', 'Answers', ClipboardCheck], ['analytics', 'Analytics', BarChart3], ['bookclub', 'Book Club', Users], ['library', 'Library Books', Library], ['manager', 'Catalog Manager', Pencil], ['upload', 'Upload Books', UploadCloud], ['drive', 'Drive Sync', HardDrive]].map(([id, label, Icon]) => (
+        <button key={id} onClick={() => setActiveTab(id)} className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition ${activeTab === id ? 'bg-amber-500 text-[#020617]' : 'bg-slate-900 border border-slate-800 text-slate-300 hover:bg-slate-800'}`}><Icon className="w-4 h-4" />{label}{(id === 'admin' ? filesWaiting : id === 'answers' ? answersNew : 0) > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold inline-flex items-center justify-center" title={what}>{Math.min(99, id === 'admin' ? filesWaiting : answersNew)}</span>}</button>
       ))}
     </div>
   );
@@ -1272,7 +1274,6 @@ export default function App() {
               ))}
             </div>
             <FileAdmin api={api} files={files} onFiles={onFiles} flash={flash} />
-            <Lazy><ReviewQueue api={api} books={allBooks} flash={flash} onCount={setReviewCount} onOpenPerson={openStudent} refreshKey={reviewKey} /></Lazy>
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h3 className="font-bold text-slate-100 text-lg font-serif flex items-center gap-2"><Users className="w-5 h-5 text-amber-400" /> Students & Staff</h3>
@@ -1338,6 +1339,7 @@ export default function App() {
         {isAdmin && activeTab === 'analytics' && (
           <div className="space-y-6"><AdminNav /><Lazy><AdminAnalytics api={api} books={books} flash={flash} /></Lazy></div>
         )}
+        {isAdmin && activeTab === 'answers' && <div className="space-y-6"><AdminNav /><Lazy><Answers api={api} books={allBooks} flash={flash} count={reviewCount} daily={dailyNew} onCount={setReviewCount} onSeen={seenDaily} onOpenPerson={openStudent} refreshKey={reviewKey} /></Lazy></div>}
         {isAdmin && activeTab === 'library' && <div className="space-y-6"><AdminNav /><Lazy><LibraryAdmin api={api} flash={flash} questions={QUESTIONS} /></Lazy></div>}
         {isAdmin && activeTab === 'bookclub' && (
           <div className="space-y-6"><AdminNav /><Lazy><BookClubAdmin api={api} flash={flash} /></Lazy></div>
